@@ -14,6 +14,7 @@ No build step and no image or sound files: all art and music is drawn and played
     python3 tests/play.py           # a bot plays start to credits with each starter (needs Playwright and Chrome)
     python3 tests/shots.py out/     # screenshots of the main screens
     python3 tests/lantern.py out/   # every Blanktern form, and how they fare against each other
+    python3 tests/showcase.py out/  # picture sheets of places and battles
     python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
@@ -44,6 +45,13 @@ No build step and no image or sound files: all art and music is drawn and played
 - Blanktern is the one creature with a choice: at level 22 or above, hold it to a lit lamp and it takes that flame for good. Kiln Hollow ember, Brasswick tide, Wexmoor moss, Highcairn stone, Galehead gale, Dunmarrow lumen, Lanternfold gloam. Set in `G.FLAMES`.
 - Fables come only from their quests, and can be retried.
 
+## Art rules
+
+- Light comes from the upper left. Forms are shaded in flat steps with no dithering. Shadows drift violet, lights drift warm (`ramp` in `js/sprites.js`).
+- Outlines are a dark version of the colour they touch, lighter on the lit side.
+- Creatures are drawn with shapes; shading and outlines are added by `ball`, `poly` and `done`, so a style change there restyles everything.
+- Terrain edges are drawn by `G.edge` wherever two kinds of ground meet.
+
 ## Map legend
 
 `.` grass, `:` path, `#` tree, `~` water, `b` planks, `s` sand, `f` flowers, `F` fence, `S` sign, `L` beacon, `G` thick dark (clears with the map's `gate` flag), `R` roof, `H` house wall, `D` door, `C` cave wall, `c` cave floor, `l` embers, `k` cliff, `x`/`X` lighthouse, `W` inner wall, `w` floor, `T` table, `B` bed, `V` shelf, `O` hearth. Wild Glims drift in `,` reeds, `g` glow-moss and `h` heather.
@@ -55,4 +63,3 @@ Mainland tiles: `y` tall grass (wild), `o` paving, `N` city wall, `P` lamp post,
 1. The Keepers' Circuit in Vesper: eight wardens with stronger teams, then a champion
 2. Warden rematches and a hard mode
 3. Held charms for team building
-4. More frames in walk cycles

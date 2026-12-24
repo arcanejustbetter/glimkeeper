@@ -3,38 +3,42 @@
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
   G.mix = mix;
-  const ramp = (c) => [mix(c, '#1a1030', 0.45), c, mix(c, '#fff3d0', 0.4)];
+  const ramp = (c) => [mix(c, '#2a1650', 0.52), mix(c, '#3d2470', 0.28), c, mix(c, '#fff0b4', 0.38), mix(c, '#ffffff', 0.7)]; // shadows drift to violet, lights to warm
+  G.ramp = ramp;
 
   class P {
     constructor(s = 40) { this.s = s; this.g = new Array(s * s).fill(null); }
     p(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.s && y < this.s) this.g[y * this.s + x] = c; }
     r(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.p(x + i, y + j, c); }
     e(cx, cy, rx, ry, c) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) this.p(x, y, c); }
-    ball(cx, cy, rx, ry, c) { // shaded ellipse, light from upper left
-      const [d, m, l] = ramp(c);
+    ball(cx, cy, rx, ry, c) { // shaded ellipse in flat steps, light from the upper left
+      const R = ramp(c), big = Math.min(rx, ry) >= 5, mid = Math.min(rx, ry) >= 2.4;
       for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-        const u = (x - cx) / rx, v = (y - cy) / ry, q = u * u + v * v; if (q > 1) continue;
-        const k = -u * 0.55 - v * 0.75 + (((x + y) & 1) ? 0.07 : -0.07);
-        this.p(x, y, k > 0.42 ? l : k < -0.35 ? d : m);
+        const u = (x - cx) / rx, v = (y - cy) / ry; if (u * u + v * v > 1) continue;
+        const far = Math.hypot(u + 0.34, v + 0.4); // distance from the lit side
+        this.p(x, y, big && Math.hypot(u + 0.44, (v + 0.52) * 1.25) < 0.17 ? R[4] : far < 0.52 ? R[3] : mid && far > 1.3 ? R[0] : far > 1.02 ? R[1] : R[2]);
       }
     }
     poly(pts, c) {
+      const R = ramp(c), own = new Set(), put = [];
       const ys = pts.map((p) => p[1]);
       for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
         const xs = [];
         pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; if ((a[1] <= y + 0.5) !== (b[1] <= y + 0.5)) xs.push(a[0] + ((y + 0.5 - a[1]) / (b[1] - a[1])) * (b[0] - a[0])); });
         xs.sort((a, b) => a - b);
-        for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x <= Math.round(xs[i + 1]); x++) this.p(x, y, c);
+        for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x <= Math.round(xs[i + 1]); x++) { own.add(x + ',' + y); put.push([x, y]); }
       }
+      const has = (x, y) => own.has(x + ',' + y), form = own.size > 34; // flat shapes get a lit edge and a shaded one
+      for (const [x, y] of put) this.p(x, y, !form ? c : !has(x + 1, y + 1) || !has(x, y + 1) || !has(x + 2, y + 1) ? R[1] : !has(x - 1, y - 1) || !has(x, y - 1) ? R[3] : c);
     }
     l(x1, y1, x2, y2, c, w = 1) { const n = Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))) || 1; for (let i = 0; i <= n; i++) this.r(Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), w, w, c); }
     two(fn) { fn((x) => x); fn((x) => this.s - 1 - x); } // same drawing on both sides
-    eye(x, y, h = 4) { this.r(x, y, 3, h, '#1b1226'); this.p(x, y, '#fff'); this.p(x + 1, y + h - 1, '#6d5a86'); }
-    done(o = '#1b1226') {
-      const s = this.s, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
+    eye(x, y, h = 4) { this.r(x, y, 3, h, '#1b1226'); this.p(x, y, '#fff'); if (h > 3) { this.p(x, y + 1, '#fff'); this.p(x + 2, y + h - 1, '#5a4a9a'); } this.p(x + 1, y + h - 1, '#8a78c0'); }
+    done() {
+      const s = this.s, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'), at = (i, j) => (i >= 0 && j >= 0 && i < s && j < s ? this.g[j * s + i] : null);
       for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
-        let v = this.g[j * s + i];
-        if (!v && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const X = i + a, Y = j + b; return X >= 0 && Y >= 0 && X < s && Y < s && this.g[Y * s + X]; })) v = o;
+        let v = at(i, j);
+        if (!v) { const lit = at(i, j + 1) || at(i + 1, j), dim = at(i, j - 1) || at(i - 1, j), n = dim || lit; if (n) v = mix(n, '#160c2c', dim ? 0.8 : 0.66); } // lighter line on the lit side
         if (v) { x.fillStyle = v; x.fillRect(i, j, 1, 1); }
       }
       return c;
@@ -165,6 +169,23 @@
     },
   };
   G.DRAW = DRAW; G.flame = flame;
+  // Edges drawn over a tile where it meets something else. kind: path, water, sand, roof. mask bits: 1 south, 2 north, 4 east, 8 west
+  const edges = {};
+  G.edge = (kind, mask, mood, f) => {
+    if (!mask) return null; const key = kind + mask + mood + f; if (key in edges) return edges[key];
+    const M = MOOD[mood], c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), r = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); }, S = mask & 1, N = mask & 2, E = mask & 4, W = mask & 8;
+    if (kind === 'roof') { const R = ramp(M.roof || '#c4583f'); if (W) { r(0, 0, 1, 16, R[0]); r(1, 0, 1, 16, R[4]); } if (E) { r(15, 0, 1, 16, R[0]); r(13, 0, 2, 16, R[1]); } if (N) { r(0, 0, 16, 1, R[0]); r(0, 1, 16, 2, mood === 'snow' ? '#ffffff' : R[4]); } if (S) { r(0, 13, 16, 2, R[1]); r(0, 15, 16, 1, R[0]); } return (edges[key] = c); }
+    const g = kind === 'water' && mood === 'sea' ? '#e4cb94' : M.pave && kind !== 'water' ? M.pave : M.g, wet = kind === 'water', line = wet ? mix(g, '#2a1650', 0.45) : mix(g, '#2a1650', 0.32), foam = mix(M.w, '#ffffff', 0.62), wave = [2, 3, 3, 2, 2, 1, 2, 3, 3, 2, 1, 1, 2, 3, 2, 2];
+    for (let i = 0; i < 16; i++) {
+      const d = M.pave && !wet ? 1 : wave[i], e = M.pave && !wet ? 1 : wave[(i + 7) % 16];
+      if (N) { r(i, 0, 1, d - 1, g); r(i, d - 1, 1, wet ? 3 : 1, line); if (wet) r(i, d + 2 + (f && i % 4 < 2 ? 1 : 0), 1, 1, foam); }
+      if (S) { r(i, 16 - e, 1, e, g); r(i, 15 - e, 1, 1, wet ? foam : line); }
+      if (W) { r(0, i, d - 1, 1, g); r(d - 1, i, 1, 1, line); if (wet) r(d, i, 1, 1, foam); }
+      if (E) { r(17 - e, i, e - 1, 1, g); r(16 - e, i, 1, 1, line); if (wet) r(15 - e, i, 1, 1, foam); }
+    }
+    if (!M.pave || wet) for (const [on, X, Y, a, b] of [[N && W, 0, 0, 1, 1], [N && E, 15, 0, -1, 1], [S && W, 0, 15, 1, -1], [S && E, 15, 15, -1, -1]]) if (on) for (let i = 0; i < 6; i++) for (let j = 0; j < 6 - i; j++) r(X + a * i, Y + b * j, 1, 1, i + j === 5 ? (wet ? foam : line) : i + j === 4 && wet ? line : g);
+    return (edges[key] = c);
+  };
   const cache = {};
   G.sprite = (sp) => {
     if (cache[sp]) return cache[sp];
@@ -174,21 +195,28 @@
   const urls = {};
   G.spriteURL = (sp) => (urls[sp] ??= G.sprite(sp).toDataURL());
 
-  // People: 16 x 22, four directions, two steps.
+  // People: long coastal coats, four directions, frames 0 standing, 1 and 2 stepping.
   const people = {};
   G.person = (look, dir, step) => {
     const k = look.join() + dir + step; if (people[k]) return people[k];
-    const [coat, hair, skin = '#e8b58c', hat] = look, p = new P(24), X = 4, dk = mix(coat, '#1a1030', 0.4), lt = mix(coat, '#fff3d0', 0.25);
-    const s = step ? 1 : 0, side = dir === 'l' || dir === 'r';
-    p.r(X + 5, 19 - s, 2, 3, '#3a2a35'); p.r(X + 9, 18 + s, 2, 3, '#3a2a35');
-    p.r(X + 3, 12, 10, 7, coat); p.r(X + 3, 17, 10, 2, dk); p.r(X + 4, 12, 3, 1, lt);
-    if (!side) { p.r(X + 2, 13, 2, 4, dk); p.r(X + 12, 13, 2, 4, dk); p.r(X + 2, 17, 2, 1, skin); p.r(X + 12, 17, 2, 1, skin); } else p.r(X + 7, 13, 2, 5, dk);
-    p.e(X + 7.5, 7, 5.5, 5, skin); p.e(X + 7.5, 5, 5.5, 3.6, hair); p.r(X + 2, 5, 2, 4, hair); p.r(X + 12, 5, 2, 4, hair);
-    if (dir === 'u') p.e(X + 7.5, 7, 5.5, 4.5, hair);
-    if (dir === 'd') { p.r(X + 5, 8, 1, 2, '#1b1226'); p.r(X + 10, 8, 1, 2, '#1b1226'); }
-    if (dir === 'l') { p.r(X + 4, 8, 1, 2, '#1b1226'); p.r(X + 9, 5, 4, 5, hair); }
-    if (dir === 'r') { p.r(X + 11, 8, 1, 2, '#1b1226'); p.r(X + 3, 5, 4, 5, hair); }
-    if (hat) { p.r(X + 1, 4, 14, 1, hat); p.r(X + 3, 0, 10, 4, hat); p.r(X + 3, 3, 10, 1, mix(hat, '#1a1030', 0.4)); }
+    const [coat, hair, skin = '#e8b58c', hat] = look, p = new P(28), C = ramp(coat), Hr = ramp(hair), S = ramp(skin), boot = '#3b2a3a', trim = mix(coat, '#f8ebd0', 0.72), side = dir === 'l' || dir === 'r', K = '#1b1226';
+    const flip = dir === 'r', q = { r: (x, y, w, h, c) => p.r(flip ? 28 - x - w : x, y, w, h, c), p: (x, y, c) => p.p(flip ? 27 - x : x, y, c) }, bob = step ? 1 : 0;
+    if (side) { const a = step === 1 ? -2 : step === 2 ? 2 : 0; q.r(14 - a, 23 - (a > 0 ? 1 : 0), 3, 3, mix(boot, K, 0.35)); q.r(12 + a, 23, 3, 3, boot); q.p(11 + a, 25, boot); }
+    else { q.r(10, 23, 3, step === 1 ? 2 : 3, boot); q.r(15, 23, 3, step === 2 ? 2 : 3, boot); }
+    const y = bob; // the body rises a pixel mid-step
+    const row = (j, x, w) => { q.r(x, j - y, w, 1, C[2]); q.r(x + w - 2, j - y, 2, 1, C[1]); q.p(x, j - y, C[3]); };
+    if (side) { for (let j = 14; j < 24; j++) { const w = 7 + (j - 14 >> 2); row(j, 10 - (j > 20 ? 1 : 0), w + (j > 20 ? 1 : 0)); } q.r(12, 16 - y, 3, 5, C[1]); q.r(12, 16 - y, 1, 5, C[2]); q.r(12, 21 - y, 2, 2, S[2]); q.r(9, 23 - y, 9, 1, C[0]); }
+    else {
+      for (let j = 14; j < 24; j++) { const w = 9 + (j - 14 >> 2) * 2 - (j < 15 ? 1 : 0); row(j, 14 - (w >> 1) - 0, w); }
+      q.r(7, 15 - y, 2, 5 + (step === 1 ? 1 : 0), C[1]); q.r(19, 15 - y, 2, 5 + (step === 2 ? 1 : 0), C[0]); q.r(7, 20 - y + (step === 1 ? 1 : 0), 2, 2, S[2]); q.r(19, 20 - y + (step === 2 ? 1 : 0), 2, 2, S[1]);
+      if (dir === 'd') { q.r(13, 15 - y, 2, 9, C[1]); q.p(12, 17 - y, trim); q.p(12, 20 - y, trim); } q.r(9, 23 - y, 11, 1, C[0]);
+    }
+    q.r(side ? 10 : 9, 13 - y, side ? 7 : 10, 2, trim); q.r(side ? 14 : 16, 14 - y, 3, 1, mix(trim, K, 0.25)); // scarf
+    const hy = 8 - y; p.e(13.5, hy, 5.6, 5.2, S[2]); for (let j = 0; j < 4; j++) q.r(17 + (j > 2 ? -1 : 0), hy + j, 2, 1, S[1]);
+    const cap = (cx, cy, rx, ry) => { for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) { const u = (i - cx) / rx, v = (j - cy) / ry; if (u * u + v * v <= 1) p.p(i, j, u + v < -0.75 ? Hr[3] : u + v > 0.75 ? Hr[1] : Hr[2]); } };
+    if (dir === 'u') { cap(13.5, hy - 0.5, 6.2, 5.4); q.r(10, hy + 4, 7, 1, Hr[1]); }
+    else { cap(13.5, hy - 2.6, 6.2, 3.4); if (side) { q.r(14, hy - 2, 6, 6, Hr[2]); q.r(17, hy - 1, 3, 6, Hr[1]); q.r(9, hy - 1, 2, 2, Hr[2]); q.r(10, hy + 1, 1, 3, K); q.p(10, hy + 1, '#5a4a9a'); q.p(8, hy + 2, S[1]); } else { q.r(7, hy - 2, 2, 5, Hr[2]); q.r(19, hy - 2, 2, 5, Hr[1]); q.p(12, hy, Hr[2]); q.p(16, hy, Hr[2]); for (const e of [10, 16]) { q.r(e, hy + 1, 2, 3, K); q.p(e, hy + 1, '#fff'); q.p(e + 1, hy + 3, '#5a4a9a'); } q.p(9, hy + 4, mix(skin, '#e8604a', 0.4)); q.p(18, hy + 4, mix(skin, '#e8604a', 0.4)); } }
+    if (hat) { const Q = ramp(hat); q.r(9, hy - 7, 10, 5, Q[2]); q.r(9, hy - 7, 4, 2, Q[3]); q.r(16, hy - 7, 3, 5, Q[1]); q.r(9, hy - 4, 10, 1, Q[0]); q.r(6, hy - 3, 16, 2, Q[2]); q.r(6, hy - 3, 7, 1, Q[3]); q.r(8, hy - 1, 12, 1, Q[0]); }
     return (people[k] = p.done());
   };
 
@@ -209,33 +237,44 @@
     const M = MOOD[mood], c = document.createElement('canvas'); c.width = T; c.height = 32; const x = c.getContext('2d');
     const r = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b + 16, w, h); }; // y may be negative for tall things
     let q = v * 977 + ch.charCodeAt(0) * 131; const R = () => rnd(++q), n = (k) => Math.floor(R() * k);
-    const ground = () => { r(0, 0, 16, 16, M.g); for (let i = 0; i < 7; i++) r(n(15), n(15), 1 + n(2), 1, mix(M.g, i % 2 ? '#1a1030' : '#fff3d0', 0.16)); };
+    const gd = mix(M.g, '#1c2a5a', 0.2), gl = mix(M.g, '#fff6b8', 0.24);
+    const ground = () => { // calm base with a few blades, drifts or ripples, so creatures and paths read clearly
+      r(0, 0, 16, 16, M.g); const leafy = !['snow', 'salt', 'ice', 'glass', 'cave'].includes(mood);
+      if (leafy) { for (const [a, b] of v % 3 === 0 ? [[3, 4], [11, 11]] : v % 3 === 1 ? [[9, 3]] : [[4, 11]]) { r(a, b, 1, 2, gd); r(a + 2, b - 1, 1, 3, gd); r(a + 4, b, 1, 2, gd); r(a + 1, b + 1, 1, 1, gl); r(a + 3, b + 1, 1, 1, gl); } if (v % 4 === 1) { r(2, 13, 2, 1, gl); r(12, 6, 2, 1, gl); } }
+      else if (v % 3) { const a = 2 + v % 5, b = 4 + v % 7; r(a, b, 5, 1, gd); r(a + 1, b + 1, 6, 1, gl); if (v % 2) { r(a + 6, b + 7, 4, 1, gd); r(a + 7, b + 8, 3, 1, gl); } }
+    };
     const low = {
       m: () => { ground(); for (let i = 0; i < 3; i++) { const a = 2 + n(10), b = 5 + n(8), k = ['#4a8f8a', '#c9973a', '#b8624a'][n(3)]; r(a + 1, b, 2, 3, '#efe0c4'); r(a, b - 2, 4, 2, k); r(a + 1, b - 2, 1, 1, '#fff3d0'); } }, y: ground, A: ground, q: ground, U: () => low.s(), Z: ground, J: () => (mood === 'sea' ? low.s() : low.o()), P: () => (M.pave ? low.o() : ground()), M: () => low[':'](), K: () => low.o(), Q: () => (mood === 'town' || mood === 'glass' ? (mood === 'glass' ? ground() : wood()) : M.pave ? low.o() : ground()), N: () => { const w = M.wall || '#6b5a62'; r(0, 0, 16, 16, w); r(0, 0, 16, 4, mix(w, '#fff3d0', 0.3)); r(0, 4, 16, 1, mix(w, '#1a1030', 0.4)); for (let j = 6; j < 16; j += 5) { r(0, j + 4, 16, 1, mix(w, '#1a1030', 0.3)); r((j * 3 + v) % 13, j, 1, 4, mix(w, '#1a1030', 0.3)); } },
       o: () => { const a = M.pave || '#9a8f94'; r(0, 0, 16, 16, a); r(0, 7, 16, 1, mix(a, '#1a1030', 0.16)); r(0, 15, 16, 1, mix(a, '#1a1030', 0.16)); r(v % 2 ? 4 : 10, 0, 1, 7, mix(a, '#1a1030', 0.16)); r(v % 2 ? 11 : 3, 8, 1, 7, mix(a, '#1a1030', 0.16)); if (v % 5 === 0) r(5, 2, 3, 2, mix(a, '#fff3d0', 0.16)); },
-      '.': () => { ground(); if (v % 4 === 0) { const a = 2 + n(10), b = 5 + n(7), k = mix(M.g, '#fff3d0', 0.28); r(a, b, 1, 3, k); r(a + 2, b - 1, 1, 4, k); r(a + 4, b + 1, 1, 2, k); } }, '#': ground, ',': () => (mood === 'sea' ? low.s() : ground()), h: ground, F: ground, L: () => (mood === 'boss' ? wood() : M.pave ? low.o() : ground()), S: () => (M.pave ? low.o() : ground()), g: ground, C: ground, G: () => path(), O: () => wood(), f: () => { ground(); for (let i = 0; i < 3; i++) { const a = 2 + n(11), b = 3 + n(9), k = ['#f2c14e', '#e8745a', '#e9dcf5'][n(3)]; r(a, b, 3, 1, k); r(a + 1, b - 1, 1, 3, k); r(a + 1, b, 1, 1, '#fff3d0'); r(a + 1, b + 2, 1, 2, '#3c6a36'); } },
-      ':': () => path(), s: () => { r(0, 0, 16, 16, '#d8bd86'); for (let i = 0; i < 6; i++) r(n(15), n(15), 1, 1, i % 2 ? '#b99a6e' : '#f0dcae'); },
-      '~': () => { r(0, 0, 16, 16, M.w); const l = mix(M.w, '#ffffff', 0.35), d = mix(M.w, '#1a1030', 0.22); r(0, 9, 16, 4, mix(M.w, d, 0.5)); for (let i = 0; i < 3; i++) { const a = (n(12) + f * 2) % 13, b = 2 + i * 5; r(a, b, 4, 1, l); r(a + 1, b + 1, 5, 1, d); } },
+      '.': ground, '#': ground, ',': () => (mood === 'sea' ? low.s() : ground()), h: ground, F: ground, L: () => (mood === 'boss' ? wood() : M.pave ? low.o() : ground()), S: () => (M.pave ? low.o() : ground()), g: ground, C: ground, G: () => path(), O: () => wood(), f: () => { ground(); for (let i = 0; i < 3; i++) { const a = 2 + n(11), b = 3 + n(9), k = ['#f2c14e', '#e8745a', '#e9dcf5'][n(3)]; r(a, b, 3, 1, k); r(a + 1, b - 1, 1, 3, k); r(a + 1, b, 1, 1, '#fff3d0'); r(a + 1, b + 2, 1, 2, '#3c6a36'); } },
+      ':': () => path(), s: () => { r(0, 0, 16, 16, '#e4cb94'); const a = 2 + v % 6, b = 3 + v % 8; r(a, b, 4, 1, '#cbab74'); r(a + 1, b + 1, 5, 1, '#f6e6b8'); if (v % 3 === 0) { r(11, 12, 2, 1, '#cbab74'); r(4, 13, 1, 1, '#f6e6b8'); } },
+      '~': () => { const l = mix(M.w, '#d8fff8', 0.4), d = mix(M.w, '#1c1a5a', 0.24); r(0, 0, 16, 16, M.w); for (const [a, b] of v % 2 ? [[2, 4], [9, 11]] : [[8, 3], [1, 10]]) { const q = a + f; r(q, b, 4, 1, l); r(q - 1, b + 1, 1, 1, l); r(q + 4, b + 1, 1, 1, l); r(q, b + 2, 4, 1, d); } if (v % 5 === 0) r(6 + f, 7, 2, 1, '#ffffff'); },
       l: () => { r(0, 0, 16, 16, '#c8432a'); for (let i = 0; i < 4; i++) { const a = (n(12) + f) % 13, b = n(14); r(a, b, 4, 2, '#ff8a3c'); r(a + 1, b, 2, 1, '#ffe08a'); } },
-      b: () => { r(0, 0, 16, 16, '#9a6e46'); for (let i = 0; i < 16; i += 4) { r(0, i, 16, 1, '#6e4a30'); r(n(14), i + 2, 2, 1, '#b98a5c'); } r(0, 0, 16, 1, '#c99a68'); },
-      k: () => { const c = M.rock || '#7d7788', d = mix(c, '#1a1030', 0.35); r(0, 0, 16, 16, c); r(0, 0, 16, 4, mood === 'snow' ? '#f4f8fb' : mix(c, '#fff3d0', 0.3)); for (let i = 0; i < 5; i++) { const a = n(13), b = 5 + n(9); r(a, b, 3, 1, d); r(a, b + 1, 1, 2, d); } r(0, 15, 16, 1, '#4a4458'); },
+      b: () => { r(0, 0, 16, 16, '#b0804e'); for (let i = 0; i < 16; i += 4) { r(0, i, 16, 1, '#d6a86e'); r(0, i + 3, 16, 1, '#744a30'); r((v * 5 + i * 3) % 13, i + 1, 3, 1, '#966a40'); r(1, i + 1, 1, 1, '#5e3c2a'); r(14, i + 1, 1, 1, '#5e3c2a'); } },
+      k: () => { const R = ramp(M.rock || '#8f8798'), snow = mood === 'snow', top = snow ? '#f4f8fb' : R[3]; if (!(v & 1)) { r(0, 0, 16, 16, snow ? '#e4ecf4' : mix(R[2], R[3], 0.4)); if (v & 16) { r(4, 5, 4, 1, R[2]); r(10, 11, 3, 1, R[2]); } } else { r(0, 0, 16, 16, R[2]); r(0, 0, 16, 5, snow ? '#e4ecf4' : mix(R[2], R[3], 0.4)); r(0, 5, 16, 1, top); r(0, 6, 16, 1, R[1]); for (const a of v & 16 ? [2, 7, 12] : [4, 9, 14]) { r(a, 7, 1, 7, R[1]); r(a + 1, 7, 2, 5, R[3]); } r(0, 13, 16, 3, R[1]); r(0, 15, 16, 1, R[0]); }
+        if (v & 2) r(0, 0, 16, 2, top); if (v & 4) r(14, 0, 2, 16, R[1]); if (v & 8) r(0, 0, 2, 16, top); },
       w: () => wood(), D: () => { wood(); r(2, 0, 12, 16, '#2a1a24'); r(3, 1, 10, 15, '#ffcf7a'); r(3, 11, 10, 5, '#e8a24a'); }, W: () => { r(0, 0, 16, 16, mood === 'boss' ? '#574a70' : '#8a6552'); r(0, 0, 16, 3, mood === 'boss' ? '#3a3050' : '#5e4238'); r(0, 13, 16, 3, mood === 'boss' ? '#3a3050' : '#6b4a3c'); r(5 + n(5), 3, 1, 10, mood === 'boss' ? '#473b5e' : '#7a5645'); },
       T: () => { wood(); r(0, 1, 16, 11, '#b07a4a'); r(0, 1, 16, 2, '#d09a66'); r(0, 11, 16, 2, '#7a5030'); r(1, 13, 2, 3, '#5e3c26'); r(13, 13, 2, 3, '#5e3c26'); },
       B: () => { wood(); r(2, 0, 12, 15, '#6b4a3c'); r(3, 1, 10, 4, '#f7ead2'); r(3, 5, 10, 9, '#d0533f'); r(3, 7, 10, 1, '#f0a080'); },
       V: () => { r(0, 0, 16, 16, '#5e3c2c'); for (const b of [2, 9]) { r(1, b, 14, 6, '#38221e'); for (let a = 2; a < 13; a += 3) r(a, b + 1 + n(2), 2, 5 - n(2), ['#e4583f', '#5cc4e0', '#e8c46a', '#9ccc55', '#e9dcc3'][n(5)]); } },
-      H: () => { r(0, 0, 16, 16, '#dccba8'); for (let i = 0; i < 16; i += 5) r(0, i, 16, 1, '#c4ae88'); r(0, 13, 16, 3, '#8f7a6c'); if (v % 3 !== 0) { r(4, 3, 8, 7, '#5e3c2c'); r(5, 4, 6, 5, '#ffcf7a'); r(8, 4, 1, 5, '#5e3c2c'); } },
-      R: () => { const c = M.roof || '#b8503f', d = mix(c, '#1a1030', 0.35); r(0, 0, 16, 16, c); for (let j = 0; j < 16; j += 4) { r(0, j + 3, 16, 1, d); for (let a = (j / 4) % 2 * 4; a < 16; a += 8) r(a, j, 1, 3, d); } r(0, 0, 16, 1, mix(c, '#fff3d0', 0.25)); if (mood === 'snow') r(0, 0, 16, 5, '#f4f8fb'); },
-      c: () => { r(0, 0, 16, 16, M.g); for (let i = 0; i < 5; i++) r(n(14), n(15), 2, 1, mix(M.g, i % 2 ? '#1a1030' : '#fff3d0', 0.13)); },
+      H: () => { const R = ramp('#e8d8b4'); r(0, 0, 16, 16, R[2]); r(0, 0, 16, 3, mix(R[2], '#3d2470', 0.38)); for (let i = 6; i < 13; i += 4) r(0, i, 16, 1, mix(R[2], '#7a5a30', 0.18)); r(0, 12, 16, 4, '#9c8478'); r(0, 12, 16, 1, '#c4aca0'); r(0, 15, 16, 1, '#6a5458'); r((v * 3) % 14, 13, 1, 2, '#7c665e'); if (v % 3 !== 0) { r(3, 3, 10, 8, '#6b4434'); r(4, 4, 8, 6, '#ffd884'); r(4, 4, 8, 2, '#ffeeb8'); r(8, 4, 1, 6, '#6b4434'); r(4, 7, 8, 1, '#6b4434'); r(3, 11, 10, 1, '#c98a5c'); } },
+      R: () => { const R = ramp(M.roof || '#c4583f'); r(0, 0, 16, 16, R[2]); for (let j = 0; j < 16; j += 4) { r(0, j, 16, 1, R[3]); r(0, j + 3, 16, 1, R[1]); for (let a = j % 8 ? 3 : 7; a < 16; a += 8) { r(a, j, 1, 4, R[1]); r(a + 1, j + 1, 1, 2, R[3]); } } if (mood === 'snow') { r(0, 0, 16, 6, '#f4f8fb'); r(2, 6, 4, 1, '#f4f8fb'); r(10, 6, 3, 2, '#f4f8fb'); r(0, 5, 2, 1, '#c4d4e4'); } },
+      c: () => { r(0, 0, 16, 16, M.g); if (v % 3 === 0) { r(3, 5, 3, 2, gd); r(3, 5, 2, 1, gl); r(11, 11, 2, 1, gd); } else if (v % 3 === 1) { r(8, 9, 5, 1, gd); r(12, 10, 1, 3, gd); } else r(5, 12, 2, 1, gl); },
       x: () => { r(0, 0, 16, 16, '#efe3cb'); for (let i = 3; i < 16; i += 5) r(0, i, 16, 1, '#d3c2a4'); r(n(12), 5, 1, 4, '#d3c2a4'); }, X: () => { low.x(); if (mood === 'boss') { low.W(); r(3, 3, 10, 9, '#2a5f8a'); r(8, 3, 1, 9, '#caa24a'); r(5, 5, 1, 1, '#fff'); } else r(0, 4, 16, 7, '#d0533f'); },
     };
-    const path = () => { r(0, 0, 16, 16, M.path); for (let i = 0; i < 6; i++) r(n(14), n(15), 2, 1, mix(M.path, i % 2 ? '#1a1030' : '#fff3d0', 0.2)); };
+    const path = () => { const d = mix(M.path, '#4a2a50', 0.22), l = mix(M.path, '#fff6d0', 0.35); r(0, 0, 16, 16, M.path); if (v % 3 === 0) { r(4, 4, 3, 2, d); r(4, 4, 2, 1, l); r(11, 11, 2, 1, d); } else if (v % 3 === 1) { r(10, 5, 2, 1, l); r(3, 12, 3, 1, d); } else { r(7, 9, 2, 2, d); r(7, 9, 1, 1, l); } };
     const wood = () => { const b = mood === 'boss' ? '#6a5a7e' : '#a87a52'; r(0, 0, 16, 16, b); for (let i = 3; i < 16; i += 4) r(0, i, 16, 1, mix(b, '#1a1030', 0.28)); r(n(15), n(4) * 4, 1, 3, mix(b, '#1a1030', 0.28)); };
     const high = {
-      '#': () => { const [a, d, l] = M.tree || [v % 2 ? '#2f5a45' : '#35634a', '#1f3f38', '#5a8f5c']; r(7, 10, 3, 6, '#5e3c2c'); for (const [y, w] of [[-12, 4], [-9, 8], [-5, 10], [-2, 12], [2, 14], [6, 16]]) { r(8 - w / 2, y, w, 5, a); r(8 - w / 2, y + 4, w, 1, d); r(8 - w / 2, y, Math.max(2, w / 3), 1, l); } },
-      C: () => { const k = M.cave || ['#3a2c3c', '#a88a8c', '#c9aca4']; r(0, -8, 16, 24, k[0]); r(0, -8, 16, 5, k[1]); r(0, -8, 16, 1, k[2]); r(0, -3, 16, 1, '#231a2a'); for (let i = 0; i < 4; i++) r(n(12), n(12), 4, 1, mix(k[0], '#ffffff', 0.12)); },
-      ',': () => { for (let i = 0; i < 6; i++) { const a = 1 + i * 2.5 + n(2) | 0, h = 9 + n(6); r(a + (f && i % 2 ? 1 : 0), 16 - h, 1, h, M.reed ? M.reed[i % 2] : i % 2 ? '#a8c25a' : '#7a9a42'); if (i % 2 && !M.reed) r(a + (f ? 1 : 0), 14 - h, 2, 4, '#7a4a2c'); } },
-      h: () => { for (let i = 0; i < 7; i++) { const a = n(14), b = 4 + n(9); r(a, b, 1, 5, '#4b7a42'); r(a - 1, b - 2 + (f && i % 2), 3, 3, i % 2 ? '#c56bb0' : '#e39ad0'); } },
-      y: () => { const c = M.reed || ['#a8c25a', '#7a9a42', '#d3e08a']; for (let i = 0; i < 8; i++) { const a = i * 2 + n(2), h = 7 + n(5), k = f && i % 2 ? 1 : 0; r(a, 16 - h, 1, h, c[i % 2]); r(a + k, 15 - h, 1, 3, c[2]); } },
+      '#': () => { // layered fir: each skirt has a lit left, a shaded right and a scalloped hem
+        const [a, d, l] = M.tree || ['#3a7a56', '#24524a', '#7ab86a'], o = mix(d, '#160c2c', 0.6); r(6, 11, 4, 5, '#5a3830'); r(6, 11, 1, 5, '#8a5c40'); r(9, 11, 1, 5, '#3a2430');
+        const skirt = (y, h, w) => { for (let j = 0; j < h; j++) { const q = Math.max(2, Math.round(w * (0.35 + 0.65 * (j + 1) / h) / 2) * 2), x0 = 8 - q / 2; r(x0 - 1, y + j, q + 2, 1, o); r(x0, y + j, q, 1, a); r(x0, y + j, Math.max(1, Math.round(q * 0.3)), 1, l); r(x0 + q - Math.max(1, Math.round(q * 0.3)), y + j, Math.max(1, Math.round(q * 0.3)), 1, d); } r(8 - w / 2, y + h, w, 1, o); for (let i = 8 - w / 2 + 1; i < 8 + w / 2 - 1; i += 4) r(i, y + h, 2, 1, i < 8 ? a : d); };
+        r(7, -14, 2, 1, o); skirt(4, 6, 14); skirt(-3, 7, 12); skirt(-13, 9, 8); },
+      C: () => { const k = M.cave || ['#3a2c3c', '#a88a8c', '#c9aca4'], R = ramp(mix(k[0], k[1], 0.3)); r(0, -8, 16, 24, mix(k[0], '#120c2a', 0.35)); // solid rock stays quiet, only its open edges are drawn
+        if (v & 1) { r(0, 0, 16, 16, R[2]); for (const a of v & 16 ? [1, 6, 11] : [3, 9, 13]) { r(a, 1, 1, 13, R[1]); r(a + 1, 2, 2, 8, R[3]); } r(0, 13, 16, 3, R[0]); r(0, -3, 16, 3, k[1]); r(0, -4, 16, 1, k[2]); r(0, 0, 16, 1, R[0]); }
+        if (v & 2) { r(0, -8, 16, 2, k[2]); r(0, -6, 16, 1, k[1]); } if (v & 4) r(14, -8, 2, v & 1 ? 8 : 24, k[1]); if (v & 8) r(0, -8, 2, v & 1 ? 8 : 24, k[2]); },
+      ',': () => { const c = M.reed || ['#a8c84e', '#6f9a42', '#dff08a'], o = mix(c[1], '#160c2c', 0.45); r(0, 5, 16, 11, mix(c[1], mood === 'sea' ? '#e4cb94' : M.g, 0.4)); r(0, 14, 16, 2, o); for (const [a, h] of [[1, 11], [5, 13], [9, 10], [13, 12]]) { const k = f && a % 4 === 1 && a > 4 ? 1 : 0; r(a - 1, 16 - h + 3, 1, h - 3, o); r(a, 16 - h, 1, h, c[0]); r(a + 1, 16 - h + 2, 1, h - 2, c[1]); r(a + 2, 16 - h + 5, 1, h - 5, o); if (!M.reed && a % 8 !== 1) { r(a + k, 11 - h, 2, 6, '#8a5030'); r(a + k, 11 - h, 1, 5, '#c4804a'); } else r(a + k, 15 - h, 1, 2, c[2]); } },
+      h: () => { r(0, 12, 16, 4, '#3a5a48'); for (const [a, b, c] of [[1, 6, 0], [6, 3, 1], [11, 6, 0], [3, 10, 1], [9, 10, 0], [13, 11, 1]]) { const k = f && c ? 1 : 0, R = ramp(c ? '#e08ac8' : '#b864b0'); r(a + 1, b + 3, 1, 4, '#5f9a54'); r(a - 1, b, 4, 3, R[1]); r(a - 1 + k, b - 1, 3, 3, R[2]); r(a - 1 + k, b - 1, 1, 1, R[4]); } },
+      y: () => { const c = M.reed || ['#a8c84e', '#6f9a42', '#dff08a'], o = mix(c[1], '#160c2c', 0.4); r(0, 3, 16, 13, mix(c[1], M.g, 0.35)); r(0, 14, 16, 2, o); for (const [a, b] of [[0, 5], [8, 5], [4, 10], [12, 10]]) { const k = f && b === 5 ? 1 : 0; r(a, b, 7, 6, o); r(a, b + 1, 1, 5, c[1]); r(a + 1, b - 1, 1, 7, c[0]); r(a + 3 + k, b - 3, 1, 9, c[2]); r(a + 4, b - 2, 1, 8, c[0]); r(a + 6, b, 1, 6, c[1]); } },
       A: () => { if (mood === 'salt') { r(6, -8, 4, 24, '#5f8f4a'); r(6, -8, 1, 24, '#8fb86a'); r(1, -2, 3, 7, '#5f8f4a'); r(1, 4, 6, 3, '#5f8f4a'); r(12, -5, 3, 8, '#5f8f4a'); r(10, 1, 5, 3, '#5f8f4a'); r(7, -10, 2, 2, '#e87aa8'); return; } r(7, 6, 3, 10, '#6b4a30'); r(1, -8, 14, 14, '#5f8f3a'); r(3, -10, 10, 18, '#5f8f3a'); r(3, -9, 5, 4, '#8fb84a'); r(2, 3, 12, 3, '#466e30'); for (let i = 0; i < 5; i++) r(2 + n(11), -7 + n(11), 2, 2, '#e4583f'); },
       q: () => { const c = M.rock || '#8a8494', d = mix(c, '#1a1030', 0.35), l = mix(c, '#fff3d0', 0.35), t = v % 3 * 2; r(1, 3 - t, 14, 13 + t, d); r(2, 1 - t, 11, 13 + t, c); r(3, 1 - t, 7, 3, mood === 'snow' ? '#f4f8fb' : l); r(8, 7, 4, 1, d); r(4, 11, 3, 1, d); },
       N: () => { r(0, -4, 16, 4, mix(M.wall || '#6b5a62', '#fff3d0', 0.15)); if (v % 2) { r(0, -8, 7, 4, M.wall || '#6b5a62'); r(0, -8, 7, 1, mix(M.wall || '#6b5a62', '#fff3d0', 0.3)); } },

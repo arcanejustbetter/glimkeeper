@@ -65,7 +65,7 @@
   town('dun', { n: 'Dunmarrow', mood: 'salt', lit: 'dun', lamp: ['k_safiya', 'The Dunmarrow lamp catches, and throws the shadow of every tower across the salt. Far off, the western causeway out of Brasswick surfaces.'],
     b: b.put('q', [19, 0], [0, 15]).put('P', [14, 11], [22, 11], [14, 18], [22, 18]).set(20, 12, 'L').put('M', [18, 16]).put('K', [16, 12], [15, 16], [21, 17], [11, 13]).put('S', [17, 9]).put('A', [24, 19], [32, 20], [25, 24], [31, 24]).put('Q', [12, 9], [13, 9], [26, 9]).seal(18, 1, 'q'),
     houses: [[6, 6, 5, 4, 'shop'], [25, 6, 5, 4, 'roost'], [5, 18, 7, 4, 'hall'], [12, 3, 4, 3, 'h1'], [22, 3, 4, 3, 'h2'], [14, 22, 4, 3, 'h3']],
-    exits: { '18,0': ['salt', 24, 30], '0,14': ['glass', 32, 14] }, gates: {}, arrive: [18, 18], at: [168, 206] });
+    exits: { '18,0': ['salt', 24, 30], '0,14': ['glass', 32, 14] }, gates: {}, arrive: [18, 18], at: [170, 210] });
 
   b = mk(44, 34, 'o').edge('N', 0).path(':', 2, [43, 18], [3, 18]).path(':', 2, [21, 30], [21, 11]).path(':', 2, [8, 26], [35, 26], [35, 9]).path(':', 2, [8, 26], [8, 9]).rect(16, 13, 12, 10, ':').rect(2, 30, 40, 2, '~');
   town('vesper', { n: 'Vesper', mood: 'vesper', lit: 'vesper',
@@ -111,7 +111,7 @@
   // Old coast gets its legends too
   M.marsh.rare = 'mirelune'; M.hollow.rare = 'anvilisk'; M.gale.rare = 'vanehart'; M.toll.rare = null; M.under.rare = M.glass.rare = null;
   Object.assign(M.saltmere, { town: 1, arrive: [10, 9], at: [92, 186] }); Object.assign(M.marsh, { at: [56, 168] }); Object.assign(M.hollow, { at: [50, 144] }); Object.assign(M.gale, { at: [98, 158] });
-  Object.assign(M.toll, { at: [194, 120] }); Object.assign(M.wood, { at: [246, 94] }); Object.assign(M.pass, { at: [244, 46] }); Object.assign(M.under, { at: [276, 22] }); Object.assign(M.salt, { at: [158, 164] }); Object.assign(M.glass, { at: [130, 208] }); Object.assign(M.mile, { at: [94, 112] });
+  Object.assign(M.toll, { at: [194, 120] }); Object.assign(M.wood, { at: [246, 94] }); Object.assign(M.pass, { at: [244, 46] }); Object.assign(M.under, { at: [276, 22] }); Object.assign(M.salt, { at: [158, 164] }); Object.assign(M.glass, { at: [128, 200] }); Object.assign(M.mile, { at: [94, 112] });
   M.saltmere.t[16] = '#...::::::::::::...Us~~~';
   G.ROADS = [['saltmere', 'marsh'], ['marsh', 'hollow'], ['saltmere', 'gale'], ['saltmere', 'brass', 1], ['brass', 'toll'], ['toll', 'wex'], ['wex', 'wood'], ['wood', 'fold'], ['fold', 'pass'], ['pass', 'cairn'], ['cairn', 'under'], ['brass', 'salt'], ['salt', 'dun'], ['dun', 'glass'], ['brass', 'mile'], ['mile', 'vesper']];
 

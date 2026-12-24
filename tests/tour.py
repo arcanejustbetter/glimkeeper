@@ -12,7 +12,7 @@ with sync_playwright() as p:
     u=f'http://127.0.0.1:{srv.server_port}/'; pg.goto(u); pg.evaluate("s=>localStorage.setItem('glimkeeper-save-1',s)",json.dumps(OLD)); pg.reload(); pg.wait_for_timeout(300)
     pg.click('#bGo'); pg.wait_for_timeout(300); print('old save loads:',pg.evaluate("[GK.dbg.mode,GK.dbg.S.map,GK.dbg.S.party[0].sp,Object.keys(GK.dbg.S.been).join()]"))
     print('odds:',pg.evaluate("""()=>{const D=GK.dbg;GK.fast=true;const run=(got)=>{let r=0,n=0;D.S.got=got;for(let i=0;i<60000;i++){D.motes.length=0;delete D.S.flags.aw_gale;D.spawn(7);n+=D.motes.length;r+=D.motes.filter(m=>m.rare).length}return (r/n*100).toFixed(3)+'%'};const a=run({}),c=run({ocarowl:1,surfleece:1,heathhog:1,pennip:1});delete D.S.flags.aw_gale;D.S.got={kilnub:1};return [a,'with the region complete '+c]}"""))
-    pg.evaluate("GK.fast=false;Object.assign(GK.dbg.S.flags,{sailed:1,q_post:1})")
+    pg.wait_for_timeout(300); pg.evaluate("GK.fast=false;Object.assign(GK.dbg.S.flags,{sailed:1,q_post:1})")
     for i,(m,x,y,f) in enumerate([('brass',18,16,''),('wex',16,14,'wex'),('toll',24,9,''),('wood',15,19,''),('fold',15,15,''),('pass',14,22,''),('cairn',15,13,''),('under',14,6,''),('salt',16,17,''),('dun',18,14,'dun'),('glass',24,20,''),('mile',19,12,''),('vesper',21,19,''),('vesper',21,10,'vesper'),('brass_hall',5,4,''),('saltmere',18,16,'')]):
         pg.evaluate("([m,x,y,f])=>{if(f)GK.dbg.S.flags[f]=1;GK.dbg.enter(m,x,y,1)}",[m,x,y,f]); pg.wait_for_timeout(250); pg.locator('#stage').screenshot(path=f'{out}/m{i:02}.png')
     pg.evaluate("GK.odds=()=>1;GK.dbg.enter('gale',11,10)"); pg.wait_for_timeout(2600); pg.locator('#stage').screenshot(path=out+'/m16.png'); pg.evaluate("GK.odds=()=>0;GK.dbg.enter('brass',18,18)")

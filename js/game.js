@@ -47,7 +47,7 @@
     save();
   };
   const isLit = () => map().lit && has(map().lit);
-  const night = () => map().inside && !map().dark ? 0.12 : isLit() ? 0.14 : map().cave ? 0.7 : { vesper: has('vesper') ? 0.42 : 0.1, wood: 0.66, snow: 0.42, salt: 0.36, sea: 0.45, meadow: 0.5, city: 0.46 }[map().mood] ?? 0.6;
+  const night = () => map().inside && !map().dark ? 0.06 : isLit() ? 0.05 : map().cave ? 0.56 : { vesper: has('vesper') ? 0.36 : 0.06, wood: 0.52, snow: 0.34, salt: 0.28, sea: 0.36, meadow: 0.4, city: 0.36 }[map().mood] ?? 0.46;
 
   // ---------- talking ----------
   const tap = () => new Promise((r) => { if (G.fast) return r(); press = () => { press = null; r(); }; });
@@ -331,13 +331,15 @@
     const camX = Math.round(w < W ? (w - W) / 2 : Math.max(0, Math.min(w - W, px + 8 - W / 2))), camY = Math.round(h < H ? (h - H) / 2 : Math.max(0, Math.min(h - H, py + 8 - H / 2)));
     cx.fillStyle = '#120c2a'; cx.fillRect(0, 0, W, H); cx.save(); cx.translate(-camX, -camY);
     const x0 = Math.floor(camX / T), x1 = x0 + W / T + 1, y0 = Math.floor(camY / T), y1 = y0 + H / T + 2, lights = [];
-    const each = (y, layer) => { for (let x = x0; x <= x1; x++) { const c = tileAt(x, y); if (!c) continue; const v = c === 'L' ? +has(M.lit) : c === 'P' ? (M.posts ? +has(`p_${x},${y}`) : S.map === 'vesper' && !has('vesper') ? 2 : 1) : (x * 7 + y * 13) % 11, i = G.tile(c, M.mood, v, f, layer); if (i) cx.drawImage(i, x * T, y * T - T);
+    const SAME = { path: ':DbGSLsM', sand: 's:bULD~', water: '~blk', roof: 'R' }, open4 = (x, y, c) => { const k = SAME[c] || c, o = (a, b) => { const q = tileAt(a, b); return q && !k.includes(q) ? 1 : 0; }; return o(x, y + 1) | o(x, y - 1) << 1 | o(x + 1, y) << 2 | o(x - 1, y) << 3; }; // which sides meet something different
+    const each = (y, layer) => { for (let x = x0; x <= x1; x++) { const c = tileAt(x, y); if (!c) continue; const v = c === 'L' ? +has(M.lit) : c === 'P' ? (M.posts ? +has(`p_${x},${y}`) : S.map === 'vesper' && !has('vesper') ? 2 : 1) : 'Ck'.includes(c) ? open4(x, y, c) + ((x * 7 + y * 3) % 5 < 2 ? 16 : 0) : (x * 7 + y * 13) % 11, i = G.tile(c, M.mood, v, f, layer); if (i) cx.drawImage(i, x * T, y * T - T);
+      if (!layer) { const kind = c === ':' ? 'path' : c === 's' && M.mood !== 'sea' ? 'sand' : c === '~' ? 'water' : c === 'R' ? 'roof' : 0; if (kind) { const e = G.edge(kind, open4(x, y, kind), M.mood, f); if (e) cx.drawImage(e, x * T, y * T); } }
       if (layer && c === 'L' && v) lights.push([x * T + 8, y * T, 90]); if (layer && c === 'P' && v) lights.push([x * T + 8, y * T - 8, 46, v === 2 ? '#c9b8ff' : 0]); if (layer) { if (c === 'O') lights.push([x * T + 8, y * T + 8, 40]); if ((c === 'H' && (x * 7 + y * 13) % 11 % 3) || (c === 'D' && !M.inside)) lights.push([x * T + 8, y * T + 8, 20]); if (c === 'l' && (x + y) % 2) lights.push([x * T + 8, y * T + 8, 20]); if (c === 'g' && (x + y) % 3 === 0) lights.push([x * T + 8, y * T + 8, 12]); } } };
     for (let y = y0; y <= y1; y++) each(y, 0);
     const ents = folk().map((p) => ({ y: p.y * T, draw: () => {
       if (p.mon) { const s = G.sprite(p.mon); cx.drawImage(s, p.x * T + 8 - 28, p.y * T - 38 + f); return; }
-      cx.fillStyle = '#0004'; cx.fillRect(p.x * T + 3, p.y * T + 13, 10, 3); cx.drawImage(G.person(p.look, p.dir, 0), p.x * T - 4, p.y * T - 8);
-      if (seenBy === p.id) { cx.fillStyle = '#f8ebd0'; cx.fillRect(p.x * T + 3, p.y * T - 24, 10, 13); cx.fillStyle = '#c4432f'; cx.fillRect(p.x * T + 7, p.y * T - 22, 2, 6); cx.fillRect(p.x * T + 7, p.y * T - 15, 2, 2); }
+      cx.fillStyle = '#0004'; cx.fillRect(p.x * T + 3, p.y * T + 13, 10, 3); cx.drawImage(G.person(p.look, p.dir, 0), p.x * T - 6, p.y * T - 12);
+      if (seenBy === p.id) { cx.fillStyle = '#f8ebd0'; cx.fillRect(p.x * T + 3, p.y * T - 28, 10, 13); cx.fillStyle = '#c4432f'; cx.fillRect(p.x * T + 7, p.y * T - 26, 2, 6); cx.fillRect(p.x * T + 7, p.y * T - 19, 2, 2); }
     } }));
     if (S.map === 'keeper' && !has('starter')) ['#ff8a4c', '#5cc4e0', '#9ccc55'].forEach((c, i) => ents.push({ y: 49, late: 1, draw: () => orb((3 + i) * T + 8, 3 * T + 2, c) }));
     things().forEach((i) => ents.push({ y: i[2] * T, draw: () => { const x = i[1] * T, y = i[2] * T; cx.fillStyle = '#1b1226'; cx.fillRect(x + 3, y + 5, 10, 9); cx.fillStyle = '#d0a670'; cx.fillRect(x + 4, y + 6, 8, 7); cx.fillStyle = '#e4583f'; cx.fillRect(x + 7, y + 6, 2, 7); cx.fillRect(x + 4, y + 8, 8, 2); lights.push([x + 8, y + 8, 12]); } }));
@@ -345,9 +347,9 @@
     const star = (x, y) => { x = Math.round(x); y = Math.round(y); cx.fillStyle = '#ffe27a'; for (let i = 0; i < 8; i++) { const a = i * 0.785 + clock, d = 9 + Math.sin(clock * 5 + i) * 3; cx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); } cx.fillRect(x - 5, y - 3, 10, 6); cx.fillRect(x - 3, y - 5, 6, 10); cx.fillStyle = '#fff'; cx.fillRect(x - 3, y - 2, 6, 4); cx.fillRect(x - 2, y - 3, 4, 6); lights.push([x, y, 52, '#ffe27a']); };
     const orb = (x, y, c) => { x = Math.round(x); y = Math.round(y); cx.fillStyle = c; cx.fillRect(x - 3, y - 2, 6, 4); cx.fillRect(x - 2, y - 3, 4, 6); cx.fillStyle = '#fff'; cx.fillRect(x - 1, y - 1, 2, 2); lights.push([x, y, 15 + f, c]); };
     ents.push({ y: py + 0.1, draw: () => {
-      const st = walk ? +(walk.p < 0.5) ^ (step & 1) : 0, L = { u: [11, 3], d: [-1, 6], l: [-3, 5], r: [12, 5] }[S.dir];
-      cx.fillStyle = '#0004'; cx.fillRect(px + 3, py + 13, 10, 3); const lamp = () => { cx.fillStyle = '#1b1226'; cx.fillRect(px + L[0], py + L[1], 5, 6); cx.fillStyle = '#ffd266'; cx.fillRect(px + L[0] + 1, py + L[1] + 1, 3, 4); };
-      if (S.dir === 'u') lamp(); cx.drawImage(G.person(['#c4432f', '#4a2c22', '#d89a70', '#e3b04b'], S.dir, st), px - 4, py - 8); if (S.dir !== 'u') lamp();
+      const st = walk && walk.p < 0.6 ? 1 + (step & 1) : 0, L = { u: [14, 4], d: [-3, 6], l: [-3, 5], r: [14, 5] }[S.dir];
+      cx.fillStyle = '#0004'; cx.fillRect(px + 3, py + 13, 10, 3); const lamp = () => { const lx = Math.round(px) + L[0], ly = Math.round(py) + L[1]; cx.fillStyle = '#3a2a35'; cx.fillRect(lx, ly, 6, 8); cx.fillRect(lx + 2, ly - 2, 2, 2); cx.fillStyle = '#ffb347'; cx.fillRect(lx + 1, ly + 1, 4, 5); cx.fillStyle = '#fff0b8'; cx.fillRect(lx + 2, ly + 2, 2, 3); cx.fillStyle = '#e3b04b'; cx.fillRect(lx, ly + 6, 6, 1); };
+      if (S.dir === 'u') lamp(); cx.drawImage(G.person(['#c4432f', '#4a2c22', '#d89a70', '#e3b04b'], S.dir, st), px - 6, py - 12); if (S.dir !== 'u') lamp();
     } });
     ents.sort((a, b) => a.y - b.y); let k = 0;
     for (let y = y0; y <= y1; y++) { const hold = []; while (k < ents.length && Math.ceil(ents[k].y / T - 0.05) <= y) (ents[k].late ? hold : [ents[k]]).push(ents[k]) && (ents[k].late || ents[k].draw()), k++; each(y, 1); hold.forEach((e) => e.draw()); }
@@ -363,8 +365,10 @@
   const drawBattle = (dt) => {
     const [a, b, c, g] = SKY[scene.mood], r = (x, y, w, h, col) => { hx.fillStyle = col; hx.fillRect(x, y, w, h); }, w = W / 2;
     r(0, 0, w, 26, a); r(0, 26, w, 20, b); r(0, 46, w, 14, c); for (let i = 0; i < w; i += 2) { r(i, 25, 1, 1, b); r(i, 45, 1, 1, c); }
-    for (let i = 0; i < 9; i++) { const x = i * 15 - 4, h = 7 + (i * 37) % 11; if (['cave', 'ice', 'glass'].includes(scene.mood)) { r(x, 0, 9, h + 6, G.mix(a, '#000000', 0.35)); r(x + 2, h + 6, 5, 4, G.mix(a, '#000000', 0.35)); } else if (scene.mood !== 'boss') { r(x, 60 - h, 16, h, G.mix(g, '#1a1030', 0.4)); r(x + 3, 57 - h, 9, 4, G.mix(g, '#1a1030', 0.4)); } }
-    r(0, 58, w, 46, g); for (let i = 0; i < 34; i++) r((i * 53) % w, 60 + (i * 29) % 42, 3 + i % 4, 1, G.mix(g, i % 2 ? '#1a1030' : '#fff3d0', 0.16));
+    const deep = ['cave', 'ice', 'glass'].includes(scene.mood), hill = (base, amp, f1, f2, col, lip) => { for (let x = 0; x < w; x++) { const y = Math.round(base - amp * (Math.sin(x * f1 + 1) * 0.6 + Math.sin(x * f2 + 4) * 0.4)); r(x, y, 1, 62 - y, col); r(x, y, 1, 1, lip); } };
+    if (deep) { hill(38, 9, 0.09, 0.23, G.mix(b, a, 0.5), c); for (let i = 0; i < 10; i++) { const x = i * 13 - 3, h = 8 + (i * 37) % 14, k = G.mix(a, '#0a0618', 0.35); for (let q = 0; q < h; q++) r(x + (q >> 2), q, Math.max(1, 9 - (q >> 1)), 1, k); r(x + 1, 0, 1, h - 5, G.mix(k, c, 0.4)); } }
+    else if (scene.mood !== 'boss') { for (const [q, y, s2] of [[14, 11, 1], [58, 19, 0.7], [97, 8, 0.9]]) { const x = ((q + clock * 1.2) % 150) - 15, k = G.mix(b, '#fff6e8', 0.55); r(Math.round(x), y, Math.round(22 * s2), 4, k); r(Math.round(x + 4 * s2), y - 3, Math.round(12 * s2), 4, k); r(Math.round(x), y + 3, Math.round(22 * s2), 1, G.mix(b, '#fff6e8', 0.25)); } hill(48, 7, 0.07, 0.19, G.mix(b, g, 0.35), G.mix(c, g, 0.3)); hill(55, 4, 0.11, 0.05, G.mix(g, '#2a2a6a', 0.3), G.mix(g, '#fff0b4', 0.2)); }
+    r(0, 58, w, 46, g); for (let i = 0; i < 6; i++) r(0, 60 + i * i * 1.5 | 0, w, 1, G.mix(g, '#fff0b4', 0.1)); if (!deep) for (let i = 0; i < 16; i++) { const x = (i * 41) % w, y = 64 + (i * 23) % 36, d = G.mix(g, '#2a1650', 0.24); r(x, y, 1, 2, d); r(x + 2, y - 1, 1, 3, d); r(x + 4, y, 1, 2, d); }
     const pad = (x, y) => { hx.fillStyle = G.mix(g, '#1a1030', 0.3); hx.beginPath(); hx.ellipse(x, y, 25, 6, 0, 0, 7); hx.fill(); hx.fillStyle = G.mix(g, '#ffd98a', 0.35); hx.beginPath(); hx.ellipse(x, y - 1, 23, 5, 0, 0, 7); hx.fill(); };
     if (scene.rank) { const k = scene.rank === 'old' ? '#fff0b8' : '#d9ccff'; hx.globalAlpha = 0.16; hx.fillStyle = k; for (let i = 0; i < 10; i++) { const q = i * 0.628 + clock * 0.25; hx.beginPath(); hx.moveTo(88, 56); hx.lineTo(88 + Math.cos(q) * 120, 56 + Math.sin(q) * 120); hx.lineTo(88 + Math.cos(q + 0.3) * 120, 56 + Math.sin(q + 0.3) * 120); hx.fill(); } hx.globalAlpha = 1; }
     pad(30, 92); pad(88, 80);
@@ -394,7 +398,7 @@
     for (let i = 0; i < 26; i++) r((i * 83) % W, (i * 41) % 66, 1, 1, (i + f) % 5 ? '#e9dcf5' : '#fff');
     r(0, 140, W, 68, '#2a5f86'); for (let i = 0; i < 40; i++) r((i * 47 + f * 3) % W, 142 + (i * 23) % 64, 6 + i % 7, 1, i % 3 ? '#4f8fae' : '#e0906e');
     const sway = Math.sin(clock * 0.5) * 9; cx.globalAlpha = 0.22; cx.fillStyle = '#ffe3a0'; cx.beginPath(); cx.moveTo(196, 87); cx.lineTo(0, 92 + sway); cx.lineTo(0, 124 + sway); cx.fill(); cx.globalAlpha = 1;
-    for (let i = 0; i < 9; i++) r(150 + i * 5 - (i % 3) * 3, 160 - i * 5, W, 60, i % 2 ? '#3c3450' : '#463c5c'); r(168, 120, 72, 5, '#4f7a5c'); r(180, 116, 60, 5, '#5f8f66');
+    for (let y = 120; y < 208; y++) { const e = Math.round(168 - (y - 120) * 0.42 + Math.sin(y * 0.55) * 2.5); r(e, y, W, 1, '#4a4066'); r(e, y, 3, 1, '#8a7a9e'); if (y % 9 < 2) r(e + 6 + (y * 7) % 30, y, 18, 1, '#362e50'); } r(168, 120, 72, 5, '#4f7a5c'); r(180, 116, 60, 5, '#5f8f66');
     r(186, 92, 20, 28, '#efe3cb'); r(184, 104, 24, 16, '#e3d3b6'); r(186, 98, 20, 6, '#c4432f'); r(184, 110, 24, 6, '#c4432f'); r(184, 88, 24, 4, '#3a2a35'); r(188, 78, 16, 10, '#ffe3a0'); r(192, 80, 8, 7, '#fff'); r(186, 74, 20, 4, '#8f2c26'); r(192, 69, 8, 5, '#8f2c26'); r(194, 112, 5, 8, '#3a2a35');
     r(0, 184, 150, 30, '#2f4a45'); r(0, 180, 130, 6, '#4f7a5c'); r(0, 177, 100, 4, '#5f8f66');
     [['belbrine', 10], ['kilnub', 52], ['thatchet', 94]].forEach(([s, x], i) => cx.drawImage(G.sprite(s), x, 141 + (Math.sin(clock * 2.4 + i * 2) > 0.5 ? -1 : 0)));
