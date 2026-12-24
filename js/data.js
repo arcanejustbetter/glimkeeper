@@ -92,7 +92,7 @@
   let uid = 1;
   G.stats = (m) => {
     const b = G.SPECIES[m.sp].s, k = 0.5 + m.lvl * 0.07;
-    return { hp: Math.floor(b[0] * (0.9 + m.lvl * 0.09)) + 8, atk: Math.floor(b[1] * k), def: Math.floor(b[2] * k), spd: Math.floor(b[3] * k) };
+    return { hp: Math.floor(b[0] * (0.9 + m.lvl * 0.11)) + 8, atk: Math.floor(b[1] * k), def: Math.floor(b[2] * k), spd: Math.floor(b[3] * k) };
   };
   G.movesAt = (sp, lvl) => G.SPECIES[sp].m.filter((x) => x[0] <= lvl).map((x) => x[1]);
   G.make = (sp, lvl) => {
@@ -100,13 +100,13 @@
     m.hp = G.stats(m).hp;
     return m;
   };
-  G.need = (l) => 14 + l * 9;
+  G.need = (l) => Math.round(14 + l * 9 + Math.max(0, l - 17) ** 2 * 1.1);
   G.reward = (foe, kind) => Math.round((10 + foe.lvl * 5) * (kind === 'wild' ? 1 : 1.4));
   // Adds xp, returns what happened: level ups, new moves, and a growth if due.
   G.gain = (m, xp) => {
     const out = [];
     m.xp += xp;
-    while (m.xp >= G.need(m.lvl) && m.lvl < 30) {
+    while (m.xp >= G.need(m.lvl) && m.lvl < 60) {
       m.xp -= G.need(m.lvl);
       const before = G.stats(m).hp;
       m.lvl++;

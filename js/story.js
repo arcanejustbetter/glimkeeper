@@ -8,11 +8,13 @@
     talk: async (g) => {
       if (g.has('k_' + id)) return g.say(n, ...(extra.later || after));
       await g.say(n, ...before);
-      if ((await g.fight(team, 'keeper', n)) !== 'win') return;
+      if ((await g.fight(team, 'keeper', n, !!extra.warden)) !== 'win') return;
       g.set('k_' + id); g.shells(pay); await g.say(n, ...after, `${pay} shells change hands.`);
       if (extra.won) await extra.won(g);
     },
   });
+
+  G.keeper = keeper; G.team = T;
 
   G.PEOPLE = [
     { id: 'orla', m: 'keeper', x: 4, y: 2, dir: 'd', look: ['#3f6f8f', '#e6e0dc'], n: 'Orla',
@@ -45,17 +47,17 @@
     keeper('abel', 'marsh', 12, 8, 'u', ['#5e6f8f', '#c98a4a'], 'Abel', T(['puddlark', 6], ['rushlin', 6]), 50, ['Tamsin has not slept in three days. Get past me before you bother her.'], ['Fine. Be kind to her. She will not thank you.'], { see: 1, later: ['A tired Glim is easier to befriend. So is a dazed one.'] }),
     keeper('tamsin', 'marsh', 4, 7, 'r', ['#3f8f7a', '#c4502e', '#f0c4a0', '#3f6f4a'], 'Warden Tamsin', T(['puddlark', 7], ['rushlin', 8]), 90,
       ['Orla sent you? Not Orla herself. No, of course.', 'A beacon eats weak light. If I let you near it and you are not ready, it goes out for good. So show me.'],
-      ['...That is a steady flame. All right.', 'Light it. I would like very much to go to bed.'], { see: 0, moved: [3, 8], later: ['Do you hear that? Nothing. It is wonderful.'] }),
+      ['...That is a steady flame. All right.', 'Light it. I would like very much to go to bed.'], { see: 0, warden: 1, moved: [3, 8], later: ['Do you hear that? Nothing. It is wonderful.'] }),
     keeper('hesper', 'hollow', 12, 6, 'd', ['#7a4a8f', '#e6d0a0', '#7a4c34'], 'Hesper', T(['sootmoth', 9], ['cobblet', 9]), 70, ['Watch your step. The floor over there is not floor.'], ['You did watch your step. Good.'], { see: 2, later: ['The moths like it when you hum.'] }),
     keeper('tull', 'hollow', 6, 10, 'u', ['#b07a4a', '#2a2228'], 'Tull', T(['geodger', 10]), 65, ['Shh. I have been following this Geodger for a... oh, it is mine now. Want to see?'], ['He is still the prettiest.'], { see: 1, later: ['He wants you to look at his crystals again.'] }),
     keeper('ignace', 'hollow', 12, 3, 'd', ['#b8503f', '#3a3038', '#6e442e', '#4a4458'], 'Warden Ignace', T(['cobblet', 11], ['geodger', 12], ['sootmoth', 13]), 140,
       ['Tamsin sent word. She used the phrase "not hopeless", which from her is a parade.', 'My kilns went cold the same night as the lamp. I do not think that is weather. Let us see if you are the answer or the next problem.'],
-      ['Ha! The answer, then.', 'Go on. Light it, and mind your eyebrows.'], { see: 0, moved: [10, 2], later: ['Something moved up in the lighthouse last night. Something with a lot of mouth.'] }),
+      ['Ha! The answer, then.', 'Go on. Light it, and mind your eyebrows.'], { see: 0, warden: 1, moved: [10, 2], later: ['Something moved up in the lighthouse last night. Something with a lot of mouth.'] }),
     keeper('isolde', 'gale', 11, 14, 'l', ['#d9c49a', '#7a3a2a'], 'Isolde', T(['heathhog', 13], ['pennip', 13]), 90, ['Nice lantern! It would be a shame if somebody tested it!'], ['Tested. It works.'], { see: 3, later: ['I am not usually like that. It is the wind.'] }),
     keeper('corbin', 'gale', 9, 12, 'r', ['#4a5a7a', '#a8a0a8', '#b87a54'], 'Corbin', T(['surfleece', 14], ['geodger', 13]), 95, ['Forty sheep I have, and one of them is made of sea. Guess which one fights.'], ['It was that one.'], { see: 1, later: ['She goes flat if you ignore her. Say something nice.'] }),
     keeper('wren', 'gale', 11, 8, 'd', ['#e9dcc3', '#2a2430', '#8f5c40', '#c4432f'], 'Warden Wren', T(['surfleece', 15], ['pennip', 15], ['ocarowl', 16]), 200,
       ['That is close enough.', 'I watched that lamp go out. It did not fail. It was swallowed. Whatever is up there has been listening to us panic for days.', 'I will not send it a snack. Convince me you are not one.'],
-      ['Hm.', 'Light the last one. Then go up, and do not blink first.'], { see: 0, moved: [8, 6], later: ['I will hold the door. That is not kindness, it is just a heavy door.'] }),
+      ['Hm.', 'Light the last one. Then go up, and do not blink first.'], { see: 0, warden: 1, moved: [8, 6], later: ['I will hold the door. That is not kindness, it is just a heavy door.'] }),
     { id: 'gloamaw', m: 'lamp', x: 6, y: 4, dir: 'd', mon: 'gloamaw', n: '', see: 3, foe: true, hide: (h) => h('end'),
       talk: async (g) => {
         await g.say('', 'The dark at the top of the stairs has a shape, and the shape is wearing the lamp as a crown.', 'It has been the shadow of this light for ninety years. Then one night, nobody was there.', 'It opens its mouth. A long way down, something is still burning.');

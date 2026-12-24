@@ -10,6 +10,13 @@
     fight: { bpm: 144, root: 57, scale: [0, 3, 5, 7, 10], ch: [0, 0, 8, 10], seed: 77, wave: 'square', busy: 0.75 },
     bossfight: { bpm: 156, root: 52, scale: [0, 1, 3, 7, 8], ch: [0, 1, 0, 8], seed: 66, wave: 'square', busy: 0.85 },
   };
+  Object.assign(SONGS, {
+    city: { bpm: 92, root: 58, scale: [0, 2, 4, 7, 9], ch: [0, 9, 5, 7], seed: 314, wave: 'triangle', busy: 0.55 }, meadow: { bpm: 112, root: 62, scale: [0, 2, 4, 7, 9], ch: [0, 5, 9, 7], seed: 88, wave: 'triangle', busy: 0.65 },
+    wood: { bpm: 76, root: 52, scale: [0, 2, 3, 7, 10], ch: [0, 10, 8, 7], seed: 131, wave: 'sine', busy: 0.45 }, snow: { bpm: 80, root: 64, scale: [0, 2, 4, 7, 11], ch: [0, 4, 5, 7], seed: 205, wave: 'sine', busy: 0.5 },
+    ice: { bpm: 64, root: 59, scale: [0, 2, 3, 7, 8], ch: [0, 3, 8, 7], seed: 19, wave: 'sine', busy: 0.35 }, salt: { bpm: 100, root: 57, scale: [0, 1, 4, 5, 8], ch: [0, 5, 1, 0], seed: 460, wave: 'triangle', busy: 0.55 },
+    glass: { bpm: 88, root: 50, scale: [0, 3, 6, 7, 10], ch: [0, 3, 6, 7], seed: 72, wave: 'triangle', busy: 0.45 }, sea: { bpm: 70, root: 55, scale: [0, 2, 5, 7, 9], ch: [0, 5, 2, 7], seed: 600, wave: 'sine', busy: 0.5 },
+    vesper: { bpm: 120, root: 61, scale: [0, 2, 4, 6, 9], ch: [0, 2, 9, 4], seed: 999, wave: 'triangle', busy: 0.6 }, warden: { bpm: 152, root: 55, scale: [0, 2, 3, 7, 10], ch: [0, 8, 10, 7], seed: 404, wave: 'square', busy: 0.8 }, fable: { bpm: 132, root: 62, scale: [0, 2, 4, 7, 11], ch: [0, 9, 4, 5], seed: 777, wave: 'triangle', busy: 0.8 },
+  });
   const compose = (s) => { let a = s.seed; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647), bar = () => { let i = 2; return Array.from({ length: 16 }, (_, k) => { if (k % 4 && r() > s.busy) return null; i = Math.max(0, Math.min(7, i + Math.round(r() * 4 - 2))); return i; }); }; const x = bar(), y = bar(), z = bar(); return [x, y, x, z]; };
   const hz = (n) => 440 * 2 ** ((n - 69) / 12);
   const tone = (f, t, d, v, w, to) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = w; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); };
@@ -32,7 +39,7 @@
     if (!ac || ac.state !== 'running' || !A.on) return; const t = ac.currentTime;
     ({ tap: () => tone(620, t, 0.05, 0.05, 'triangle'), hit: () => { tone(190, t, 0.16, 0.16, 'square', 60); tone(900, t, 0.05, 0.05, 'sawtooth', 200); }, big: () => { tone(140, t, 0.35, 0.2, 'sawtooth', 40); tone(700, t, 0.1, 0.07, 'square', 90); },
       heal: () => [0, 4, 7].forEach((n, i) => tone(hz(72 + n), t + i * 0.07, 0.25, 0.08, 'sine')), note: () => tone(hz(79), t, 0.3, 0.12, 'triangle'), miss: () => tone(160, t, 0.25, 0.1, 'sawtooth', 90),
-      win: () => [0, 4, 7, 12, 16].forEach((n, i) => tone(hz(67 + n), t + i * 0.1, 0.35, 0.09, 'triangle')), dim: () => tone(420, t, 0.6, 0.1, 'triangle', 70), alert: () => { tone(hz(81), t, 0.1, 0.09, 'square'); tone(hz(86), t + 0.1, 0.18, 0.09, 'square'); }, bump: () => tone(90, t, 0.06, 0.06, 'square'),
+      win: () => [0, 4, 7, 12, 16].forEach((n, i) => tone(hz(67 + n), t + i * 0.1, 0.35, 0.09, 'triangle')), dim: () => tone(420, t, 0.6, 0.1, 'triangle', 70), alert: () => { tone(hz(81), t, 0.1, 0.09, 'square'); tone(hz(86), t + 0.1, 0.18, 0.09, 'square'); }, omen: () => [0, 7, 11, 14, 18].forEach((n, i) => tone(hz(74 + n), t + i * 0.22, 1.6, 0.07, 'sine')), bump: () => tone(90, t, 0.06, 0.06, 'square'),
       lamp: () => [0, 7, 12, 16, 19, 24].forEach((n, i) => tone(hz(55 + n), t + i * 0.13, 1.2, 0.09, 'sine')) }[k] || (() => {}))();
   };
 })(globalThis.GK = globalThis.GK || {});

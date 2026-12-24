@@ -1,6 +1,6 @@
 # Glimkeeper
 
-An original creature-collecting RPG for the browser. You are a lampkeeper's apprentice on a coast that has gone dark. Befriend Glims (creatures made of old lamplight), relight three beacons, then climb the lighthouse.
+An original creature-collecting RPG for the browser. You are a lampkeeper's apprentice on a coast that has gone dark. Befriend Glims (creatures made of old lamplight), relight three beacons and climb the lighthouse. Then sail to the mainland: six towns and cities, seven wild areas, a rival group, and four fables to finish.
 
 No build step and no image or sound files: all art and music is drawn and played by code.
 
@@ -13,12 +13,17 @@ No build step and no image or sound files: all art and music is drawn and played
     node tests/check.mjs            # map integrity, data checks, battle win rates
     python3 tests/play.py           # a bot plays start to credits with each starter (needs Playwright and Chrome)
     python3 tests/shots.py out/     # screenshots of the main screens
+    python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
 
 | File | What it holds |
 | --- | --- |
 | `js/data.js` | Elements, moves, species, items, experience |
+| `js/data2.js` | Mainland creatures and moves, lumen element, move choice |
+| `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
+| `js/story2.js` | Act two, residents, road keepers, fable quests |
+| `js/sprites2.js` | Mainland creature art |
 | `js/battle.js` | Battle rules, with no drawing code |
 | `js/maps.js` | Maps as text grids, exits, wild Glims |
 | `js/story.js` | People, dialogue, signs, pickups, objectives |
@@ -33,14 +38,19 @@ No build step and no image or sound files: all art and music is drawn and played
 - The foe always shows its next action. Heavy hits are meant to be guarded or dazed.
 - Attuning: strike three notes on the ring. Notes you land are kept if you miss. Hurt or dazed Glims have a wider arc.
 
+- Lumen and gloam are strong against each other.
+- Old lights: each wild Glim that appears has a 0.1% chance to be the region's old light, 0.3% once every ordinary kind there is befriended. Once found it stays until befriended, and it cannot be knocked out.
+- Fables come only from their quests, and can be retried.
+
 ## Map legend
 
 `.` grass, `:` path, `#` tree, `~` water, `b` planks, `s` sand, `f` flowers, `F` fence, `S` sign, `L` beacon, `G` thick dark (clears with the map's `gate` flag), `R` roof, `H` house wall, `D` door, `C` cave wall, `c` cave floor, `l` embers, `k` cliff, `x`/`X` lighthouse, `W` inner wall, `w` floor, `T` table, `B` bed, `V` shelf, `O` hearth. Wild Glims drift in `,` reeds, `g` glow-moss and `h` heather.
 
+Mainland tiles: `y` tall grass (wild), `o` paving, `N` city wall, `P` lamp post, `M` fountain, `K` stall, `Q` crate, `A` fruit tree or cactus, `q` boulder, `J` bell, `U` fire ring, `Z` the door with no handle, `1`/`2` causeway that is dry at low/high tide.
+
 ## Next up
 
-1. More to do after the ending: rematches and rare Glims
-2. A fourth region reached by boat from the Saltmere dock
-3. Held charms, for more team-building choices
-4. Walk cycles with more frames, and battle effects per element
-5. Harder mode: wardens currently lean easy if you train
+1. The Keepers' Circuit in Vesper: eight wardens with stronger teams, then a champion
+2. Warden rematches and a hard mode
+3. Held charms for team building
+4. More frames in walk cycles
