@@ -9,6 +9,7 @@
     bulwark: { n: 'Bulwark', el: 'stone', cost: 2, heal: 0.25, up: { def: 1 }, d: 'Heals 25%, raises defence.' }, scree: { n: 'Mountainfall', el: 'stone', cost: 4, pow: 138, d: 'Spends almost everything.' },
     glint: { n: 'Glint', el: 'lumen', cost: 1, pow: 48, d: 'Right in the eyes.' }, beam: { n: 'Long beam', el: 'lumen', cost: 2, pow: 74, d: 'Reaches further than it looks.' }, halo: { n: 'Halo', el: 'lumen', cost: 2, heal: 0.4, d: 'Restores 40% health.' },
     dazzle: { n: 'Dazzle', el: 'lumen', cost: 3, pow: 35, daze: 1, d: 'Dazes: the foe loses its next action.' }, noon: { n: 'High noon', el: 'lumen', cost: 4, pow: 138, d: 'Spends almost everything.' },
+    rattle: { n: 'Rattle', el: 'plain', cost: 1, pow: 48, d: 'Papery, but it means it.' }, unfold: { n: 'Unfold', el: 'plain', cost: 1, up: { atk: 1, def: 1 }, d: 'Raises attack and defence.' }, borrow: { n: 'Borrowed light', el: 'plain', cost: 2, pow: 74, d: 'Gives it back afterwards.' },
     hush: { n: 'Hush', el: 'gloam', cost: 2, pow: 74, d: 'The sound goes first.' }, nightfall: { n: 'Nightfall', el: 'gloam', cost: 3, pow: 105, d: 'All at once, as usual.' },
   });
   const old = G.eff; G.eff = (a, d) => ((a === 'lumen' && d === 'gloam') || (a === 'gloam' && d === 'lumen') ? 1.6 : a === d && (a === 'lumen' || a === 'gloam') ? 0.6 : old(a, d));
@@ -57,6 +58,19 @@
   add('kelpony', 'Kelpony', 'moss', [25, 26, 22, 29], 0.14, '1whip 1regrow 35coil', 'The Drowned Mile', 'Do not accept a ride. It means well, but it lives underwater.', { grow: ['kelpaladin', 40] });
   add('kelpaladin', 'Kelpaladin', 'moss', [32, 33, 29, 30], 0.08, '1whip 1regrow 35coil 40haymaker 44overrun', '', 'Guards the causeway at high tide, when nobody is on it. Takes this seriously.');
   add('gullible', 'Gullible', 'gale', [24, 27, 21, 31], 0.18, '1gust 1updraft 35slip 38squall 43gyre', 'The Drowned Mile', 'Will believe anything you tell it, if there are chips.');
+
+  // Blanktern: one unlit lantern, seven flames. Which town's lamp you light it from decides what it becomes.
+  add('blanktern', 'Blanktern', 'plain', [23, 21, 21, 21], 0.15, '1rattle 1unfold 20borrow', 'The Tollroad', 'A paper lantern nobody ever lit. It has not decided what it is yet, and is in no hurry.');
+  const form = (id, n, el, s, moves, lamp, d) => add(id, n, el, s, 0.08, moves, `Blanktern, lit at ${lamp}`, d, { from: 'blanktern' });
+  form('brazern', 'Brazern', 'ember', [25, 33, 24, 30], '1spark 1stoke 22flare 28smoulder 33kilnblast 40cinder', 'Kiln Hollow', 'Crows at sunset instead of sunrise, on the grounds that somebody has to.');
+  form('octern', 'Octern', 'tide', [35, 27, 32, 23], '1splash 1mend 22sluice 28toll 33undertow 40spring', 'Brasswick', 'A net float that grew arms to hold its own net. It is very pleased with this arrangement.');
+  form('huskern', 'Huskern', 'moss', [36, 28, 27, 22], '1whip 1regrow 22coil 28bramble 33haymaker 40overrun', 'Wexmoor', 'Carries its lamp behind it so that it can always see where it has been.');
+  form('pagodern', 'Pagodern', 'stone', [32, 28, 40, 13], '1pebble 1brace 22rockslip 28bulwark 33landfall 40scree', 'Highcairn', 'Stands at the edge of gardens. Has been walked past by nine generations of one family.');
+  form('skytern', 'Skytern', 'gale', [25, 34, 23, 38], '1gust 1updraft 22slip 28shriek 33squall 40gyre', 'Galehead', 'Let go of once, at a festival. It has been round the world twice since, and still comes to festivals.');
+  form('lustern', 'Lustern', 'lumen', [25, 34, 22, 28], '1glint 1halo 22beam 28dazzle 34noon', 'Dunmarrow', 'Splits any light into seven, then looks at you to see which one you liked.');
+  form('nocturn', 'Nocturn', 'gloam', [26, 29, 24, 26], '1snuff 1dread 22hush 30nightfall 36swallow', 'Lanternfold', 'A lantern with the shutters closed. The light is still in there. It is just private.');
+  G.FLAMES = { hollow: 'brazern', brass: 'octern', wex: 'huskern', cairn: 'pagodern', gale: 'skytern', dun: 'lustern', fold: 'nocturn' };
+  G.KINDLE = 22;
 
   const L = { big: 1, rank: 'old' }, F = { big: 1, rank: 'fable' };
   add('mirelune', 'Mirelune', 'tide', [34, 32, 30, 32], 0.05, '1splash 1mend 1sluice 1beam 40spring', 'Reedmarsh', 'A heron that carries the moon between its wings. The marsh rises to look at it.', L);

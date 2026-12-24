@@ -129,7 +129,19 @@
     else await beacon();
     busy = false;
   };
+  // A grown Blanktern takes on the flame of whichever lit lamp you hold it to. For good.
+  const kindle = async () => {
+    const to = G.FLAMES[S.map], ms = S.party.filter((m) => m.sp === 'blanktern'); if (!to || !ms.length || !has(map().lit)) return false;
+    const t = G.SPECIES[to], ready = ms.filter((m) => m.lvl >= G.KINDLE);
+    if (!ready.length) { await say('', `The flame leans toward your Blanktern, then thinks better of it. It needs to reach level ${G.KINDLE} first.`); return true; }
+    const k = await ask('', `The flame leans toward your Blanktern. Lit here, it becomes ${t.el === 'ember' ? 'an' : 'a'} ${el(t.el).name} Glim, and that cannot be undone.`, [...ready.map((m) => (ready.length > 1 ? `Light level ${m.lvl}` : 'Light it')), 'Not here']);
+    if (k >= ready.length) return true;
+    const m = ready[k], share = m.hp / G.stats(m).hp; m.sp = to; delete m.set; m.hp = Math.max(1, Math.round(G.stats(m).hp * share)); S.got[to] = S.seen[to] = 1; fx('lamp'); save();
+    await sheet(t.n, (b) => { b.innerHTML = `<div class="kindle"><img alt="" src="${G.spriteURL('blanktern')}"><span>➜</span><img alt="${t.n}" class="lit" style="--c:${el(t.el).c}" src="${G.spriteURL(to)}"></div>${card(to, `<p>${tag(t.el)} Level ${m.lvl}</p><p>${t.d}</p>`)}<p>${Object.values(G.FLAMES).filter((q) => S.got[q]).length} of 7 flames found.</p>`; });
+    return true;
+  };
   const beacon = async () => {
+    if (await kindle()) return;
     if (map().lamp) {
       const [k, text] = map().lamp, f = map().lit; if (has(f)) return say('', 'It burns steadily. The whole town leans toward it a little.');
       if (!has(k)) return say('', 'The town lamp. Cold. The warden keeps the key to it, in the big hall.');
@@ -302,7 +314,7 @@
       Map: (b) => atlas(b),
       Bag: (b) => bagBody((k, i) => { const I = G.ITEMS[k], m = S.party[i], max = G.stats(m).hp; m.hp = I.revive ? Math.round(max * I.revive) : Math.min(max, m.hp + I.heal); S.bag[k]--; fx('heal'); $('st').textContent = 'Bag'; body.Bag(b); })(b),
       Notes: (b) => {
-        b.onclick = null; const got = (k) => S.got[k], n = (f) => G.ORDER.filter(f), part = (t, ks, hint) => `<h3 style="font-size:26px">${t}: ${ks.filter(got).length} of ${ks.length}</h3>${hint ? `<p>${hint}</p>` : ''}` + ks.map((k) => { const s = G.SPECIES[k]; return card(k, S.seen[k] ? `<p>${tag(s.el)}${got(k) ? ' Befriended' : ' Seen'}${s.where ? `, ${s.where}` : ''}</p>${got(k) ? `<p>${s.d}</p>` : ''}` : `<p>${s.rank && s.where ? s.where : 'Not met yet.'}</p>`, '', '', !S.seen[k]); }).join('');
+        b.onclick = null; const got = (k) => S.got[k], n = (f) => G.ORDER.filter(f), part = (t, ks, hint) => `<h3 style="font-size:26px">${t}: ${ks.filter(got).length} of ${ks.length}</h3>${hint ? `<p>${hint}</p>` : ''}` + ks.map((k) => { const s = G.SPECIES[k]; return card(k, S.seen[k] ? `<p>${tag(s.el)}${got(k) ? ' Befriended' : ' Seen'}${s.where ? `, ${s.where}` : ''}</p>${got(k) ? `<p>${s.d}</p>` : ''}` : `<p>${(s.rank || got(s.from)) && s.where ? s.where : 'Not met yet.'}</p>`, '', '', !S.seen[k]); }).join('');
         b.innerHTML = `<div class="wheel"><p>Ember beats moss, moss beats stone, stone beats gale, gale beats tide, tide beats ember. Lumen and gloam beat each other.</p></div>` + part('Glims', n((k) => !G.SPECIES[k].rank)) + part('Old lights', n((k) => G.SPECIES[k].rank === 'old'), 'One for each kind of country. Each wild Glim that appears has a 1 in 1,000 chance to be one, or 3 in 1,000 once you have befriended every ordinary kind in that place.') + part('Fables', n((k) => G.SPECIES[k].rank === 'fable'), 'Found by finishing their stories.');
       },
       Game: (b) => { b.innerHTML = `<div class="card"><div><h3>Sound</h3><p>Music and effects.</p></div><button data-k="snd">${G.audio.on ? 'Turn off' : 'Turn on'}</button></div><div class="card"><div><h3>Saving</h3><p>The game saves itself in this browser. Clearing browser data erases it.</p></div></div><div class="card"><div><h3>Start over</h3><p>Erases this save for good.</p></div><button data-k="new">Erase save</button></div>`; b.onclick = (e) => { const t = e.target, k = t.dataset?.k; if (k === 'snd') { G.audio.toggle(); body.Game(b); } if (k === 'new') { t.dataset.k = 'sure'; t.textContent = 'Really erase'; } if (k === 'sure') { closeSheet(); S = fresh(); begin(); } }; },

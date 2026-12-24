@@ -13,6 +13,7 @@ No build step and no image or sound files: all art and music is drawn and played
     node tests/check.mjs            # map integrity, data checks, battle win rates
     python3 tests/play.py           # a bot plays start to credits with each starter (needs Playwright and Chrome)
     python3 tests/shots.py out/     # screenshots of the main screens
+    python3 tests/lantern.py out/   # every Blanktern form, and how they fare against each other
     python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
@@ -40,6 +41,7 @@ No build step and no image or sound files: all art and music is drawn and played
 
 - Lumen and gloam are strong against each other.
 - Old lights: each wild Glim that appears has a 0.1% chance to be the region's old light, 0.3% once every ordinary kind there is befriended. Once found it stays until befriended, and it cannot be knocked out.
+- Blanktern is the one creature with a choice: at level 22 or above, hold it to a lit lamp and it takes that flame for good. Kiln Hollow ember, Brasswick tide, Wexmoor moss, Highcairn stone, Galehead gale, Dunmarrow lumen, Lanternfold gloam. Set in `G.FLAMES`.
 - Fables come only from their quests, and can be retried.
 
 ## Map legend

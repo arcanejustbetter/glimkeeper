@@ -87,7 +87,10 @@
   who('w2', 'wex_h2', 5, 4, 'd', 'Bramwell', ['Tap a Glim in your menu and you can choose which four moves it brings. I forget that myself, and I wrote it on the wall.'], 0, []);
   who('w3', 'wex', 13, 13, 'r', 'Poppy', ['Did you see the fox with the coin on its tail? I threw it a shell and it threw me CHANGE.'], 0, []);
   who('f1', 'fold_h2', 5, 4, 'd', 'Rowan', ['There are lights older than the lamps. One for each sort of country: marsh, forge, headland, forest, ice, salt, sea.', 'They say you might walk a thousand nights before you see one. My aunt saw one on a Tuesday, buying onions.', 'The ones who know a place completely, every creature in it, seem to have better luck.'], 0, []);
-  who('f2', 'fold', 19, 15, 'l', 'Lantern-child Io', ['We hang a paper lantern for everybody who is late coming home. That one is for you.'], 0, []);
+P.push({ id: 'f2', m: 'fold', x: 19, y: 15, dir: 'l', look: look(), n: 'Lantern-child Io', talk: async (g) => {
+    if (g.has('io')) return g.say('Io', 'Seven lamps, seven sorts of flame! The forge, the harbour, the orchard, the mountain, the headland, the glass town, and ours.', 'It has to be a bit grown up first, or it just gets hot and cross. And you cannot un-light them, so be SURE.');
+    await g.say('Io', 'We hang a paper lantern for everybody who is late coming home. This one is for you.', 'It has never been lit, so it does not know what it is yet. Whichever town lamp you light it from, it turns into THAT.'); g.join('blanktern', 22); g.set('io'); await g.say('', 'A Blanktern hops into step beside you.', 'If your party is full, it will be waiting at the Roost.');
+  } });
   who('c5', 'cairn_h2', 5, 4, 'd', 'Astrid', ['I write to my sister in Wexmoor. She does not answer. I expect she is busy.'], 'l_c5', ['She thought I had forgotten her. Two years! I am going down as soon as the pass is dry.']);
   who('c6', 'cairn', 19, 13, 'l', 'Snorri', ['It is not that high. You get used to it. Do not look over there.'], 0, []);
   who('d1', 'dun_h1', 5, 4, 'd', 'Farid', ['I applied to the Lens Guild nine years ago. One does not like to chase.'], 'l_d1', ['ACCEPTED! Nine years ago! I am nine years late for work!']);
