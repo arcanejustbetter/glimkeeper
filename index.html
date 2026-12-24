@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Glimkeeper</title>
+<meta name="claude:search" content="Glimkeeper is an original pixel-art creature-collecting role-playing game. You walk a dark coastline with a lantern, befriend small creatures made of old lamplight, fight turn-based battles where the enemy shows its next move, and relight three beacons. Monster-taming RPG, monster catcher, retro handheld-style adventure with touch and keyboard controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jersey+10&display=swap">
+<style>
+:root{color-scheme:light;--red:#c4432f;--deep:#8f2c26;--cream:#f8ebd0;--ink:#1b1226;--brass:#e3b04b;--px:"Jersey 10","Courier New",monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--ink);font:16px/1.4 "Atkinson Hyperlegible",Verdana,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;border-radius:8px;background:var(--cream);min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 #0004}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #0004}button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--px);font-weight:400;line-height:1;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#rig{height:100dvh;display:flex;flex-direction:column;align-items:center}
+#stage{position:relative;width:min(100vw,calc((100dvh - 250px)*240/208));aspect-ratio:240/208;background:#120c2a;flex:none;overflow:hidden}
+@media(min-width:620px){#stage{margin-top:14px;border-radius:14px;box-shadow:0 0 0 8px var(--ink),0 0 0 12px var(--brass)}}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+#place{position:absolute;left:0;top:14px;background:var(--cream);font:24px/1 var(--px);padding:6px 16px 7px 12px;border-radius:0 8px 8px 0;transition:transform .35s;transform:translateX(-110%)}#place.on{transform:none}
+#dlg{position:absolute;left:8px;right:8px;bottom:8px;background:var(--cream);border-radius:10px;padding:10px 14px 12px;box-shadow:0 0 0 3px var(--ink);max-height:92%;overflow:auto}
+#dlg b{font:22px/1 var(--px);color:var(--deep);display:block;margin-bottom:3px}#dlg p{margin:0;min-height:2.8em}
+#dlg .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#dlg .opts button{background:var(--red);color:#fff;flex:1}
+.plate{position:absolute;top:8px;width:45%;background:#1b1226d9;color:#fff;border-radius:8px;padding:5px 9px 7px;font-size:14px}
+#pa{left:8px}#pf{right:8px}.plate h3{font-size:22px;display:flex;justify-content:space-between;gap:4px;white-space:nowrap}.plate h3 span:first-child{overflow:hidden}
+.bar{height:8px;background:#ffffff33;border-radius:4px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;transition:width .3s;background:#8fd06a}
+.pips{display:flex;gap:3px;align-items:center;flex-wrap:wrap}.pips i{width:9px;height:9px;border-radius:50%;background:#ffffff30}.pips i.on{background:#ffd266;box-shadow:0 0 6px #ffb340}.pips em{font-style:normal;font-size:13px;margin-left:3px;color:#ffd9b0}
+#intent{position:absolute;right:8px;top:86px;max-width:62%;background:var(--cream);border-radius:8px;padding:3px 10px;font-size:14px;box-shadow:0 0 0 2px var(--ink)}#intent.big{background:var(--ink);color:#ffd266;box-shadow:0 0 0 2px #ffd266}
+#cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:7%;text-align:center;color:#fff}
+#cover h1{font-size:clamp(44px,14.5vmin,92px);color:#ffe3a0;text-shadow:0 4px 0 #1b1226}#cover p{margin:2px 16px;text-shadow:0 1px 3px #000}
+</style>
+<main id="rig">
+<div id="stage"><canvas id="cv" width="240" height="208" role="img" aria-label="Game view"></canvas>
+<div id="place"></div>
+<div id="pa" class="plate" hidden></div><div id="pf" class="plate" hidden></div><div id="intent" hidden></div>
+<div id="dlg" hidden aria-live="polite"></div>
+<div id="cover"><h1>Glimkeeper</h1><p>The lamps are out. Something is wearing the dark.</p></div>
+</div>
+<style>
+#deck{flex:1;width:min(100%,640px);padding:12px;display:flex;flex-direction:column;justify-content:center;min-height:0}
+#start{display:flex;flex-direction:column;gap:10px;align-items:center}#start button{width:min(280px,90%);font:28px/1 var(--px);min-height:56px}#start p{margin:0;color:#fff;font-size:14px;text-align:center}
+#walk{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#pad{display:grid;grid-template:repeat(3,56px)/repeat(3,56px);touch-action:none}#pad button{border-radius:10px;min-height:0;padding:0;background:var(--ink);color:var(--cream);font-size:20px;touch-action:none}
+#pad :nth-child(1){grid-area:1/2}#pad :nth-child(2){grid-area:2/1}#pad :nth-child(3){grid-area:2/3}#pad :nth-child(4){grid-area:3/2}#pad.x button.on{background:#4a3560}
+#acts{display:flex;flex-direction:column;gap:12px;align-items:flex-end}#bA{width:92px;height:92px;border-radius:50%;background:var(--brass);font:30px/1 var(--px)}#bM{font:24px/1 var(--px);width:92px}
+#fight{display:flex;flex-direction:column;gap:7px;min-height:0}#say{color:#fff;margin:0;min-height:1.5em;font-weight:700;text-align:center}
+#moves{display:grid;grid-template-columns:1fr 1fr;gap:7px}#moves button{text-align:left;line-height:1.15;border-left:9px solid var(--c);padding:5px 9px;min-height:50px}
+#moves b{font:21px/1 var(--px);display:flex;justify-content:space-between;gap:6px}#moves small{font-size:13px}
+#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}#tools button{background:var(--ink);color:var(--cream);font:22px/1 var(--px);padding:4px}
+#ring{min-height:120px;font:34px/1 var(--px);background:var(--brass)}
+@media(max-height:640px){#pad{grid-template:repeat(3,48px)/repeat(3,48px)}#bA{width:76px;height:76px}}
+@media(min-width:900px) and (min-height:760px){#deck{flex:none;padding-top:22px}}
+</style>
+<div id="deck">
+<div id="start"><button id="bGo" hidden>Continue</button><button id="bNew">New game</button><p id="hint">Arrow keys or WASD to walk, Enter to act, M for menu.</p></div>
+<div id="walk" hidden><div id="pad"><button data-d="u" aria-label="Up">▲</button><button data-d="l" aria-label="Left">◀</button><button data-d="r" aria-label="Right">▶</button><button data-d="d" aria-label="Down">▼</button></div>
+<div id="acts"><button id="bA">Act</button><button id="bM">Menu</button></div></div>
+<div id="fight" hidden><p id="say" aria-live="polite"></p><button id="ring" hidden>Strike the note</button><div id="moves"></div><div id="tools"></div></div>
+</div></main>
+<style>
+#sheet{position:fixed;inset:0;background:var(--cream);display:flex;flex-direction:column;z-index:5}
+#sheet header{background:var(--red);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:10px}#sheet h2{font-size:34px}
+#tabs{display:flex;background:var(--deep);gap:2px;padding:0 8px}#tabs button{background:none;color:#fff;box-shadow:none;border-radius:0;font:22px/1 var(--px);flex:1;padding:6px 2px}#tabs button.on{background:var(--cream);color:var(--ink)}
+#body{overflow:auto;padding:12px;flex:1;width:min(100%,720px);margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.card{display:flex;gap:10px;align-items:center;background:#fff8e6;border-radius:10px;padding:8px 10px}.card>div{flex:1}.card h3{font-size:25px}.card p{margin:2px 0;font-size:15px}
+.card img{width:80px;height:80px;image-rendering:pixelated;flex:none}.card img.unk{filter:brightness(0);opacity:.25}.card button{background:var(--red);color:#fff;flex:none}.card .bar{background:#0002}
+.tag{display:inline-block;border-radius:4px;padding:0 7px;font-size:14px;background:var(--c)}
+.wheel{background:var(--ink);color:#fff;border-radius:10px;padding:10px 12px}.wheel p{margin:0}
+</style>
+<div id="sheet" hidden><header><h2 id="st"></h2><button id="sx">Close</button></header><nav id="tabs"></nav><div id="body"></div></div>
+<script src="js/data.js"></script><script src="js/battle.js"></script><script src="js/maps.js"></script><script src="js/sprites.js"></script><script src="js/audio.js"></script><script src="js/story.js"></script><script src="js/game.js"></script>
+</body></html>

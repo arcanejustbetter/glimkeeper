@@ -1,0 +1,1 @@
+{"type":"module","private":true,"name":"glimkeeper","scripts":{"test":"node tests/check.mjs"}}

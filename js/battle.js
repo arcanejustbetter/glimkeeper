@@ -1,0 +1,175 @@
+// Turn engine. No DOM: takes an action, returns a list of events for the UI to play.
+(function (G) {
+  const CAP = 5;
+  const side = (glow = 2) => ({ glow, atk: 0, def: 0, spd: 0, burn: 0, daze: 0, calm: 0, guard: false });
+  const mul = (s) => 1 + 0.25 * s;
+
+  class Battle {
+    constructor({ party, foes, kind = 'wild', rng = Math.random }) {
+      Object.assign(this, { party, foes, kind, rng, ai: party.findIndex((m) => m.hp > 0), fi: 0, notes: 0, turnNo: 1, over: null, chime: 0 });
+      this.a = side(); this.f = side(kind === 'boss' ? 1 : 2);
+      this.used = new Set([this.ai]);
+      this.plan();
+    }
+    get ally() { return this.party[this.ai]; }
+    get foe() { return this.foes[this.fi]; }
+    snap() {
+      const A = this.ally, F = this.foe;
+      return { ai: this.ai, fi: this.fi, asp: A.sp, alv: A.lvl, amax: G.stats(A).hp, fsp: F.sp, flv: F.lvl, fmax: G.stats(F).hp, ahp: A.hp, fhp: F.hp, a: { ...this.a }, f: { ...this.f }, notes: this.notes };
+    }
+    ev(t, o = {}) { this.log.push({ t, ...o, s: this.snap() }); }
+    name(w) { return G.SPECIES[(w === 'a' ? this.ally : this.foe).sp].n; }
+
+    plan() { // choose what the foe will do next, and show it
+      const f = this.foe, me = this.f, max = G.stats(f).hp, r = this.rng;
+      const all = G.movesAt(f.sp, f.lvl), can = all.filter((k) => G.MOVES[k].cost <= me.glow);
+      const big = all.filter((k) => G.MOVES[k].cost >= 3 && G.MOVES[k].pow);
+      if (this.kind === 'boss') {
+        if (can.includes('swallow')) return void (this.intent = { k: 'move', move: 'swallow' });
+        if (me.glow === 3 && r() < 0.6) return void (this.intent = { k: 'gather' });
+      } else if (big.length && !big.some((k) => can.includes(k)) && r() < 0.28) return void (this.intent = { k: 'gather' });
+      if (this.kind !== 'wild' && this.kind !== 'boss' && r() < 0.1) return void (this.intent = { k: 'guard' });
+      const w = can.map((k) => {
+        const m = G.MOVES[k];
+        if (m.heal) return f.hp < max * 0.5 ? 90 : 0;
+        if (m.up) return Object.keys(m.up).every((s) => me[s] < 1) ? 35 : 0;
+        return m.pow * G.eff(m.el, G.SPECIES[this.ally.sp].el) * (this.kind === 'wild' && m.cost >= 3 ? 0.6 : 1);
+      });
+      let t = r() * w.reduce((x, y) => x + y, 0), i = 0;
+      while (i < w.length - 1 && (t -= w[i]) > 0) i++;
+      this.intent = { k: 'move', move: can[i] };
+    }
+
+    useMove(w, key) {
+      const o = w === 'a' ? 'f' : 'a', me = this[w], them = this[o], M = G.MOVES[key];
+      const m = w === 'a' ? this.ally : this.foe, t = w === 'a' ? this.foe : this.ally;
+      me.glow -= M.cost;
+      this.ev('use', { w, move: key, text: `${this.name(w)} uses ${M.n}.` });
+      if (M.pow) {
+        const A = G.stats(m).atk * mul(me.atk), D = G.stats(t).def * mul(them.def), e = G.eff(M.el, G.SPECIES[t.sp].el);
+        let d = (M.pow * 2 / 100) * A * (A / (A + D)) * e * (0.92 + this.rng() * 0.16);
+        if (them.guard) d *= 0.4;
+        d = Math.max(1, Math.round(d));
+        t.hp = Math.max(0, t.hp - d);
+        this.ev('hit', { w: o, dmg: d, e, el: M.el, text: e > 1 ? 'It bites deep.' : e < 1 ? 'It barely takes.' : '' });
+      }
+      if (M.heal) {
+        const max = G.stats(m).hp, h = Math.min(max - m.hp, Math.round(max * M.heal));
+        m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} recovers ${h}.` });
+      }
+      if (M.up) { for (const s in M.up) me[s] = Math.min(2, me[s] + M.up[s]); this.ev('stat', { w, up: 1, text: `${this.name(w)} sharpens up.` }); }
+      if (t.hp > 0) {
+        if (M.down) { for (const s in M.down) them[s] = Math.max(-2, them[s] - M.down[s]); this.ev('stat', { w: o, up: 0, text: `${this.name(o)}'s guard slips.` }); }
+        if (M.burn) { them.burn = M.burn; this.ev('stat', { w: o, up: 0, text: `${this.name(o)} catches light.` }); }
+        if (M.steal && them.glow > 0) { them.glow--; me.glow = Math.min(CAP, me.glow + 1); this.ev('stat', { w: o, up: 0, text: 'A little of your light goes missing.' }); }
+        if (M.daze) {
+          if (them.calm) this.ev('msg', { text: `${this.name(o)} is ready for it this time.` });
+          else { them.daze = 1; this.ev('stat', { w: o, up: 0, text: `${this.name(o)} is dazed.` }); }
+        }
+      }
+    }
+
+    foeActs() {
+      const me = this.f, I = this.intent;
+      if (this.foe.hp <= 0 || this.over) return;
+      if (me.daze) { me.daze = 0; me.calm = 3; return this.ev('msg', { text: `${this.name('f')} is too dazed to act.` }); }
+      if (I.k === 'gather') { me.glow = Math.min(CAP, me.glow + 1); return this.ev('gather', { w: 'f', text: `${this.name('f')} gathers its glow.` }); }
+      if (I.k === 'guard') return;
+      this.useMove('f', G.MOVES[I.move].cost <= me.glow ? I.move : 'nudge');
+    }
+
+    settle() { // fainting, on either side. Returns true if the turn is cut short.
+      if (this.foe.hp <= 0 && !this.over) {
+        this.ev('dim', { w: 'f', text: this.kind === 'boss' ? 'Gloamaw folds in on itself, and goes quiet.' : `${this.name('f')} dims and slips away.` });
+        const xp = G.reward(this.foe, this.kind);
+        this.party.forEach((m, i) => {
+          const got = Math.round(this.used.has(i) ? xp : xp * 0.5), res = G.gain(m, got);
+          if (this.used.has(i) || res.length) this.ev('xp', { i, xp: got, res, text: `${G.SPECIES[res.find((r) => r.t === 'grow')?.from || m.sp].n} gains ${got} experience.` });
+        });
+        this.used = new Set([this.ai]);
+        if (this.fi < this.foes.length - 1) {
+          this.fi++; this.f = side(); this.notes = 0;
+          this.ev('enter', { w: 'f', text: `${this.name('f')} steps into the light.` });
+          this.cut = true;
+        } else { this.over = 'win'; this.ev('end', { text: '' }); return true; }
+      }
+      if (this.ally.hp <= 0 && !this.over) {
+        this.ev('dim', { w: 'a', text: `${this.name('a')} has dimmed.` });
+        if (this.party.some((m) => m.hp > 0)) this.mustSwap = true;
+        else { this.over = 'lose'; this.ev('end', { text: '' }); }
+        return true;
+      }
+      return !!this.over;
+    }
+
+    swapTo(i) {
+      this.ai = i; const g = this.a.glow; this.a = side(Math.max(1, g)); this.used.add(i);
+      this.ev('enter', { w: 'a', text: `Go on, ${this.name('a')}.` });
+    }
+
+    // action: {move}|{guard}|{swap}|{item,target}|{flee}|{attune: notesHit}
+    turn(act) {
+      this.log = []; this.cut = false;
+      if (this.mustSwap) {
+        this.mustSwap = false; this.swapTo(act.swap); this.endTurn(false);
+        return this.log;
+      }
+      this.a.guard = this.f.guard = false;
+      if (this.intent.k === 'guard' && !this.f.daze) { this.f.guard = true; this.ev('guard', { w: 'f', text: `${this.name('f')} guards.` }); }
+      let mine = null;
+      if ('move' in act) mine = () => {
+        if (this.ally.hp <= 0) return;
+        if (this.a.daze) { this.a.daze = 0; this.a.calm = 3; return this.ev('msg', { text: `${this.name('a')} is too dazed to act.` }); }
+        this.useMove('a', act.move);
+      };
+      if (act.guard) { this.a.guard = true; this.a.daze = 0; this.a.glow = Math.min(CAP, this.a.glow + 1); this.ev('guard', { w: 'a', text: `${this.name('a')} guards and saves its glow.` }); }
+      if ('swap' in act) this.swapTo(act.swap);
+      if (act.item) {
+        const it = G.ITEMS[act.item], t = this.party[act.target ?? this.ai], n = G.SPECIES[t.sp].n;
+        if (it.heal) { const h = Math.min(it.heal, G.stats(t).hp - t.hp); t.hp += h; this.ev('heal', { w: act.target === this.ai ? 'a' : '', dmg: h, text: `${n} recovers ${h}.` }); }
+        if (it.glow) { this.a.glow = Math.min(CAP, this.a.glow + it.glow); this.ev('gather', { w: 'a', text: `${this.name('a')} glows brighter.` }); }
+        if (it.revive) { t.hp = Math.round(G.stats(t).hp * it.revive); this.ev('msg', { text: `${n} flickers back.` }); }
+        if (it.chime) { this.chime = 1; this.ev('msg', { text: 'The chime hangs in the air. The ring widens.' }); }
+      }
+      if (act.flee) {
+        if (this.rng() < 0.65 + (G.stats(this.ally).spd - G.stats(this.foe).spd) * 0.02) { this.over = 'fled'; this.ev('end', { text: 'You step back out of the light.' }); return this.log; }
+        this.ev('msg', { text: 'No way past it.' });
+      }
+      if ('attune' in act) {
+        this.notes = act.attune;
+        if (this.notes >= 3) { this.over = 'friend'; this.ev('friend', { w: 'f', text: `${this.name('f')} falls into step with your lantern.` }); return this.log; }
+        this.ev('msg', { text: this.notes ? `It is listening. ${this.notes} of 3 notes held.` : 'It shies away from the light.' });
+      }
+      const sa = G.stats(this.ally).spd * mul(this.a.spd), sf = G.stats(this.foe).spd * mul(this.f.spd);
+      const first = mine && (sa === sf ? this.rng() < 0.5 : sa > sf);
+      if (first) { mine(); if (this.settle() || this.cut) return this.endTurn(!this.over && !this.mustSwap), this.log; }
+      this.foeActs(); if (this.settle()) return this.endTurn(false), this.log;
+      if (mine && !first) { mine(); if (this.settle()) return this.endTurn(false), this.log; }
+      this.endTurn(true);
+      return this.log;
+    }
+
+    endTurn(ticks) {
+      if (this.over) return;
+      if (ticks && !this.cut) for (const w of ['f', 'a']) {
+        const m = w === 'a' ? this.ally : this.foe;
+        if (this[w].burn && m.hp > 0) {
+          this[w].burn--; const d = Math.max(1, Math.round(G.stats(m).hp * 0.07));
+          m.hp = Math.max(0, m.hp - d); this.ev('hit', { w, dmg: d, e: 1, el: 'ember', text: `${this.name(w)} is still burning.` });
+          this.settle(); if (this.over) return;
+        }
+      }
+      for (const w of ['a', 'f']) { this[w].glow = Math.min(CAP, this[w].glow + 1); if (this[w].calm) this[w].calm--; }
+      this.turnNo++;
+      this.plan();
+      this.ev('ready');
+    }
+
+    ring() { // attune ring: arc width as a share of the circle, and needle speed in turns per second
+      const f = this.foe, w = G.SPECIES[f.sp].wide;
+      const hurt = 1 - f.hp / G.stats(f).hp;
+      return { w: Math.min(0.42, w * 0.75 + hurt * 0.16 + (this.f.daze ? 0.08 : 0) + (this.chime ? 0.07 : 0)), spd: 0.55 + f.lvl * 0.012 };
+    }
+  }
+  G.Battle = Battle;
+})(globalThis.GK = globalThis.GK || {});
