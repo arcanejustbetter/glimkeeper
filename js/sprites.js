@@ -204,9 +204,10 @@
     flap: 'sootmoth quillbat scrivampire skytern epistrel coffinch', sway: 'thatchet ricklord fungrove mushamble huskern heathhog parasable matchkin lustern', hang: 'knellusa octern nocturn gloamaw', buzz: 'drumbee kettledrone', spin: 'whirligust' })) l.split(' ').forEach((q) => (MOVE[q] = k));
   const GLINT = new Set('glassowary lustern mirazelle glacetus halitor jarling octern geodger bulbeetle knellcrab carillobster'.split(' ')), FIRE = new Set('candelabeetle skytern brazern'.split(' '));
   const PAD = 3, frames = {}; G.PAD = PAD; G.FLOATS = new Set(Object.keys(MOVE).filter((k) => ['flap', 'hang', 'buzz', 'spin'].includes(MOVE[k])));
-  G.frame = (sp, f = 0, shut = false) => {
-    const key = sp + f + shut; if (frames[key]) return frames[key];
-    const n = G.SPECIES[sp].big ? 56 : 40, p = new P(n); FR = (f * 3) % 4; SHUT = shut; DRAW[sp](p); FR = 0; SHUT = false;
+  G.P = P;
+  G.frame = (sp, f = 0, shut = false, open = false) => {
+    const key = sp + f + shut + open; if (frames[key]) return frames[key];
+    const n = G.SPECIES[sp].big ? 56 : 40, p = new P(n); FR = (f * 3) % 4; SHUT = shut; DRAW[sp](p); if (open) G.openFace(p, sp); FR = 0; SHUT = false;
     const src = p.done().getContext('2d').getImageData(0, 0, n, n).data, W = n + PAD * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
     const ph = f / 8 * Math.PI * 2, wave = Math.sin(ph), kind = MOVE[sp], amp = n / 40, hot = G.SPECIES[sp].el === 'ember' || FIRE.has(sp), sink = !G.FLOATS.has(sp) && f >= 4 ? 1 : 0;
     for (let Y = 0; Y < W; Y++) for (let X = 0; X < W; X++) {

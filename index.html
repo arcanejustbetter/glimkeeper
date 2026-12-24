@@ -49,6 +49,7 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 #fight{display:flex;flex-direction:column;gap:7px;min-height:0}#say{color:#fff;margin:0;min-height:1.5em;font-weight:700;text-align:center}
 #moves{display:grid;grid-template-columns:1fr 1fr;gap:7px}#moves button{text-align:left;line-height:1.15;border-left:9px solid var(--c);padding:5px 9px;min-height:50px}
 #moves b{font:21px/1 var(--px);display:flex;justify-content:space-between;gap:6px}#moves small{font-size:13px}
+#moves button.own{background:linear-gradient(100deg,#ffe9a8,var(--cream) 55%,#ffe9a8);box-shadow:0 3px 0 #0004,inset 0 0 0 2px var(--brass)}
 #tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}#tools button{background:var(--ink);color:var(--cream);font:22px/1 var(--px);padding:4px}
 #ring{min-height:120px;font:34px/1 var(--px);background:var(--brass)}
 @media(max-height:640px){#pad{grid-template:repeat(3,48px)/repeat(3,48px)}#bA{width:76px;height:76px}}
@@ -75,5 +76,5 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 @media(max-width:480px){#tabs{padding:0 2px}#tabs button{font-size:20px}}
 </style>
 <div id="sheet" hidden><header><h2 id="st"></h2><button id="sx">Close</button></header><nav id="tabs"></nav><div id="body"></div></div>
-<script src="js/data.js"></script><script src="js/data2.js"></script><script src="js/battle.js"></script><script src="js/maps.js"></script><script src="js/world.js"></script><script src="js/sprites.js"></script><script src="js/sprites2.js"></script><script src="js/audio.js"></script><script src="js/story.js"></script><script src="js/story2.js"></script><script src="js/game.js"></script>
+<script src="js/data.js"></script><script src="js/data2.js"></script><script src="js/battle.js"></script><script src="js/maps.js"></script><script src="js/world.js"></script><script src="js/sprites.js"></script><script src="js/sprites2.js"></script><script src="js/signature.js"></script><script src="js/fx.js"></script><script src="js/audio.js"></script><script src="js/story.js"></script><script src="js/story2.js"></script><script src="js/game.js"></script>
 </body></html>

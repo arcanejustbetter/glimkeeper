@@ -35,7 +35,7 @@
         const m = G.MOVES[k];
         if (m.heal) return f.hp < max * 0.5 ? 90 : 0;
         if (m.up) return Object.keys(m.up).every((s) => me[s] < 1) ? 35 : 0;
-        const v = m.pow * G.eff(m.el, G.SPECIES[this.ally.sp].el) * (this.kind === 'wild' && m.cost >= 3 ? 0.6 : 1);
+        const v = m.pow * (m.hits || 1) * G.eff(m.el, G.SPECIES[this.ally.sp].el) * (this.kind === 'wild' && m.cost >= 3 ? 0.6 : 1);
         return this.smart ? v * v / 60 : v; // wardens favour the move that hurts
       });
       let t = r() * w.reduce((x, y) => x + y, 0), i = 0;
@@ -48,16 +48,18 @@
       const m = w === 'a' ? this.ally : this.foe, t = w === 'a' ? this.foe : this.ally;
       me.glow -= M.cost;
       this.ev('use', { w, move: key, text: `${this.name(w)} uses ${M.n}.` });
-      if (M.pow) {
+      let dealt = 0;
+      for (let hit = 0; M.pow && hit < (M.hits || 1) && t.hp > 0; hit++) {
         const A = G.stats(m).atk * mul(me.atk), D = G.stats(t).def * mul(them.def), e = G.eff(M.el, G.SPECIES[t.sp].el);
         let d = (M.pow * 2 / 100) * A * (A / (A + D)) * e * (0.92 + this.rng() * 0.16);
-        if (them.guard) d *= 0.4;
+        if (them.guard && !M.pierce) d *= 0.4;
         d = Math.max(1, Math.round(d));
         const low = this.rank && o === 'f' ? 1 : 0; // the rare ones can be worn down, never put out
-        t.hp = Math.max(low, t.hp - d);
-        this.ev('hit', { w: o, dmg: d, e, el: M.el, text: e > 1 ? 'It bites deep.' : e < 1 ? 'It barely takes.' : '' });
-        if (low && t.hp === 1) this.ev('msg', { text: 'It will not go out. It is waiting to hear you.' });
+        t.hp = Math.max(low, t.hp - d); dealt += d;
+        this.ev('hit', { w: o, dmg: d, e, el: M.el, multi: M.hits && hit < M.hits - 1, text: hit ? '' : them.guard && M.pierce ? 'Straight through the guard.' : e > 1 ? 'It bites deep.' : e < 1 ? 'It barely takes.' : '' });
+        if (low && t.hp === 1 && dealt === d) this.ev('msg', { text: 'It will not go out. It is waiting to hear you.' });
       }
+      if (M.drain && dealt && m.hp > 0) { const max = G.stats(m).hp, h = Math.min(max - m.hp, Math.round(dealt * M.drain)); if (h > 0) { m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} takes back ${h}.` }); } }
       if (M.heal) {
         const max = G.stats(m).hp, h = Math.min(max - m.hp, Math.round(max * M.heal));
         m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} recovers ${h}.` });
@@ -148,7 +150,8 @@
         this.ev('msg', { text: this.notes ? `It is listening. ${this.notes} of 3 notes held.` : 'It shies away from the light.' });
       }
       const sa = G.stats(this.ally).spd * mul(this.a.spd), sf = G.stats(this.foe).spd * mul(this.f.spd);
-      const first = mine && (sa === sf ? this.rng() < 0.5 : sa > sf);
+      const fa = 'move' in act && G.MOVES[act.move].first, ff = this.intent.k === 'move' && G.MOVES[this.intent.move].first;
+      const first = mine && (fa !== ff ? !!fa : sa === sf ? this.rng() < 0.5 : sa > sf);
       if (first) { mine(); if (this.settle() || this.cut) return this.endTurn(!this.over && !this.mustSwap), this.log; }
       this.foeActs(); if (this.settle()) return this.endTurn(false), this.log;
       if (mine && !first) { mine(); if (this.settle()) return this.endTurn(false), this.log; }

@@ -16,6 +16,7 @@ No build step and no image or sound files: all art and music is drawn and played
     python3 tests/lantern.py out/   # every Blanktern form, and how they fare against each other
     python3 tests/showcase.py out/  # picture sheets of places and battles
     python3 tests/motion.py out/    # animated sheet of idle loops
+    python3 tests/moves.py out/     # every move drawn in a battle, plus an animated sheet
     python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
@@ -27,6 +28,8 @@ No build step and no image or sound files: all art and music is drawn and played
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
 | `js/sprites2.js` | Mainland creature art |
+| `js/signature.js` | One signature move per creature, and the effect script for every move |
+| `js/fx.js` | Effect steps, small pictures and props, attack stances, open-mouth frames |
 | `js/battle.js` | Battle rules, with no drawing code |
 | `js/maps.js` | Maps as text grids, exits, wild Glims |
 | `js/story.js` | People, dialogue, signs, pickups, objectives |
@@ -41,6 +44,8 @@ No build step and no image or sound files: all art and music is drawn and played
 - The foe always shows its next action. Heavy hits are meant to be guarded or dazed.
 - Attuning: strike three notes on the ring. Notes you land are kept if you miss. Hurt or dazed Glims have a wider arc.
 
+- Every creature learns one move nothing else can learn, at the level set in `js/signature.js`. Forms it grows into keep it.
+- Extra move effects: `hits` (several blows), `first` (always goes first), `pierce` (ignores guard), `drain` (heals a share of the damage).
 - Lumen and gloam are strong against each other.
 - Old lights: each wild Glim that appears has a 0.1% chance to be the region's old light, 0.3% once every ordinary kind there is befriended. Once found it stays until befriended, and it cannot be knocked out.
 - Blanktern is the one creature with a choice: at level 22 or above, hold it to a lit lamp and it takes that flame for good. Kiln Hollow ember, Brasswick tide, Wexmoor moss, Highcairn stone, Galehead gale, Dunmarrow lumen, Lanternfold gloam. Set in `G.FLAMES`.
@@ -53,6 +58,10 @@ No build step and no image or sound files: all art and music is drawn and played
 - Creatures are drawn with shapes; shading and outlines are added by `ball`, `poly` and `done`, so a style change there restyles everything.
 - Idle animation is worked out from each single drawing in `G.frame`: eight frames, with a way of moving set in `MOVE` (tail, flap, sway, hang, buzz, spin, or plain breathing). Fire uses four flame shapes plus climbing heat.
 - Terrain edges are drawn by `G.edge` wherever two kinds of ground meet.
+
+## Adding a move effect
+
+Effects are one-line scripts, for example `beam .2 .5 fire w9; burst .55 .4 fire n14 @v; hit .6`. Each step is a name, a start time, a length, a palette or picture, then options. `js/fx.js` lists them at the top. `tests/check.mjs` fails if a move has no script, uses an unknown step, or clashes with another move at the same level.
 
 ## Map legend
 

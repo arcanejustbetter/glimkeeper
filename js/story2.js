@@ -26,7 +26,7 @@
 
   // ---------- wardens ----------
   const warden = (id, t, name, lk, team, pay, before, after, later, x = {}) => foe(id, t + '_hall', 5, 2, 'd', 0, 'Warden ' + name, team, pay, before, after, later, { look: lk, warden: 1, ...x });
-  warden('odalys', 'brass', 'Odalys', ['#4a8fa0', '#e6e0dc', '#a8714c', '#d9a441'], [['milestoat', 21], ['kettledrone', 22], ['knellcrab', 23]], 300,
+  warden('odalys', 'brass', 'Odalys', ['#4a8fa0', '#e6e0dc', '#a8714c', '#d9a441'], [['milestoat', 20], ['kettledrone', 21], ['knellcrab', 22]], 300,
     ['You came over on Cass\'s boat? On purpose?', 'Our lamp has been dimming for a month. Men in good coats came down from Vesper and paid for every Glim anyone would sell. No Glims, no glow. No glow, no lamp.', 'I need a flame that will not flinch. Prove yours.'],
     ['Listen to that. Every bell in the hall is humming.', 'Go and light the lamp in the square. Then take the east gate, and warn Wexmoor.'], ['If you meet a Collector, do not be polite.']);
   warden('thorne', 'wex', 'Thorne', ['#7a8f3a', '#a8502e', '#f0c4a0', '#5e4630'], [['scuttlenut', 27], ['heathhog', 27], ['ricklord', 28]], 360,
@@ -38,7 +38,7 @@
   warden('brannoch', 'cairn', 'Brannoch', ['#7d7788', '#d8d0d4', '#e8b58c', '#8f2c26'], [['eiderdrake', 35], ['cairnox', 36], ['stalagmole', 36], ['skarnram', 37]], 500,
     ['HA! Somebody climbed it! In those shoes!', 'I have a rule. Nobody lights my lamp until they have pushed me off my spot. Nobody has pushed me off my spot in eleven years.', 'I would love it if you did. I am so bored.'],
     ['Off my spot! Eleven years! Marvellous!', 'Light her up. Then get back down to Brasswick, the south gate will clear. Dunmarrow is where the jars are made.'], ['I have found a new spot. It is a better spot.']);
-  warden('safiya', 'dun', 'Safiya', ['#e0b46a', '#2c2430', '#7a4c34', '#c4643f'], [['dialtoise', 37], ['halitor', 38], ['guineafox', 38], ['glassowary', 39]], 600,
+  warden('safiya', 'dun', 'Safiya', ['#e0b46a', '#2c2430', '#7a4c34', '#c4643f'], [['dialtoise', 36], ['halitor', 37], ['guineafox', 37], ['glassowary', 38]], 600,
     ['So you shut Hale down. I saw the chimneys stop.', 'My grandmother built the Glassworks to make lamps. Lenses. Windows. They turned it to jars, and I let it happen, because they were polite and they paid.', 'I would like to lose to somebody better than that. Do not hold back.'],
     ['Thank you. I mean that.', 'When my lamp burns, the causeway west of Brasswick will rise. At the end of it is Vesper, and a man called Ashby.'], ['We made a lens this morning. First in six years.'], {});
   const saf = P[P.length - 1], safTalk = saf.talk;

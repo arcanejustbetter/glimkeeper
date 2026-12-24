@@ -196,17 +196,21 @@
     const X = w === 'a' ? 30 : 88, Y = w === 'a' ? 74 : 62, R = (a) => (Math.random() * 2 - 1) * a, n = 8 + Math.round(Math.min(1, k * 2) * 18);
     for (let i = 0; i < n; i++) { const a = i / n * 6.28, o = { ember: [R(14), R(10) + 8, R(8), -34 - Math.random() * 26, -8], tide: [R(16), -16 + R(6), R(20), -20 + R(14), 130], moss: [R(18), R(16), R(26), R(26), 20], gale: [-26 + R(8), R(18), 80 + R(30), R(6), 0], stone: [R(16), -24, R(8), 10, 220], lumen: [0, 0, Math.cos(a) * 46, Math.sin(a) * 46, 0], gloam: [Math.cos(a) * 26, Math.sin(a) * 26, -Math.cos(a) * 44, -Math.sin(a) * 44, 0] }[e] || [R(6), R(6), R(40), R(40), 0]; scene.bits.push({ x: X + o[0], y: Y + o[1], vx: o[2], vy: o[3], g: o[4], t: 0.35 + Math.random() * 0.3, c: Math.random() < 0.3 ? '#ffffff' : el(e).c, s: e === 'stone' ? 3 : 1 + (i % 2), l: e === 'gale' ? 6 : 0 }); }
   };
+  const castDone = async () => { while (!G.fast && scene?.cast) await wait(30); };
   const play = async (log) => {
     show('intent', false);
     for (const e of log) {
       if (e.t !== 'xp') plates(e.s);
-      if (e.t === 'ready' || e.t === 'end') { if (e.text) { speak(e.text); await wait(700); } continue; }
+      if (e.t === 'ready' || e.t === 'end') { await castDone(); if (e.text) { speak(e.text); await wait(700); } continue; }
       if (e.text) speak(e.text);
       const side = scene[e.w];
-      if (e.t === 'use') { side.lunge = 1; await wait(330); continue; }
-      if (e.t === 'hit') { side.hurt = 1; fx(e.dmg > e.s[e.w + 'max'] * 0.3 ? 'big' : 'hit'); scene.pops.push({ w: e.w, n: e.dmg, c: el(e.el).c, t: 0 }); burst(e.w, e.el, e.dmg / e.s[e.w + 'max']); await wait(e.text ? 700 : 450); continue; }
+      if (e.t === 'use') {
+        await castDone(); if (G.fast) continue; const M = G.MOVES[e.move], sc = G.script(e.move), sp = S.quick ? 1.8 : 1; if (M.sig) fx('own'); fx(M.el);
+        if (M.sig) speak(`${e.text.replace(/\.$/, '')}!`); scene.cast = { w: e.w, move: e.move, t: 0, end: sc.end, sp, who: scene[e.w].sp }; await wait(sc.hit * 1000 / sp); continue;
+      }
+      if (e.t === 'hit') { side.hurt = 1; fx(e.dmg > e.s[e.w + 'max'] * 0.3 ? 'big' : 'hit'); scene.pops.push({ w: e.w, n: e.dmg, c: el(e.el).c, t: 0 }); burst(e.w, e.el, e.dmg / e.s[e.w + 'max']); await wait((e.multi ? 170 : e.text ? 700 : 450) / (S.quick ? 1.5 : 1)); continue; }
       if (e.t === 'heal' || e.t === 'gather') { fx('heal'); if (side) side.shine = 1; }
-      if (e.t === 'dim') { side.gone = 0.01; fx('dim'); await wait(850); continue; }
+      if (e.t === 'dim') { await castDone(); side.gone = 0.01; fx('dim'); await wait(850); continue; }
       if (e.t === 'enter') { side.gone = 0; side.in = 1; }
       if (e.t === 'friend') { side.shine = 1; fx('win'); await wait(500); }
       if (e.t === 'xp') {
@@ -214,7 +218,7 @@
         for (const r of e.res) {
           const m = B.party[e.i], nm = G.SPECIES[m.sp].n;
           if (r.t === 'lvl') { fx('win'); speak(`${r.lvl}! Level up.`); }
-          if (r.t === 'move') speak(`It learns ${G.MOVES[r.move].n}.`);
+          if (r.t === 'move') { const M = G.MOVES[r.move]; if (M.sig) fx('own'); speak(M.sig ? `It learns ${M.n}. Nothing else alive can do that!` : `It learns ${M.n}.`); if (M.sig) await wait(700); }
           if (r.t === 'grow') { fx('lamp'); if (e.i === B.ai) { scene.a.sp = r.to; scene.a.shine = 1.6; } S.got[r.to] = S.seen[r.to] = 1; speak(`${G.SPECIES[r.from].n} flares up, and becomes ${nm}!`); await wait(1300); }
           await wait(900);
         }
@@ -225,7 +229,7 @@
   };
   const controls = () => {
     const ks = G.known(B.ally), fe = G.SPECIES[B.foe.sp].el;
-    $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#fff"><b><span>Guard</span><span>+1 ●</span></b><small>Take 60% less, save glow.</small></button>`;
+    $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="${m.sig ? 'own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#fff"><b><span>Guard</span><span>+1 ●</span></b><small>Take 60% less, save glow.</small></button>`;
     $('tools').innerHTML = [['attune', 'Attune', B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Leave', B.kind !== 'wild']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
   };
   const choice = () => new Promise((res) => {
@@ -296,7 +300,7 @@
   };
   const moves = (b, m) => { // pick up to four
     const all = [...new Set(G.movesAt(m.sp, m.lvl))].filter((k) => k !== 'nudge'), on = G.known(m).slice(1); $('st').textContent = G.SPECIES[m.sp].n;
-    b.innerHTML = `<p>Bring up to four moves, plus Nudge. ${on.length} chosen.</p>` + all.map((k) => { const v = G.MOVES[k]; return `<div class="card"><div><h3>${v.n}</h3><p>${tag(v.el)} ${v.cost} glow${v.pow ? `, power ${v.pow}` : ''}</p><p>${v.d}</p></div><button data-k="${k}">${on.includes(k) ? 'Remove' : 'Add'}</button></div>`; }).join('');
+    b.innerHTML = `<p>Bring up to four moves, plus Nudge. ${on.length} chosen.</p>` + all.map((k) => { const v = G.MOVES[k]; return `<div class="card"><div><h3>${v.n}</h3><p>${tag(v.el)} ${v.cost} glow${v.pow ? `, power ${v.pow}` : ''}</p><p>${v.sig ? `<b>${G.SPECIES[v.sig].n} only.</b> ` : ''}${v.d}</p></div><button data-k="${k}">${on.includes(k) ? 'Remove' : 'Add'}</button></div>`; }).join('');
     b.onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; const at = on.indexOf(k); if (at >= 0) { if (on.length > 1) on.splice(at, 1); } else if (on.length < 4) on.push(k); else { b.firstElementChild.textContent = 'That is already four. Remove one first.'; b.scrollTop = 0; return; } m.set = on; fx('tap'); moves(b, m); };
   };
   const atlas = (b) => {
@@ -314,10 +318,10 @@
       Map: (b) => atlas(b),
       Bag: (b) => bagBody((k, i) => { const I = G.ITEMS[k], m = S.party[i], max = G.stats(m).hp; m.hp = I.revive ? Math.round(max * I.revive) : Math.min(max, m.hp + I.heal); S.bag[k]--; fx('heal'); $('st').textContent = 'Bag'; body.Bag(b); })(b),
       Notes: (b) => {
-        b.onclick = null; const got = (k) => S.got[k], n = (f) => G.ORDER.filter(f), part = (t, ks, hint) => `<h3 style="font-size:26px">${t}: ${ks.filter(got).length} of ${ks.length}</h3>${hint ? `<p>${hint}</p>` : ''}` + ks.map((k) => { const s = G.SPECIES[k]; return card(k, S.seen[k] ? `<p>${tag(s.el)}${got(k) ? ' Befriended' : ' Seen'}${s.where ? `, ${s.where}` : ''}</p>${got(k) ? `<p>${s.d}</p>` : ''}` : `<p>${(s.rank || got(s.from)) && s.where ? s.where : 'Not met yet.'}</p>`, '', '', !S.seen[k]); }).join('');
+        b.onclick = null; const got = (k) => S.got[k], n = (f) => G.ORDER.filter(f), part = (t, ks, hint) => `<h3 style="font-size:26px">${t}: ${ks.filter(got).length} of ${ks.length}</h3>${hint ? `<p>${hint}</p>` : ''}` + ks.map((k) => { const s = G.SPECIES[k]; return card(k, S.seen[k] ? `<p>${tag(s.el)}${got(k) ? ' Befriended' : ' Seen'}${s.where ? `, ${s.where}` : ''}</p>${got(k) ? `<p>${s.d}</p><p><b>${G.MOVES[s.sig[1]].n}</b>, its own move, at level ${s.sig[0]}.</p>` : ''}` : `<p>${(s.rank || got(s.from)) && s.where ? s.where : 'Not met yet.'}</p>`, '', '', !S.seen[k]); }).join('');
         b.innerHTML = `<div class="wheel"><p>Ember beats moss, moss beats stone, stone beats gale, gale beats tide, tide beats ember. Lumen and gloam beat each other.</p></div>` + part('Glims', n((k) => !G.SPECIES[k].rank)) + part('Old lights', n((k) => G.SPECIES[k].rank === 'old'), 'One for each kind of country. Each wild Glim that appears has a 1 in 1,000 chance to be one, or 3 in 1,000 once you have befriended every ordinary kind in that place.') + part('Fables', n((k) => G.SPECIES[k].rank === 'fable'), 'Found by finishing their stories.');
       },
-      Game: (b) => { b.innerHTML = `<div class="card"><div><h3>Sound</h3><p>Music and effects.</p></div><button data-k="snd">${G.audio.on ? 'Turn off' : 'Turn on'}</button></div><div class="card"><div><h3>Saving</h3><p>The game saves itself in this browser. Clearing browser data erases it.</p></div></div><div class="card"><div><h3>Start over</h3><p>Erases this save for good.</p></div><button data-k="new">Erase save</button></div>`; b.onclick = (e) => { const t = e.target, k = t.dataset?.k; if (k === 'snd') { G.audio.toggle(); body.Game(b); } if (k === 'new') { t.dataset.k = 'sure'; t.textContent = 'Really erase'; } if (k === 'sure') { closeSheet(); S = fresh(); begin(); } }; },
+      Game: (b) => { b.innerHTML = `<div class="card"><div><h3>Sound</h3><p>Music and effects.</p></div><button data-k="snd">${G.audio.on ? 'Turn off' : 'Turn on'}</button></div><div class="card"><div><h3>Move animations</h3><p>${S.quick ? 'Quick.' : 'Full.'}</p></div><button data-k="quick">${S.quick ? 'Play in full' : 'Make quick'}</button></div><div class="card"><div><h3>Saving</h3><p>The game saves itself in this browser. Clearing browser data erases it.</p></div></div><div class="card"><div><h3>Start over</h3><p>Erases this save for good.</p></div><button data-k="new">Erase save</button></div>`; b.onclick = (e) => { const t = e.target, k = t.dataset?.k; if (k === 'snd') { G.audio.toggle(); body.Game(b); } if (k === 'quick') { S.quick = !S.quick; save(); body.Game(b); } if (k === 'new') { t.dataset.k = 'sure'; t.textContent = 'Really erase'; } if (k === 'sure') { closeSheet(); S = fresh(); begin(); } }; },
     };
     sheet('Menu', body[tab], { tabs: tabs.map((t) => `<button class="${t === tab ? 'on' : ''}">${t}</button>`).join('') });
     $('tabs').onclick = (e) => { const t = e.target.textContent; if (body[t]) { [...$('tabs').children].forEach((c) => c.classList.toggle('on', c === e.target)); $('st').textContent = 'Menu'; $('body').scrollTop = 0; body[t]($('body')); } };
@@ -362,6 +366,7 @@
 
   // ---------- drawing: battle, on a half-size canvas ----------
   const SKY = { town: ['#2c3f66', '#4f6f8f', '#d9a07a', '#5a8a55'], marsh: ['#1f4a55', '#3f7f7a', '#a8c48a', '#5b7f46'], cave: ['#2f2030', '#4d3340', '#7a4438', '#6b5560'], cliff: ['#34508a', '#6a9abf', '#f0c9a0', '#5f8a66'], boss: ['#150e28', '#2a1c48', '#4b3778', '#4a3b5e'], city: ['#2f3f6a', '#5a6f9a', '#e0a884', '#8a8088'], meadow: ['#3f5f96', '#86a8c4', '#f5d08a', '#8a9a48'], wood: ['#12282e', '#1f4a48', '#3f7a62', '#3f5f52'], snow: ['#4a6a9a', '#9ab8d6', '#f4dfe6', '#c4d3e0'], ice: ['#16243e', '#2f4f78', '#5f94bc', '#6f8fae'], salt: ['#8a5a7a', '#d98a78', '#fbd9a0', '#dcc29c'], glass: ['#2a1622', '#5a2f34', '#c4643f', '#7a5a5e'], sea: ['#24406a', '#4f86a4', '#bfe0d8', '#c9b88a'], vesper: ['#2a2458', '#5a4a94', '#c9a8e0', '#77708f'] };
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const me0 = (k) => (k === 'a' ? 0 : 1);
   const drawBattle = (dt) => {
     const [a, b, c, g] = SKY[scene.mood], r = (x, y, w, h, col) => { hx.fillStyle = col; hx.fillRect(x, y, w, h); }, w = W / 2;
@@ -372,19 +377,23 @@
     r(0, 58, w, 46, g); for (let i = 0; i < 6; i++) r(0, 60 + i * i * 1.5 | 0, w, 1, G.mix(g, '#fff0b4', 0.1)); if (!deep) for (let i = 0; i < 16; i++) { const x = (i * 41) % w, y = 64 + (i * 23) % 36, d = G.mix(g, '#2a1650', 0.24); r(x, y, 1, 2, d); r(x + 2, y - 1, 1, 3, d); r(x + 4, y, 1, 2, d); }
     const pad = (x, y) => { hx.fillStyle = G.mix(g, '#1a1030', 0.3); hx.beginPath(); hx.ellipse(x, y, 25, 6, 0, 0, 7); hx.fill(); hx.fillStyle = G.mix(g, '#ffd98a', 0.35); hx.beginPath(); hx.ellipse(x, y - 1, 23, 5, 0, 0, 7); hx.fill(); };
     if (scene.rank) { const k = scene.rank === 'old' ? '#fff0b8' : '#d9ccff'; hx.globalAlpha = 0.16; hx.fillStyle = k; for (let i = 0; i < 10; i++) { const q = i * 0.628 + clock * 0.25; hx.beginPath(); hx.moveTo(88, 56); hx.lineTo(88 + Math.cos(q) * 120, 56 + Math.sin(q) * 120); hx.lineTo(88 + Math.cos(q + 0.3) * 120, 56 + Math.sin(q + 0.3) * 120); hx.fill(); } hx.globalAlpha = 1; }
+    if (scene.cast) { scene.cast.t += dt * scene.cast.sp; if (scene.cast.t >= scene.cast.end) scene.cast = null; }
+    const cast = scene.cast, cd = cast?.w === 'a' ? 1 : -1; if (cast) G.drawFx(hx, cast.move, cast.t, 'back', cd, cast.who);
     pad(30, 92); pad(88, 80);
     for (const k of ['f', 'a']) {
-      const s = scene[k]; if (!s.sp) continue; const im = G.live(s.sp, s.gone || s.hurt ? 0 : clock, me0(k)), me = k === 'a', d = me ? 1 : -1, air = G.FLOATS.has(s.sp); let x = me ? 30 : 88, y = (me ? 93 : 81) + (air ? Math.round(Math.sin(clock * 2.4 + d) * 1.6) - 3 : 0);
+      const s = scene[k]; if (!s.sp) continue; const act0 = scene.cast?.w === k ? scene.cast.t / scene.cast.end : 0, im = act0 > 0.12 && act0 < 0.72 ? G.frame(s.sp, Math.floor(clock * 9) % 8, false, true) : G.live(s.sp, s.gone || s.hurt ? 0 : clock, me0(k)), me = k === 'a', d = me ? 1 : -1, air = G.FLOATS.has(s.sp); let x = me ? 30 : 88, y = (me ? 93 : 81) + (air ? Math.round(Math.sin(clock * 2.4 + d) * 1.6) - 3 : 0);
       for (const q of ['lunge', 'hurt', 'shine', 'in']) if (s[q] > 0) s[q] = Math.max(0, s[q] - dt * (q === 'lunge' ? 2.4 : q === 'shine' ? 1.1 : 2.6)); if (s.gone) s.gone = Math.min(1, s.gone + dt * 1.6);
-      const go = 1 - (s.lunge || 1), rush = s.lunge > 0 ? (go < 0.35 ? -5 * Math.sin(go / 0.35 * Math.PI / 2) : go < 0.6 ? -5 + 23 * (go - 0.35) / 0.25 : 18 * (1 - (go - 0.6) / 0.4)) : 0; // lean back, strike, return
-      if (s.lunge > 0 && !air) y -= Math.round(Math.max(0, Math.sin((go - 0.35) / 0.65 * Math.PI)) * 5); if (s.shine > 0) y -= Math.round(Math.abs(Math.sin(s.shine * 7)) * 3);
-      x += d * Math.round(rush) - d * Math.round((s.in || 0) * 60); if (s.hurt) x += Math.round(Math.sin(clock * 70) * 2);
-      if (s.gone >= 1) continue; hx.save(); hx.globalAlpha = 1 - (s.gone || 0); hx.translate(Math.round(x), y + Math.round((s.gone || 0) * 12)); if (me) hx.scale(-1, 1);
+      const C = scene.cast?.w === k ? scene.cast : null, P = C ? G.pose(s.sp, C.move, C.t / Math.max(0.7, C.end * 0.92)) : {}; if (s.shine > 0) y -= Math.round(Math.abs(Math.sin(s.shine * 7)) * 3); y += Math.round(P.y || 0);
+      x += d * Math.round(P.x || 0) - d * Math.round((s.in || 0) * 60); if (s.hurt) x += Math.round(Math.sin(clock * 70) * 2);
+      if (s.gone >= 1) continue; hx.save(); hx.globalAlpha = 1 - (s.gone || 0); hx.translate(Math.round(x), y + Math.round((s.gone || 0) * 12)); if (me) hx.scale(-1, 1); if (P.flip) hx.scale(-1, 1);
+      if (P.sink) { hx.beginPath(); hx.rect(-40, -70, 80, 72); hx.clip(); hx.translate(0, Math.round(im.height * P.sink)); } if (P.rot) { const m = im.height * 0.42; hx.translate(0, -m); hx.rotate(-P.rot); hx.translate(0, m); } if (P.sx || P.sy) hx.scale(P.sx || 1, P.sy || 1);
+      if (P.ghost) { hx.save(); for (const [o, a] of [[16, 0.18], [9, 0.32]]) { hx.globalAlpha = a; hx.drawImage(im, -im.width / 2 + o, -im.height + 1 + G.PAD); } hx.restore(); }
       if (s.hurt > 0.5 || s.shine > 0) hx.filter = s.shine > 0 ? `brightness(${1 + s.shine})` : 'brightness(2.2)';
       hx.drawImage(im, -im.width / 2, -im.height + 1 + G.PAD); hx.restore();
     }
     scene.bits = scene.bits.filter((q) => (q.t -= dt) > 0); for (const q of scene.bits) { q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; r(Math.round(q.x), Math.round(q.y), q.l || q.s, q.l ? 1 : q.s, q.c); }
-    cx.globalAlpha = 1; cx.drawImage(half, 0, 0, W, H);
+    let quake = 0; if (cast) quake = G.drawFx(hx, cast.move, cast.t, 'front', cd, cast.who); if (still) quake = 0;
+    cx.globalAlpha = 1; cx.drawImage(half, Math.round((Math.random() - 0.5) * quake) * 2, Math.round((Math.random() - 0.5) * quake) * 2, W, H);
     scene.pops = scene.pops.filter((p) => (p.t += dt) < 0.9); cx.textAlign = 'center'; cx.font = '26px "Jersey 10",monospace';
     for (const p of scene.pops) { const x = p.w === 'a' ? 60 : 176, y = (p.w === 'a' ? 112 : 92) - p.t * 26; cx.fillStyle = '#1b1226'; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 2]]) cx.fillText(p.n, x + i, y + j); cx.fillStyle = p.c; cx.fillText(p.n, x, y); }
     if (ring) {
@@ -461,5 +470,5 @@
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
   if (matchMedia('(pointer:coarse)').matches) $('hint').textContent = 'Slide on the pad to walk. Tap Act to talk and look.';
   // hooks for tests/play.py
-  G.dbg = { get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get ring() { return ring; }, get walking() { return !!walk; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, spawn, has, folk, tileAt };
+  G.dbg = { get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get ring() { return ring; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, spawn, has, folk, tileAt };
 }

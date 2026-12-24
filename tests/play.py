@@ -15,7 +15,7 @@ BOT="""async (starter)=>{
      if(D.S.bag.salve>0&&b.ally.hp<mx*.35){D.S.bag.salve--;c({item:'salve',target:b.ai});continue}
      if(D.S.bag.deep>0&&b.ally.hp<mx*.35){D.S.bag.deep--;c({item:'deep',target:b.ai});continue}
      if(b.kind==='wild'&&!D.S.got[b.foe.sp]&&b.foe.hp<G.stats(b.foe).hp*.6){c({attune:3});continue}
-     const mv=G.known(b.ally).filter(k=>G.MOVES[k].cost<=b.a.glow),sc=k=>{const m=G.MOVES[k];return m.heal?(b.ally.hp<mx*.4?200:0):(m.pow||0)*G.eff(m.el,G.SPECIES[b.foe.sp].el)};
+     const mv=G.known(b.ally).filter(k=>G.MOVES[k].cost<=b.a.glow),sc=k=>{const m=G.MOVES[k];return m.heal?(b.ally.hp<mx*.4?200:0):(m.pow||0)*(m.hits||1)*G.eff(m.el,G.SPECIES[b.foe.sp].el)};
      c({move:mv.sort((x,y)=>sc(y)-sc(x))[0]});continue}
    if(!$('dlg').hidden){const o=$('dlg').querySelector('.opts button');if(o){o.click();continue}}
    if(!$('sheet').hidden){const k=document.querySelector('#body [data-k='+starter+']');if(k&&!D.has('starter')){k.click();continue} if(!$('sx').hidden){$('sx').click();continue}}
