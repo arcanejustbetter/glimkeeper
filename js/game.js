@@ -137,7 +137,7 @@
     const k = await ask('', `The flame leans toward your Blanktern. Lit here, it becomes ${t.el === 'ember' ? 'an' : 'a'} ${el(t.el).name} Glim, and that cannot be undone.`, [...ready.map((m) => (ready.length > 1 ? `Light level ${m.lvl}` : 'Light it')), 'Not here']);
     if (k >= ready.length) return true;
     const m = ready[k], share = m.hp / G.stats(m).hp; m.sp = to; delete m.set; m.hp = Math.max(1, Math.round(G.stats(m).hp * share)); S.got[to] = S.seen[to] = 1; fx('lamp'); save();
-    await sheet(t.n, (b) => { b.innerHTML = `<div class="kindle"><img alt="" src="${G.spriteURL('blanktern')}"><span>➜</span><img alt="${t.n}" class="lit" style="--c:${el(t.el).c}" src="${G.spriteURL(to)}"></div>${card(to, `<p>${tag(t.el)} Level ${m.lvl}</p><p>${t.d}</p>`)}<p>${Object.values(G.FLAMES).filter((q) => S.got[q]).length} of 7 flames found.</p>`; });
+    await sheet(t.n, (b) => { b.innerHTML = `<div class="kindle"><img alt="" data-sp="blanktern" src="${G.spriteURL('blanktern')}"><span>➜</span><img alt="${t.n}" class="lit" style="--c:${el(t.el).c}" data-sp="${to}" src="${G.spriteURL(to)}"></div>${card(to, `<p>${tag(t.el)} Level ${m.lvl}</p><p>${t.d}</p>`)}<p>${Object.values(G.FLAMES).filter((q) => S.got[q]).length} of 7 flames found.</p>`; });
     return true;
   };
   const beacon = async () => {
@@ -271,7 +271,7 @@
   };
 
   // ---------- menus ----------
-  const card = (sp, html, btn, k, unk) => `<div class="card"><img alt="" class="${unk ? 'unk' : ''}" src="${G.spriteURL(sp)}"><div><h3>${unk ? 'Unknown' : G.SPECIES[sp].n}</h3>${html}</div>${btn ? `<button data-k="${k}">${btn}</button>` : ''}</div>`;
+  const card = (sp, html, btn, k, unk) => `<div class="card"><img alt="" ${unk ? '' : `data-sp="${sp}"`} class="${unk ? 'unk' : ''}" src="${G.spriteURL(sp)}"><div><h3>${unk ? 'Unknown' : G.SPECIES[sp].n}</h3>${html}</div>${btn ? `<button data-k="${k}">${btn}</button>` : ''}</div>`;
   let onClose = null;
   const sheet = (title, fill, o = {}) => new Promise((r) => {
     onClose?.(); onClose = r; $('st').textContent = title; show('sheet'); show('sx', !o.lock); $('tabs').innerHTML = o.tabs || ''; $('body').onclick = null; $('body').scrollTop = 0; fill($('body'));
@@ -337,8 +337,8 @@
       if (layer && c === 'L' && v) lights.push([x * T + 8, y * T, 90]); if (layer && c === 'P' && v) lights.push([x * T + 8, y * T - 8, 46, v === 2 ? '#c9b8ff' : 0]); if (layer) { if (c === 'O') lights.push([x * T + 8, y * T + 8, 40]); if ((c === 'H' && (x * 7 + y * 13) % 11 % 3) || (c === 'D' && !M.inside)) lights.push([x * T + 8, y * T + 8, 20]); if (c === 'l' && (x + y) % 2) lights.push([x * T + 8, y * T + 8, 20]); if (c === 'g' && (x + y) % 3 === 0) lights.push([x * T + 8, y * T + 8, 12]); } } };
     for (let y = y0; y <= y1; y++) each(y, 0);
     const ents = folk().map((p) => ({ y: p.y * T, draw: () => {
-      if (p.mon) { const s = G.sprite(p.mon); cx.drawImage(s, p.x * T + 8 - 28, p.y * T - 38 + f); return; }
-      cx.fillStyle = '#0004'; cx.fillRect(p.x * T + 3, p.y * T + 13, 10, 3); cx.drawImage(G.person(p.look, p.dir, 0), p.x * T - 6, p.y * T - 12);
+      if (p.mon) { const s = G.live(p.mon, clock); cx.drawImage(s, p.x * T + 8 - s.width / 2, p.y * T - 38 - G.PAD + f); return; }
+      cx.fillStyle = '#0004'; cx.fillRect(p.x * T + 3, p.y * T + 13, 10, 3); cx.drawImage(G.person(p.look, p.dir, (clock * 1.3 + p.x * 0.37) % 1 < 0.45 ? 3 : 0), p.x * T - 6, p.y * T - 12);
       if (seenBy === p.id) { cx.fillStyle = '#f8ebd0'; cx.fillRect(p.x * T + 3, p.y * T - 28, 10, 13); cx.fillStyle = '#c4432f'; cx.fillRect(p.x * T + 7, p.y * T - 26, 2, 6); cx.fillRect(p.x * T + 7, p.y * T - 19, 2, 2); }
     } }));
     if (S.map === 'keeper' && !has('starter')) ['#ff8a4c', '#5cc4e0', '#9ccc55'].forEach((c, i) => ents.push({ y: 49, late: 1, draw: () => orb((3 + i) * T + 8, 3 * T + 2, c) }));
@@ -362,6 +362,7 @@
 
   // ---------- drawing: battle, on a half-size canvas ----------
   const SKY = { town: ['#2c3f66', '#4f6f8f', '#d9a07a', '#5a8a55'], marsh: ['#1f4a55', '#3f7f7a', '#a8c48a', '#5b7f46'], cave: ['#2f2030', '#4d3340', '#7a4438', '#6b5560'], cliff: ['#34508a', '#6a9abf', '#f0c9a0', '#5f8a66'], boss: ['#150e28', '#2a1c48', '#4b3778', '#4a3b5e'], city: ['#2f3f6a', '#5a6f9a', '#e0a884', '#8a8088'], meadow: ['#3f5f96', '#86a8c4', '#f5d08a', '#8a9a48'], wood: ['#12282e', '#1f4a48', '#3f7a62', '#3f5f52'], snow: ['#4a6a9a', '#9ab8d6', '#f4dfe6', '#c4d3e0'], ice: ['#16243e', '#2f4f78', '#5f94bc', '#6f8fae'], salt: ['#8a5a7a', '#d98a78', '#fbd9a0', '#dcc29c'], glass: ['#2a1622', '#5a2f34', '#c4643f', '#7a5a5e'], sea: ['#24406a', '#4f86a4', '#bfe0d8', '#c9b88a'], vesper: ['#2a2458', '#5a4a94', '#c9a8e0', '#77708f'] };
+  const me0 = (k) => (k === 'a' ? 0 : 1);
   const drawBattle = (dt) => {
     const [a, b, c, g] = SKY[scene.mood], r = (x, y, w, h, col) => { hx.fillStyle = col; hx.fillRect(x, y, w, h); }, w = W / 2;
     r(0, 0, w, 26, a); r(0, 26, w, 20, b); r(0, 46, w, 14, c); for (let i = 0; i < w; i += 2) { r(i, 25, 1, 1, b); r(i, 45, 1, 1, c); }
@@ -373,12 +374,14 @@
     if (scene.rank) { const k = scene.rank === 'old' ? '#fff0b8' : '#d9ccff'; hx.globalAlpha = 0.16; hx.fillStyle = k; for (let i = 0; i < 10; i++) { const q = i * 0.628 + clock * 0.25; hx.beginPath(); hx.moveTo(88, 56); hx.lineTo(88 + Math.cos(q) * 120, 56 + Math.sin(q) * 120); hx.lineTo(88 + Math.cos(q + 0.3) * 120, 56 + Math.sin(q + 0.3) * 120); hx.fill(); } hx.globalAlpha = 1; }
     pad(30, 92); pad(88, 80);
     for (const k of ['f', 'a']) {
-      const s = scene[k]; if (!s.sp) continue; const im = G.sprite(s.sp), me = k === 'a', d = me ? 1 : -1; let x = me ? 30 : 88, y = (me ? 93 : 81) + Math.round(Math.sin(clock * 2.4 + d) * 0.7);
-      for (const q of ['lunge', 'hurt', 'shine', 'in']) if (s[q] > 0) s[q] = Math.max(0, s[q] - dt * (q === 'lunge' ? 3.2 : q === 'shine' ? 1.1 : 2.6)); if (s.gone) s.gone = Math.min(1, s.gone + dt * 1.6);
-      x += d * Math.round(Math.sin((s.lunge || 0) * Math.PI) * 13) - d * Math.round((s.in || 0) * 60); if (s.hurt) x += Math.round(Math.sin(clock * 70) * 2);
+      const s = scene[k]; if (!s.sp) continue; const im = G.live(s.sp, s.gone || s.hurt ? 0 : clock, me0(k)), me = k === 'a', d = me ? 1 : -1, air = G.FLOATS.has(s.sp); let x = me ? 30 : 88, y = (me ? 93 : 81) + (air ? Math.round(Math.sin(clock * 2.4 + d) * 1.6) - 3 : 0);
+      for (const q of ['lunge', 'hurt', 'shine', 'in']) if (s[q] > 0) s[q] = Math.max(0, s[q] - dt * (q === 'lunge' ? 2.4 : q === 'shine' ? 1.1 : 2.6)); if (s.gone) s.gone = Math.min(1, s.gone + dt * 1.6);
+      const go = 1 - (s.lunge || 1), rush = s.lunge > 0 ? (go < 0.35 ? -5 * Math.sin(go / 0.35 * Math.PI / 2) : go < 0.6 ? -5 + 23 * (go - 0.35) / 0.25 : 18 * (1 - (go - 0.6) / 0.4)) : 0; // lean back, strike, return
+      if (s.lunge > 0 && !air) y -= Math.round(Math.max(0, Math.sin((go - 0.35) / 0.65 * Math.PI)) * 5); if (s.shine > 0) y -= Math.round(Math.abs(Math.sin(s.shine * 7)) * 3);
+      x += d * Math.round(rush) - d * Math.round((s.in || 0) * 60); if (s.hurt) x += Math.round(Math.sin(clock * 70) * 2);
       if (s.gone >= 1) continue; hx.save(); hx.globalAlpha = 1 - (s.gone || 0); hx.translate(Math.round(x), y + Math.round((s.gone || 0) * 12)); if (me) hx.scale(-1, 1);
       if (s.hurt > 0.5 || s.shine > 0) hx.filter = s.shine > 0 ? `brightness(${1 + s.shine})` : 'brightness(2.2)';
-      hx.drawImage(im, -im.width / 2, -im.height + 1); hx.restore();
+      hx.drawImage(im, -im.width / 2, -im.height + 1 + G.PAD); hx.restore();
     }
     scene.bits = scene.bits.filter((q) => (q.t -= dt) > 0); for (const q of scene.bits) { q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; r(Math.round(q.x), Math.round(q.y), q.l || q.s, q.l ? 1 : q.s, q.c); }
     cx.globalAlpha = 1; cx.drawImage(half, 0, 0, W, H);
@@ -401,12 +404,14 @@
     for (let y = 120; y < 208; y++) { const e = Math.round(168 - (y - 120) * 0.42 + Math.sin(y * 0.55) * 2.5); r(e, y, W, 1, '#4a4066'); r(e, y, 3, 1, '#8a7a9e'); if (y % 9 < 2) r(e + 6 + (y * 7) % 30, y, 18, 1, '#362e50'); } r(168, 120, 72, 5, '#4f7a5c'); r(180, 116, 60, 5, '#5f8f66');
     r(186, 92, 20, 28, '#efe3cb'); r(184, 104, 24, 16, '#e3d3b6'); r(186, 98, 20, 6, '#c4432f'); r(184, 110, 24, 6, '#c4432f'); r(184, 88, 24, 4, '#3a2a35'); r(188, 78, 16, 10, '#ffe3a0'); r(192, 80, 8, 7, '#fff'); r(186, 74, 20, 4, '#8f2c26'); r(192, 69, 8, 5, '#8f2c26'); r(194, 112, 5, 8, '#3a2a35');
     r(0, 184, 150, 30, '#2f4a45'); r(0, 180, 130, 6, '#4f7a5c'); r(0, 177, 100, 4, '#5f8f66');
-    [['belbrine', 10], ['kilnub', 52], ['thatchet', 94]].forEach(([s, x], i) => cx.drawImage(G.sprite(s), x, 141 + (Math.sin(clock * 2.4 + i * 2) > 0.5 ? -1 : 0)));
+    [['belbrine', 10], ['kilnub', 52], ['thatchet', 94]].forEach(([s, x], i) => cx.drawImage(G.live(s, clock, i), x - G.PAD, 141 - G.PAD));
   };
 
   // ---------- main loop ----------
+  let shown = 0;
   const tick = (dt) => {
     clock += dt;
+    if (!$('sheet').hidden && clock - shown > 0.14) { shown = clock; const im = $('body').querySelectorAll('img[data-sp]'); if (im.length < 12) im.forEach((e, i) => { e.src = G.liveURL(e.dataset.sp, clock + i * 0.5); }); } // menu portraits move too
     if (mode === 'title') return drawTitle();
     if (mode === 'battle') return scene && drawBattle(dt);
     dark += (night() - dark) * Math.min(1, dt * 1.4);

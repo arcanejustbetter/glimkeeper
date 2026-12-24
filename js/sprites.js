@@ -33,7 +33,7 @@
     }
     l(x1, y1, x2, y2, c, w = 1) { const n = Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))) || 1; for (let i = 0; i <= n; i++) this.r(Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), w, w, c); }
     two(fn) { fn((x) => x); fn((x) => this.s - 1 - x); } // same drawing on both sides
-    eye(x, y, h = 4) { this.r(x, y, 3, h, '#1b1226'); this.p(x, y, '#fff'); if (h > 3) { this.p(x, y + 1, '#fff'); this.p(x + 2, y + h - 1, '#5a4a9a'); } this.p(x + 1, y + h - 1, '#8a78c0'); }
+    eye(x, y, h = 4) { if (SHUT) { this.r(x, y + (h >> 1), 3, 1, '#1b1226'); return; } this.r(x, y, 3, h, '#1b1226'); this.p(x, y, '#fff'); if (h > 3) { this.p(x, y + 1, '#fff'); this.p(x + 2, y + h - 1, '#5a4a9a'); } this.p(x + 1, y + h - 1, '#8a78c0'); }
     done() {
       const s = this.s, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'), at = (i, j) => (i >= 0 && j >= 0 && i < s && j < s ? this.g[j * s + i] : null);
       for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
@@ -44,7 +44,13 @@
       return c;
     }
   }
-  const flame = (p, x, y, k = 1) => { p.poly([[x - 3 * k, y], [x - 2 * k, y - 4 * k], [x, y - 8 * k], [x + 1 * k, y - 4 * k], [x + 3 * k, y - 5 * k], [x + 3 * k, y]], '#ff7a3a'); p.poly([[x - 1 * k, y], [x, y - 4 * k], [x + 1 * k, y]], '#ffe08a'); };
+  let FR = 0, SHUT = false; // which flicker frame is being drawn, and whether eyes are closed
+  const flame = (p, x, y, k = 1) => { // four hand-set shapes: tall, leaning, low, leaning back
+    const [h, a, b] = [[8, 0, 5], [9.4, 1, 3.6], [7, -0.6, 6], [8.6, -1.2, 4.4]][FR];
+    p.poly([[x - 3 * k, y], [x - 2 * k, y - (9 - b) * k], [x + a * k, y - h * k], [x + (1 + a * 0.4) * k, y - 4 * k], [x + 3 * k, y - b * k], [x + 3 * k, y]], '#ff7a3a');
+    p.poly([[x - 1 * k, y], [x + a * 0.5 * k, y - h * 0.52 * k], [x + 1 * k, y]], '#ffe08a');
+    if (FR % 2 && k >= 0.8) p.p(x + a * 2, y - h * k - 1, '#ffcf6b'); // a loose spark
+  };
 
   const DRAW = {
     kilnub(p) {
@@ -192,7 +198,38 @@
     const p = new P(G.SPECIES[sp].big ? 56 : 40); DRAW[sp](p);
     return (cache[sp] = p.done());
   };
+  // ---- idle animation. Each Glim has a way of moving, worked out from its one drawing over eight frames
+  const MOVE = {}; for (const [k, l] of Object.entries({
+    tail: 'pennyfox guineafox barkhound kelpony kelpaladin glacetus barnaclown milestoat scuttlenut saltamander eiderdrake gullible mirelune mirazelle vanehart anvilisk rushlin pennip carillobster puddlark',
+    flap: 'sootmoth quillbat scrivampire skytern epistrel coffinch', sway: 'thatchet ricklord fungrove mushamble huskern heathhog parasable matchkin lustern', hang: 'knellusa octern nocturn gloamaw', buzz: 'drumbee kettledrone', spin: 'whirligust' })) l.split(' ').forEach((q) => (MOVE[q] = k));
+  const GLINT = new Set('glassowary lustern mirazelle glacetus halitor jarling octern geodger bulbeetle knellcrab carillobster'.split(' ')), FIRE = new Set('candelabeetle skytern brazern'.split(' '));
+  const PAD = 3, frames = {}; G.PAD = PAD; G.FLOATS = new Set(Object.keys(MOVE).filter((k) => ['flap', 'hang', 'buzz', 'spin'].includes(MOVE[k])));
+  G.frame = (sp, f = 0, shut = false) => {
+    const key = sp + f + shut; if (frames[key]) return frames[key];
+    const n = G.SPECIES[sp].big ? 56 : 40, p = new P(n); FR = (f * 3) % 4; SHUT = shut; DRAW[sp](p); FR = 0; SHUT = false;
+    const src = p.done().getContext('2d').getImageData(0, 0, n, n).data, W = n + PAD * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
+    const ph = f / 8 * Math.PI * 2, wave = Math.sin(ph), kind = MOVE[sp], amp = n / 40, hot = G.SPECIES[sp].el === 'ember' || FIRE.has(sp), sink = !G.FLOATS.has(sp) && f >= 4 ? 1 : 0;
+    for (let Y = 0; Y < W; Y++) for (let X = 0; X < W; X++) {
+      let i = X - PAD, j = Y - PAD; // walk back from the moved pixel to where it was drawn
+      if (kind === 'tail' && i > n * 0.6) j -= Math.round(wave * 2.6 * amp * ((i / n - 0.6) / 0.4) * Math.max(0, Math.min(1, (0.86 - j / n) / 0.2)));
+      if (kind === 'flap') j += Math.round(wave * 4.4 * amp * Math.max(0, Math.abs(i - n / 2) / (n / 2) - 0.32));
+      if (kind === 'sway') i -= Math.round(wave * 1.9 * amp * Math.max(0, 0.8 - j / n));
+      if (kind === 'hang' && j > n * 0.58) i -= Math.round(Math.sin(ph + j * 0.4) * 2.4 * amp * (j / n - 0.58) / 0.42);
+      if (kind === 'buzz' && j < n * 0.34) j += f % 2 ? 2 : -1;
+      if (kind === 'spin') i -= Math.round(Math.sin(ph + j * 0.45) * 2);
+      if (sink && j <= n * 0.58) j -= 1; // breathing: the top half settles a pixel
+      if (i < 0 || j < 0 || i >= n || j >= n) continue;
+      const q = (j * n + i) * 4; if (!src[q + 3]) continue; let r = src[q], g = src[q + 1], b = src[q + 2];
+      if (hot && r > 226 && g > 96 && b < 165) { const t = (j + f * 2 + (i >> 1)) % 8; if (t < 2) { r = 255; g += (243 - g) * 0.5; b += (190 - b) * 0.5; } else if (t > 5) { r *= 0.96; g *= 0.8; b *= 0.8; } } // heat climbs through anything alight
+      if (GLINT.has(sp) && r + g + b > 330) { const t = (((i + j - f * 13) % 104) + 104) % 104; if (t < 4) { r += (255 - r) * 0.6; g += (255 - g) * 0.6; b += (255 - b) * 0.6; } } // a shine crosses glass, ice and brass
+      const z = (Y * W + X) * 4; o[z] = r; o[z + 1] = g; o[z + 2] = b; o[z + 3] = 255;
+    }
+    x.putImageData(out, 0, 0); return (frames[key] = c);
+  };
+  const still = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+  G.live = (sp, t, seed = 0) => (still ? G.frame(sp) : G.frame(sp, Math.floor(t * 7 + seed * 3) % 8, (t + seed * 1.7) % 3.6 < 0.14)); // the drawing to show at time t
   const urls = {};
+  G.liveURL = (sp, t) => { const c = G.live(sp, t); return (c.url ??= c.toDataURL()); };
   G.spriteURL = (sp) => (urls[sp] ??= G.sprite(sp).toDataURL());
 
   // People: long coastal coats, four directions, frames 0 standing, 1 and 2 stepping.

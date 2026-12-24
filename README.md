@@ -15,6 +15,7 @@ No build step and no image or sound files: all art and music is drawn and played
     python3 tests/shots.py out/     # screenshots of the main screens
     python3 tests/lantern.py out/   # every Blanktern form, and how they fare against each other
     python3 tests/showcase.py out/  # picture sheets of places and battles
+    python3 tests/motion.py out/    # animated sheet of idle loops
     python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
@@ -50,6 +51,7 @@ No build step and no image or sound files: all art and music is drawn and played
 - Light comes from the upper left. Forms are shaded in flat steps with no dithering. Shadows drift violet, lights drift warm (`ramp` in `js/sprites.js`).
 - Outlines are a dark version of the colour they touch, lighter on the lit side.
 - Creatures are drawn with shapes; shading and outlines are added by `ball`, `poly` and `done`, so a style change there restyles everything.
+- Idle animation is worked out from each single drawing in `G.frame`: eight frames, with a way of moving set in `MOVE` (tail, flap, sway, hang, buzz, spin, or plain breathing). Fire uses four flame shapes plus climbing heat.
 - Terrain edges are drawn by `G.edge` wherever two kinds of ground meet.
 
 ## Map legend
