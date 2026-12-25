@@ -6,7 +6,7 @@
   const E = {
     cub: '.kkk./kwwkk/kwkkk/kkkkk/kkiik/.kkk.', cubf: '.kk./kwkk/kkkk/kkik/.kk.', cubz: '...../...../k...k/.kkk.', cubfz: '..../..../k..k/.kk.',
     glare: '.....kk/..kkkkk/kkkiiww/.wikiww/..wwww.', glaref: 'kk.../kkkk./wiikk/wikw./.ww..', glarez: '......./.....kk/..kkkk./kkk....', glarefz: '...../kk.../.kkk.',
-    cool: '..kkkkk/kkkkkk./.kwwkik/.kwkkik/..kiik.', coolf: '.kkkk/kkkkk/kwkik/kkiik/.kkk.', coolz: '......./......k/kkkkkk.', coolfz: '...../....k/kkkk.',
+    cool: 'kkkkkk/kwwkk./kwkkk./kkkkk./kkiik./.kkk..', coolf: 'kkkkk/.kwkk/.kkkk/.kkkk/.kiik/..kk.', coolz: '....../....../....../kkkkkk/.kkk..', coolfz: '...../...../...../kkkkk/..kk.',
     round: '.kk./kwwk/kwkk/kkkk/kkkk/.kk.', roundf: '.kk/kwk/kkk/kkk/.kk', roundz: '..../..../..../k..k/.kk.', roundfz: '.../.../.../kkk',
   };
   const eye = (p, x, y, n, i, l) => p.px(x, y, E[n + (p.shut ? 'z' : '')], { k: K, w: X, i, l: l || i });
@@ -71,9 +71,9 @@
     p.move({ r: t * 11 - p.k('0:0 .25:26 .5:-6 .75:20 1:0'), at: [31, 38] }, () => p.a(FIN, tube('31,38,5 40,44,4.8 50,44,1.2*'), 0, 0, { open: [[30, 37, 5]] }));
     p.move({ r: t * 3 - 6, k: 0.88, at: [28, 25] }, () => { p.move({ y: toss }, () => p.a(DROP, oval(3, 7.6, 5.4, 5.4), 0, 1, { cast: 0 }).px(0, 4, '.ww/w', { w: X }, 1));
       p.a(WAVE, '1,17 4,13 11,11 18,7 27,7 34,12 37,19 35,26 28,30 18,29 8,26 3,22', 0, 1, { whole: 0.7 }); p.c(FIN, '18,0* 44,2* 44,34* 33,25 30,16 24,10', { b: 1 });
-      p.a(WH, '2,20 7,17 15,18 19,22 17,27 9,27 4,24', 0, 0, { face: 1, cast: 0, noline: 1 }); p.px(2, 14, 'kwkk/kkkk/.kk.', { k: K, w: '#a0a8c0' });
+      p.a(WH, '2,20 7,18.4 14,18.4 19,20.4 20.4,24 17,27.4 9,27 4,24', 0, 0, { face: 1, cast: 0, noline: 1 }); p.px(2, 14, 'kwkk/kkkk/.kk.', { k: K, w: '#a0a8c0' });
       if (p.open) p.px(6, 20, 'kkkkkkkkkk/kwrrrrrwrk/.krrpprrk./..kkkkk..', { k: K, w: X, r: '#a02838', p: '#f07888' }); else p.px(4, 20, 'k..........kk/.kkk....kkk../....kkkk.....', { k: K });
-      p.px(18, 22, 'kkkk/..../kkk.', { k: '#1840a0' }); eye(p, 21, 14, 'cool', '#2060b0', '#58c0f0'); eye(p, 11, 14, 'coolf', '#2060b0', '#58c0f0'); p.px(28, 13, 'k', { k: K }); });
+      p.px(18, 22, 'kkkk/..../kkk.', { k: '#1840a0' }); eye(p, 21.5, 11.6, 'cool', '#68c8f8'); eye(p, 11.8, 11.6, 'coolf', '#68c8f8'); });
   };
   B.carillobster = (p) => { // Floepard: a leopard seal, spotted, reared up, and all jaw
     const t = p.s();
