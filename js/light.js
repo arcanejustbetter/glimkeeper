@@ -6,7 +6,7 @@
   // How far a lantern can see in each direction before something solid stops it.
   G.shadowMap = (x, y, r, solid, n = 200) => { const m = new Float32Array(n); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a) * 0.86; let d = 7; while (d < r && !solid(x + cx * d, y + cy * d)) d += 2.5; m[i] = d >= r ? 9999 : d + 15; } return m; }; // 15 px deeper, so the face you are lighting shows
   // `fast` works the light out for every second pixel each way, a quarter of the sums. The dither and the colours stay at full detail.
-  G.relight = (ctx, w0, h0, amb, lights, fast) => {
+  G.relight = (ctx, w0, h0, amb, lights, fast, clean) => { // clean: no steps and no dither, so nothing is stippled over a drawing seen close up
     const z = fast ? 2 : 1, w = Math.ceil(w0 / z), h = Math.ceil(h0 / z); if (w !== W || h !== H) { W = w; H = h; R = new Float32Array(w * h); V = new Float32Array(w * h); B = new Float32Array(w * h); }
     R.fill(amb[0]); V.fill(amb[1]); B.fill(amb[2]);
     for (const s of lights) {
@@ -20,7 +20,7 @@
     const im = ctx.getImageData(0, 0, w0, h0), p = im.data;
     for (let y = 0, q = 0; y < h0; y++) for (let x = 0; x < w0; x++, q += 4) {
       const o = fast ? (y >> 1) * w + (x >> 1) : y * w + x, r = R[o], g = V[o], b = B[o], m = r > g ? (r > b ? r : b) : g > b ? g : b; if (m <= 0) { p[q] = p[q + 1] = p[q + 2] = 0; continue; }
-      let s = Math.round((m > 1.36 ? 1.36 : m) * STEPS + BAYER[(y & 3) * 4 + (x & 3)] * 0.42) / STEPS; s /= m; p[q] *= r * s; p[q + 1] *= g * s; p[q + 2] *= b * s;
+      let s = clean ? (m > 1.2 ? 1.2 : m) : Math.round((m > 1.36 ? 1.36 : m) * STEPS + BAYER[(y & 3) * 4 + (x & 3)] * 0.42) / STEPS; s /= m; p[q] *= r * s; p[q + 1] *= g * s; p[q + 2] *= b * s;
     }
     ctx.putImageData(im, 0, 0);
   };
