@@ -80,13 +80,14 @@
     x.putImageData(out, 0, 0); return (mine[key] = c);
   };
   // battles make over a hundred drawings of each creature, so when one starts the last one's are let go
-  G.tidy = (...keep) => { for (const sp in frames) if (!keep.includes(sp)) for (const k in frames[sp]) if (k.includes('/') || k.includes('2true') || k.includes('.5|')) delete frames[sp][k]; };
-  // one drawing from an attack or a flinch: every name in G.ACT is a pose that changes over q, 0 to 1, and is kept in twenty steps
-  G.actFrame = (sp, name, q, behind = false, pow = 1) => { const own = name === 'own', n = own ? 32 : 20, i = Math.max(0, Math.min(n, Math.round(q * n))), at = (v) => G.ACT[name](Math.max(0, Math.min(1, v)), pow, sp), d = at(i / n); d.q = i / n; if (!own) d.swing = (ph) => at(i / n + ph * 0.55).sw || 0; return G.frame(sp, (i * (own ? 0.25 * G.span(sp) : 0.8)) % 8, !!d.shut, !!d.open, 2, behind, d, `/${name}${i}`); }; // what trails behind swings a moment later
+  G.tidy = (...keep) => { for (const sp in frames) if (!keep.includes(sp)) for (const k in frames[sp]) if (k.includes('/') || k.includes('2true') || k.includes('.')) delete frames[sp][k]; };
+  // one drawing from an attack or a flinch: every name in G.ACT is a pose that changes over q, 0 to 1, and is kept in ACT_N steps, thirty or so to the second
+  const OWN_N = 48, ACT_N = 36, LOOP = 24; Object.assign(G, { OWN_N, ACT_N, LOOP }); G.loopF = (i) => i * 8 / LOOP; // drawings to an idle moment, to an attack, and to one loop of standing still
+  G.actFrame = (sp, name, q, behind = false, pow = 1) => { const own = name === 'own', n = own ? OWN_N : ACT_N, i = Math.max(0, Math.min(n, Math.round(q * n))), at = (v) => G.ACT[name](Math.max(0, Math.min(1, v)), pow, sp), d = at(i / n); d.q = i / n; if (!own) d.swing = (ph) => at(i / n + ph * 0.55).sw || 0; return G.frame(sp, i / n * (own ? 8 * G.span(sp) : 16) % 8, !!d.shut, !!d.open, 2, behind, d, `/${name}${i}`); }; // what trails behind swings a moment later
   const still = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
-  // the drawing to show at time t: sixteen to a loop up close, eight out on the map, a blink now and then, and every third loop the creature's own moment
+  // the drawing to show at time t: twenty-four to a loop up close, eight out on the map, a blink now and then, and every other loop the creature's own moment
   G.span = (sp) => (G.gait(sp)[1] < 1.6 ? 2 : 1); // how many loops its own moment lasts
-  G.live = (sp, t, seed = 0, k = 2, behind = false) => { if (still) return G.frame(sp, 0, false, false, k, behind); const n = k > 1 ? 16 : 8, u = t / G.gait(sp)[1] + seed * 0.37, c = Math.floor(u); if (k > 1 && !G.fast) { const long = G.span(sp), w = Math.floor(u / long); if (w % 3 === 2) return G.actFrame(sp, 'own', u / long - w, behind); } return G.frame(sp, Math.floor((u - c) * n) * 8 / n, !behind && (t + seed * 1.7) % 3.6 < 0.14, false, k, behind); };
+  G.live = (sp, t, seed = 0, k = 2, behind = false) => { if (still) return G.frame(sp, 0, false, false, k, behind); const n = k > 1 ? LOOP : 8, u = t / G.gait(sp)[1] + seed * 0.37, c = Math.floor(u); if (k > 1 && !G.fast) { const long = G.span(sp), w = Math.floor(u / long); if (w % 2) return G.actFrame(sp, 'own', u / long - w, behind); } return G.frame(sp, k > 1 ? G.loopF(Math.floor((u - c) * n)) : Math.floor((u - c) * n), !behind && (t + seed * 1.7) % 3.6 < 0.14, false, k, behind); };
   const urls = {};
   // menu portraits: the middle of the page, cut close, and always the same cut so a moving one does not jump about
   const mids = {}, mid = (sp) => (mids[sp] ??= (() => { const p = G.plotBeast(sp, {}), S = p.S; let a = S, b = 0; p.g.forEach((v, i) => { if (v) { const x = i % S; if (x < a) a = x; if (x > b) b = x; } }); return Math.round((a + b + 1 - S) / 2); })());

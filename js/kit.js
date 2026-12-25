@@ -30,7 +30,7 @@
     eyes: (p, x, y, x2, y2, kind, i) => { if (x2 != null) p.eye(x2, y2, kind + 'f', i); return p.eye(x, y, kind, i); },
     star: (p, x, y, c = '#fff0a0') => p.px(x - 1, y - 1, '.y./yyy/.y.', { y: c }, 1), bigstar: (p, x, y, c = '#fff0a0', w = X) => p.px(x - 2, y - 2, '..y../.yyy./yywyy/.yyy./..y..', { y: c, w }, 1),
     // teeth and lips of a muzzle that is shut
-    lip: (p, s, c = '#2a1828', teeth = '') => { p.line(c, s, 1, { face: 1 }); each(teeth || '-99,-99', (x, y) => x > -90 && p.px(x, y, 'w/w', { w: X })); return p; },
+    lip: (p, s, c = '#2a1828', teeth = '') => { { const a = s.split(' ')[0].split(',').map(Number); p.mouthAt = p.at(...a); } p.line(c, s, 1, { face: 1 }); each(teeth || '-99,-99', (x, y) => x > -90 && p.px(x, y, 'w/w', { w: X })); return p; },
   };
   G.limb = kit.leg;
 })(globalThis.GK = globalThis.GK || {});

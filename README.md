@@ -42,6 +42,8 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 | `js/theme.js` | The title theme, written out bar by bar. `python3 tests/music.py out/` renders it to a sound file and checks every note |
 | `js/opening.js` | How a battle begins: the wipes, the keepers drawn large, and the lantern light creatures step out of |
 | `js/beasts1.js` to `js/beasts5.js` | The first 71 creatures: starters, first coast and Tollroad, Hollowwood and mountains, saltpans to the Drowned Mile, then Blankterns, boss, old lights and fables |
+| `js/moments.js` | How a Glim performs: the choreographer (gestures laid end to end on smooth curves) and the pixel painter (breath, sparks, swipes, petals, set into the drawing itself) |
+| `js/dance.js` | One line per Glim: its idle show, its strike and its cast. No two are alike, and `tests/poses.cjs` checks that |
 | `js/kit.js` | The second wave's drawing kit: sculpted shading, scales, fur, horns, dragon wings, claws, flowers, lips |
 | `js/beasts_<place>.js` | The second wave, 100 more, one file to a place, drawn one unit to one pixel |
 | `js/data3.js` | Everything else about the second wave, one line each: element, build, where it lives, attack and idle, description, own move. Add a creature by drawing `B.name` and adding a line here |
@@ -100,7 +102,7 @@ The look: about sixty pixels across, three hard tones to a material (lit, body, 
 
 Every frame is drawn again from joints, never a turned or stretched picture. `rest` in `js/ink.js` is the idle (five body types, listed in `GAIT`); `bend` is the attack. Bodies are solid: in every pose the torso moves, tips and sinks in one piece and only the legs shorten or shear, so `k` in a pose means a crouch (under 1) or a stretch up on the legs (over 1), never a squashed body. `tests/poses.cjs` measures it. An attack is an entry in `G.ACT` (`js/fx.js`): a pose over q from 0 to 1 whose blow always lands at 0.5. `STANCE` says which one each creature uses. `node tests/poses.cjs` draws all of them and fails on crashes, clipping or bad timing; `tests/film.py` and `tests/clip.py` show them in a real battle.
 
-Each creature also has a moment of its own, played every third idle loop: its body is a line in `OWN` (`js/fx.js`), and what its limbs do is written into its drawing with `p.k('0:0 .3:40 1:0')`, a value that changes over the moment. `p.whip` makes a tail or ear whose far end follows late. `node art/own.cjs ocarowl && python3 art/strip.py 3 8 out.png` lays one out in eight drawings.
+Each creature also has a moment of its own, played every other idle loop: its body is a line in `OWN` (`js/fx.js`), and what its limbs do is written into its drawing with `p.k('0:0 .3:40 1:0')`, a value that changes over the moment. `p.whip` makes a tail or ear whose far end follows late. `node art/own.cjs ocarowl && python3 art/strip.py 3 8 out.png` lays one out in eight drawings.
 
 ## Adding a move effect
 
