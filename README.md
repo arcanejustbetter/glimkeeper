@@ -87,6 +87,10 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 - Lighting drops to half detail by itself when frames run long. Options can force either.
 - Terrain edges are drawn by `G.edge` wherever two kinds of ground meet.
 
+## How creatures move
+
+Every frame is drawn again from joints, never a turned or stretched picture. `rest` in `js/ink.js` is the idle (five body types, listed in `GAIT`); `bend` is the attack. An attack is an entry in `G.ACT` (`js/fx.js`): a pose over q from 0 to 1 whose blow always lands at 0.5. `STANCE` says which one each creature uses. `node tests/poses.cjs` draws all of them and fails on crashes, clipping or bad timing; `tests/film.py` and `tests/clip.py` show them in a real battle.
+
 ## Adding a move effect
 
 Effects are one-line scripts, for example `beam .2 .5 fire w9; burst .55 .4 fire n14 @v; hit .6`. Each step is a name, a start time, a length, a palette or picture, then options. `js/fx.js` lists them at the top. `tests/check.mjs` fails if a move has no script, uses an unknown step, or clashes with another move at the same level.

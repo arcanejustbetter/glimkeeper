@@ -67,20 +67,25 @@
     return (edges[key] = c);
   };
   const cache = {};
-  G.sprite = (sp) => G.glimArt(sp, 0, false, false);
+  G.sprite = (sp) => cache['page ' + sp] ??= G.glimArt(sp, 0, false, false);
   const PAD = 3, frames = {}; G.PAD = PAD; // every pose is drawn fresh in js/ink.js; this only frames it and makes the small version for the world map
   G.P = P;
   // the half-size drawing used out in the world: of each four pixels keep the one most like its neighbours, never a blend
   const half = (s, n) => { const o = new Uint8ClampedArray(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = [0, 1, n * 2, n * 2 + 1].map((d) => (y * 2 * n * 2 + x * 2 + d) * 4).filter((i) => s[i + 3]); if (q.length < 2) continue; let best = q[0], bd = 1e9; for (const a of q) { const d = q.reduce((t, b) => t + Math.abs(s[a] - s[b]) + Math.abs(s[a + 1] - s[b + 1]) + Math.abs(s[a + 2] - s[b + 2]), 0); if (d < bd) { bd = d; best = a; } } for (let i = 0; i < 4; i++) o[(y * n + x) * 4 + i] = s[best + i]; } return o; };
-  G.frame = (sp, f = 0, shut = false, open = false, k = 2, behind = false) => {
-    const key = sp + f + shut + open + k + behind; if (frames[key]) return frames[key];
-    const art = G.glimArt(sp, f, shut, open, behind), full = art.width, n0 = full >> 1, n = k > 1 ? full : n0 /* half size is only used face-on, where the page is an even number of pixels */, pad = PAD * k; let src = art.getContext('2d').getImageData(0, 0, full, full).data; if (k < 2) src = half(src, n0);
+  G.frame = (sp, f = 0, shut = false, open = false, k = 2, behind = false, act = null, name = '') => {
+    const mine = (frames[sp] ??= {}), key = f + '|' + shut + open + k + behind + name; if (mine[key]) return mine[key];
+    const art = G.glimArt(sp, f, shut, open, behind, act), full = art.width, n0 = full >> 1, n = k > 1 ? full : n0 /* half size is only used face-on, where the page is an even number of pixels */, pad = PAD * k; let src = art.getContext('2d').getImageData(0, 0, full, full).data; if (k < 2) src = half(src, n0);
     const W = n + pad * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
     for (let Y = 0; Y < n; Y++) for (let X = 0; X < n; X++) { const q = (Y * n + X) * 4, z = ((Y + pad) * W + (behind ? n - 1 - X : X) + pad) * 4; if (src[q + 3]) { o[z] = src[q]; o[z + 1] = src[q + 1]; o[z + 2] = src[q + 2]; o[z + 3] = 255; } }
-    x.putImageData(out, 0, 0); return (frames[key] = c);
+    x.putImageData(out, 0, 0); return (mine[key] = c);
   };
+  // battles make over a hundred drawings of each creature, so when one starts the last one's are let go
+  G.tidy = (...keep) => { for (const sp in frames) if (!keep.includes(sp)) for (const k in frames[sp]) if (k.includes('/') || k.includes('2true') || k.includes('.5|')) delete frames[sp][k]; };
+  // one drawing from an attack or a flinch: every name in G.ACT is a pose that changes over q, 0 to 1, and is kept in twenty steps
+  G.actFrame = (sp, name, q, behind = false, pow = 1) => { const i = Math.max(0, Math.min(20, Math.round(q * 20))), d = G.ACT[name](i / 20, pow); return G.frame(sp, (i * 0.8) % 8, !!d.shut, !!d.open, 2, behind, d, `/${name}${i}`); };
   const still = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
-  G.live = (sp, t, seed = 0, k = 2, behind = false) => (still ? G.frame(sp, 0, false, false, k, behind) : G.frame(sp, Math.floor(t * 7 + seed * 3) % 8, !behind && (t + seed * 1.7) % 3.6 < 0.14, false, k, behind)); // the drawing to show at time t
+  // the drawing to show at time t: sixteen to a loop up close, eight out on the map, and a blink now and then
+  G.live = (sp, t, seed = 0, k = 2, behind = false) => { if (still) return G.frame(sp, 0, false, false, k, behind); const n = k > 1 ? 16 : 8; return G.frame(sp, Math.floor((t / G.gait(sp)[1] + seed * 0.37) * n) % n * 8 / n, !behind && (t + seed * 1.7) % 3.6 < 0.14, false, k, behind); };
   const urls = {};
   G.liveURL = (sp, t) => { const c = G.live(sp, t); return (c.url ??= c.toDataURL()); };
   G.spriteURL = (sp) => (urls[sp] ??= G.frame(sp, 0).toDataURL());
