@@ -22,17 +22,20 @@
     glow: '......i/...iiil/.iillwl/iilwwll/.iilli.', glowf: 'i..../lii../lwlii/llwli/.iii.', glowz: '......./......./..iiii./iii....', glowfz: '...../ii.../.iiii',
   };
   Object.assign(EYES, { dot: EYES.bead, dotf: EYES.beadf, dotz: EYES.beadz, dotfz: EYES.beadfz, cool: EYES.sly, coolf: EYES.slyf, coolz: EYES.slyz, coolfz: EYES.slyfz });
+  const TUFT = Array.from({ length: 64 }, (_, k) => { const w = Math.sin(k * 91.7 + 4.1) * 437.5; return w - Math.floor(w); }), dabs = [[1, 1], [1, 2], [0, 2]];
   const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
   class Ink {
-    constructor(S, o = {}) { this.S = S; this.z = o.z || 1; this.f = o.f || 0; this.shut = o.shut; this.open = o.open; this.back = o.back; this.g = new Array(S * S).fill(null); this.P = new Array(S * S).fill(null); this.T = new Int8Array(S * S); this.L = new Uint8Array(S * S); this.ox = o.ox ?? (S / this.z - 64) / 2; this.oy = S / this.z - 62; this.M = [1, 0, 0, 1, 0, 0]; this.groups = []; this.breath = 1; this.act = o.act || null; this.gait = o.gait || 'calm'; }
+    constructor(S, o = {}) { this.S = S; this.z = o.z || 1; this.f = o.f || 0; this.shut = o.shut; this.open = o.open; this.back = o.back; this.g = new Array(S * S).fill(null); this.P = new Array(S * S).fill(null); this.T = new Int8Array(S * S); this.L = new Uint8Array(S * S); this.ox = o.ox ?? (S / this.z - 64) / 2; this.oy = S / this.z - 62; { const k = this.size = o.size || 1; this.M = [k, 0, 0, k, 32 - 32 * k, 61 - 61 * k]; } this.fuzz = o.fuzz || 0; this.flies = o.flies; this.groups = []; this.breath = 1; this.act = o.act || null; this.gait = o.gait || 'calm'; }
     loop(ph = 0, n = 1) { return Math.sin((this.f / 8 * n + ph) * TAU); } // one idle loop is f from 0 to 8
-    s(ph = 0, n = 1) { return this.act ? (this.act.sw || 0) + this.loop(ph, n) * 0.25 : this.loop(ph, n); } // what every joint swings on. In an attack the whole body swings together, thrown by the pose
-    flap(n = 2) { return this.act ? clamp((this.act.sw || 0) * 0.7 + Math.cos(this.f / 8 * TAU * 2) * (this.act.beat ?? 0.35), -1.1, 1.1) : Math.cos(this.f / 8 * TAU * n); } // wings: 1 is right up, -1 is right down
+    s(ph = 0, n = 1) { const a = this.act; return !a ? this.loop(ph, n) : (a.swing ? a.swing(ph) : a.sw || 0) + this.loop(ph, n) * (a.idle ? 1 : 0.25); } // what every joint swings on. In an attack the whole body swings together, thrown by the pose
+    // a creature's own idle moment: k('0:0 .3:40 1:0') is a value that changes over it, and rests at the first number the rest of the time
+    k(str) { return this.act && this.act.idle && this.act.own ? G.curve(this.act.q, str) : +str.slice(str.indexOf(':') + 1).split(' ')[0]; }
+    flap(n = 2) { return this.act && !this.act.idle ? clamp((this.act.sw || 0) * 0.7 + Math.cos(this.f / 8 * TAU * 2) * (this.act.beat ?? 0.35), -1.1, 1.1) : Math.cos(this.f / 8 * TAU * n); } // wings: 1 is right up, -1 is right down
     move(o, fn) { // everything drawn inside turns and shifts about a joint
       const old = this.M, a = (o.r || 0) * Math.PI / 180, k = o.k || 1, c = Math.cos(a) * k * (o.fx || 1), s = Math.sin(a) * k, c2 = Math.cos(a) * k, [px, py] = o.at || [0, 0], n = [c, s, -s, c2, px + (o.x || 0) - c * px + s * py, py + (o.y || 0) - s * px - c2 * py], m = old;
       this.M = [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]; fn(); this.M = old;
     }
-    at(x, y) { const m = this.M, X2 = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5], [a, b] = this.act ? this.bend(X2, Y) : this.breath ? this.rest(X2, Y) : [X2, Y]; return [(a + this.ox) * this.z, (b + this.oy) * this.z]; }
+    at(x, y) { const m = this.M, X2 = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5], [a, b] = this.act ? this.bend(...(this.act.idle && this.breath ? this.rest(X2, Y) : [X2, Y])) : this.breath ? this.rest(X2, Y) : [X2, Y]; return [(a + this.ox) * this.z, (b + this.oy) * this.z]; }
     // standing still: feet stay put and the rest of the body moves a little more the higher up it is, the head a beat behind the chest
     rest(X, Y) {
       const q = this.f / 8 * TAU, h = clamp((60 - Y) / 46, 0, 1.6), up = (1 - Math.cos(q)) / 2, late = (1 - Math.cos(q - 1)) / 2;
@@ -47,11 +50,11 @@
     // mid-attack: the pose bends the skeleton and the drawing is made again around it. Facing left, so forward is -x
     bend(X, Y) {
       const a = this.act; if (a.k) { Y = 61 - (61 - Y) * a.k; X = 32 + (X - 32) * (1 + (1 - a.k) * 0.7); }
-      if (a.rear) { const w = clamp((54 - X) / 28, 0, 1), t = a.rear * w * w * (3 - 2 * w) * Math.PI / 180, x = X - 46, y = Y - 58; X = 46 + x * Math.cos(t) - y * Math.sin(t); Y = 58 + x * Math.sin(t) + y * Math.cos(t); } // front end up, hind feet planted
+      if (a.rear) { const w = clamp((54 - X + Math.max(0, 22 - Y) * 0.7) / 28, 0, 1), t = a.rear * w * w * (3 - 2 * w) * Math.PI / 180, x = X - 46, y = Y - 58; X = 46 + x * Math.cos(t) - y * Math.sin(t); Y = 58 + x * Math.sin(t) + y * Math.cos(t); } // front end up, hind feet planted
       if (a.lean) { const h = clamp((60 - Y) / 46, 0, 1.5); X += a.lean * h ** 1.2; Y += Math.abs(a.lean) * 0.1 * h; }
       if (a.reach) { const f = clamp((38 - X) / 32, 0, 1.2) * clamp((60 - Y) / 20, 0, 1); X -= a.reach * f; Y += a.reach * (a.dip ?? 0.25) * f; } // head and shoulders thrown forward
-      if (a.roll) { const t = -a.roll, x = X - 32, y = Y - 36; X = 32 + x * Math.cos(t) - y * Math.sin(t); Y = 36 + x * Math.sin(t) + y * Math.cos(t); }
-      return [X, Y];
+      if (a.roll) { const c = this.flies ? 20 : 36, t = -a.roll, x = X - 32, y = Y - c; X = 32 + x * Math.cos(t) - y * Math.sin(t); Y = c + x * Math.sin(t) + y * Math.cos(t); }
+      return [X + (a.dx || 0), Y + (a.dy || 0)];
     }
 
     curve(str, shut = true) {
@@ -60,29 +63,29 @@
       if (!shut) out.push(P[n - 1]); return out;
     }
     mask(P) {
-      const S = this.S, m = new Uint8Array(S * S); let y0 = S, y1 = 0; for (const [, y] of P) { if (y < y0) y0 = y; if (y > y1) y1 = y; } y0 = clamp(Math.floor(y0), 0, S - 1); y1 = clamp(Math.ceil(y1), 0, S - 1); const c = new Float32Array(S);
+      const S = this.S, m = new Uint8Array(S * S); let y0 = S, y1 = 0, xa = S, xb = 0; for (const [x, y] of P) { if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < xa) xa = x; if (x > xb) xb = x; } xa = clamp(Math.floor(xa), 0, S - 1); xb = clamp(Math.ceil(xb), 0, S - 1); y0 = clamp(Math.floor(y0), 0, S - 1); y1 = clamp(Math.ceil(y1), 0, S - 1); const c = new Float32Array(S);
       const rows = Array.from({ length: (y1 - y0 + 1) * 4 }, () => []); for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[i], [bx, by] = P[j]; if (ay === by) continue; const lo = Math.min(ay, by), hi = Math.max(ay, by), e = by > ay ? 1 : -1; for (let q = Math.max(0, Math.ceil((lo - y0) * 4 - 0.5)); q < rows.length; q++) { const Y = y0 + (q + 0.5) / 4; if (Y >= hi) break; if (Y < lo) continue; rows[q].push([(bx - ax) * (Y - ay) / (by - ay) + ax, e]); } }
-      for (let y = y0; y <= y1; y++) { c.fill(0); for (let k = 0; k < 4; k++) { const xs = rows[(y - y0) * 4 + k].sort((p, q) => p[0] - q[0]); let n = 0; for (let i = 0; i + 1 < xs.length; i++) { n += xs[i][1]; if (!n) continue; const L = xs[i][0], R = xs[i + 1][0]; for (let x = Math.max(0, Math.floor(L)); x <= Math.min(S - 1, Math.floor(R)); x++) c[x] += Math.max(0, Math.min(R, x + 1) - Math.max(L, x)) / 4; } } for (let x = 0; x < S; x++) if (c[x] >= 0.5) m[y * S + x] = 1; }
-      return m;
+      for (let y = y0; y <= y1; y++) { c.fill(0); for (let k = 0; k < 4; k++) { const xs = rows[(y - y0) * 4 + k].sort((p, q) => p[0] - q[0]); let n = 0; for (let i = 0; i + 1 < xs.length; i++) { n += xs[i][1]; if (!n) continue; const L = xs[i][0], R = xs[i + 1][0]; for (let x = Math.max(0, Math.floor(L)); x <= Math.min(S - 1, Math.floor(R)); x++) c[x] += Math.max(0, Math.min(R, x + 1) - Math.max(L, x)) / 4; } } for (let x = xa; x <= xb; x++) if (c[x] >= 0.5) m[y * S + x] = 1; }
+      m.box = [xa, xb, y0, y1]; return m;
     }
     add(fn, fresh, face) { if (fresh || !this.groups.length) this.groups.push([]); this.groups[this.groups.length - 1].push([fn, face]); return this; }
     // o.t moves the whole part lighter or darker; o.round how far the edge turns away; o.open: joints that melt into what is behind; o.cast 0 for no shadow; o.clip: a marking, painted on the last shape and lit with it; o.face: not seen from behind
     part(r, str, o = {}) {
       const PP = str.split('|').map((q) => this.curve(q)), J = (o.open || []).map(([x, y, q]) => [...this.at(x, y), q * this.z]);
       return this.add(() => {
-        const S = this.S, { P, T, L, g } = this, m = this.mask(PP[0]); for (const q of PP.slice(1)) { const e = this.mask(q); for (let i = 0; i < m.length; i++) if (e[i]) m[i] = 1; }
-        if (o.clip) { for (let i = 0; i < m.length; i++) if (m[i] && this.fill[i] && !L[i]) { P[i] = r; g[i] = null; if (o.t) T[i] = clamp(T[i] + o.t, 1, 5); } return; }
-        let x0 = S, x1 = 0, y0 = S, y1 = 0; for (let i = 0; i < m.length; i++) if (m[i]) { const x = i % S, y = i / S | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < x0) return;
+        const S = this.S, { P, T, L, g } = this, m = this.mask(PP[0]), B = m.box; for (const q of PP.slice(1)) { const e = this.mask(q), [a, b, c, d] = e.box; for (let y = c; y <= d; y++) for (let i = y * S + a; i <= y * S + b; i++) if (e[i]) m[i] = 1; B[0] = Math.min(B[0], a); B[1] = Math.max(B[1], b); B[2] = Math.min(B[2], c); B[3] = Math.max(B[3], d); }
+        if (o.clip) { for (let y = B[2]; y <= B[3]; y++) for (let i = y * S + B[0]; i <= y * S + B[1]; i++) if (m[i] && this.fill[i] && !L[i]) { P[i] = r; g[i] = null; if (o.t) T[i] = clamp(T[i] + o.t, 1, 5); } return; }
+        let x0 = S, x1 = 0, y0 = S, y1 = 0; for (let y = B[2]; y <= B[3]; y++) for (let x = B[0]; x <= B[1]; x++) if (m[y * S + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < x0) return;
         this.fill = m; const on = (x, y) => x >= 0 && y >= 0 && x < S && y < S && m[y * S + x];
         // which way each point faces: the shape blurred, and its slope read off, plus the shape as one rounded whole
         const pad = 6, X = Math.max(0, x0 - pad), Y = Math.max(0, y0 - pad), W = Math.min(S - 1, x1 + pad) - X + 1, H = Math.min(S - 1, y1 + pad) - Y + 1, h = new Float32Array(W * H), q = new Float32Array(W * H), thick = Math.min(x1 - x0, y1 - y0), R = clamp(Math.round(o.round ?? thick * 0.16), 1, 5);
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[(y + Y) * S + x + X] || J.some(([a, b, c]) => Math.hypot(x + X - a, y + Y - b) < c + 2)) h[y * W + x] = 1;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[(y + Y) * S + x + X]) h[y * W + x] = 1; for (const [a, b, c] of J) for (let y = Math.max(0, Math.floor(b - c - 2 - Y)); y < Math.min(H, b + c + 3 - Y); y++) for (let x = Math.max(0, Math.floor(a - c - 2 - X)); x < Math.min(W, a + c + 3 - X); x++) if (Math.hypot(x + X - a, y + Y - b) < c + 2) h[y * W + x] = 1;
         for (let k = 0; k < 2; k++) { for (let y = 0; y < H; y++) { let a = 0; for (let x = -R; x < W; x++) { a += x + R < W ? h[y * W + x + R] : 0; a -= x - R - 1 >= 0 ? h[y * W + x - R - 1] : 0; if (x >= 0) q[y * W + x] = a; } } for (let x = 0; x < W; x++) { let a = 0; for (let y = -R; y < H; y++) { a += y + R < H ? q[(y + R) * W + x] : 0; a -= y - R - 1 >= 0 ? q[(y - R - 1) * W + x] : 0; if (y >= 0) h[y * W + x] = a / (2 * R + 1) ** 2; } } }
-        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2 + 1, ry = (y1 - y0) / 2 + 1, whole = o.whole ?? 0.5, t = o.t || 0;
-        if (o.cast !== 0) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (m[y * S + x]) for (const [a, b] of [[1, 1], [1, 2], [0, 2]]) { const u = x + a, v = y + b; if (u >= S || v >= S) continue; const i = v * S + u; if (!m[i] && P[i] && !L[i] && !g[i] && this.under !== P[i]) this.dark[i] = 1; }
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2 + 1, ry = (y1 - y0) / 2 + 1, whole = o.whole ?? 0.5, t = o.t || 0, fz = o.fuzz ?? this.fuzz, tuft = (x, y) => { const f = TUFT[Math.floor((x * 0.8 + y * 0.45) / 3.2) & 63], v = ((y - x * 0.35 + f * 7) / 7) % 1; return (v < 0 ? v + 1 : v) - 0.5; };
+        if (o.cast !== 0) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (m[y * S + x]) if (!m[(y + 2) * S + x] || !m[(y + 1) * S + x + 1]) for (const [a, b] of dabs) { const u = x + a, v = y + b; if (u >= S || v >= S) continue; const i = v * S + u; if (!m[i] && P[i] && !L[i] && !g[i] && this.under !== P[i]) this.dark[i] = 1; }
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const i = y * S + x; if (!m[i]) continue; P[i] = r; g[i] = null; L[i] = 0; this.dark[i] = 0;
-          const a = x - X, b = y - Y, gx = h[b * W + Math.min(W - 1, a + 1)] - h[b * W + Math.max(0, a - 1)], gy = h[Math.min(H - 1, b + 1) * W + a] - h[Math.max(0, b - 1) * W + a], v = (gx * 0.5 + gy * 0.86) * (R + 0.6) * 1.05 - (((x - cx) / rx) * 0.42 + ((y - cy) / ry) * 0.8) * whole;
+          const a = x - X, b = y - Y, gx = h[b * W + Math.min(W - 1, a + 1)] - h[b * W + Math.max(0, a - 1)], gy = h[Math.min(H - 1, b + 1) * W + a] - h[Math.max(0, b - 1) * W + a], v = (gx * 0.5 + gy * 0.86) * (R + 0.6) * 1.05 - (((x - cx) / rx) * 0.42 + ((y - cy) / ry) * 0.8) * whole + (fz ? tuft(x - x0, y - y0) * fz : 0);
           T[i] = clamp((v > 0.72 ? 4 : v > -0.4 ? 3 : v > -0.98 ? 2 : 1) + t, 1, 5); if (o.shine && v > 0.92) T[i] = 5;
           if (o.noline || on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1) || J.some(([c, d, e]) => Math.hypot(x - c, y - d) < e)) continue;
           let nx = 0, ny = 0; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) if (!on(x + k, y + j)) { nx += k; ny += j; } L[i] = (-nx * 0.45 - ny * 0.9) / (Math.hypot(nx, ny) || 1) > 0.25 ? 1 : 2;
@@ -107,10 +110,15 @@
     }
     ink() { // put it all down. From behind, near and far swap over and the face is out of sight
       const { S, g, P, T, L } = this; this.dark = new Uint8Array(S * S); const list = this.back ? [...this.groups].reverse() : this.groups; for (const q of list) for (const [fn, face] of q) if (!(this.back && face)) fn();
-      const some = (x, y) => x >= 0 && y >= 0 && x < S && y < S && (P[y * S + x] || g[y * S + x]), out = new Array(S * S).fill(null);
-      for (let i = 0; i < g.length; i++) { if (g[i]) { out[i] = g[i]; continue; } const r = P[i]; if (!r) continue; const x = i % S, y = i / S | 0; if (L[i]) { const edge = !(some(x - 1, y) && some(x + 1, y) && some(x, y - 1) && some(x, y + 1)); out[i] = edge ? (L[i] === 1 ? r.rim ||= mix(r[0], r[1], 0.45) : r[0]) : L[i] === 1 ? r[2] : r.seam ||= mix(r[0], r[1], 0.6); } else out[i] = r[Math.max(1, T[i] - (this.dark[i] ? 1 : 0))]; }
-      for (let i = 0; i < g.length; i++) g[i] = out[i]; const seen = new Uint8Array(S * S); // then close any pinholes between the shapes
-      for (let i = 0; i < g.length; i++) { if (g[i] || seen[i]) continue; const q = [i], c = []; seen[i] = 1; let edge = false; while (q.length) { const k = q.pop(), x = k % S, y = k / S | 0; c.push(k); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= S || v >= S) { edge = true; continue; } const n = v * S + u; if (!g[n] && !seen[n]) { seen[n] = 1; q.push(n); } } } if (!edge && c.length < 5) for (const k of c) g[k] = '#241828'; }
+      const N = S * S, full = new Uint8Array(N), out = new Array(N).fill(null), rim = new Uint8Array(N); for (let i = 0; i < N; i++) if (P[i] || g[i]) full[i] = 1;
+      for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) if (full[i] && (x === 0 || y === 0 || x === S - 1 || y === S - 1 || !full[i - 1] || !full[i + 1] || !full[i - S] || !full[i + S])) rim[i] = 1; // the outside edge
+      const low = (57 + this.oy) * this.z, thrown = (i) => rim[i] && L[i] === 2 && !g[i];
+      for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { if (!full[i]) continue; if (g[i]) { out[i] = g[i]; continue; } const r = P[i]; if (L[i]) { out[i] = rim[i] ? (L[i] === 1 ? r.rim ||= mix(r[0], r[1], 0.45) : r[0]) : L[i] === 1 ? r[2] : r.seam ||= mix(r[0], r[1], 0.6); continue; }
+        const k = Math.max(1, T[i] - this.dark[i]); out[i] = k < 3 && y < low && x < S - 1 && (thrown(i + 1) || y < S - 1 && thrown(i + S + 1)) ? r.bounce ||= mix(r[2], '#b8c8ff', 0.34) : r[k]; } // light thrown back off the ground and sky catches the dark side
+      for (let i = 0; i < N; i++) g[i] = out[i];
+      // then close any pinholes between the shapes: whatever is empty and cannot be reached from the edge of the page
+      const st = new Int32Array(N); let n = 0; const go = (i) => { if (!full[i]) { full[i] = 2; st[n++] = i; } }; for (let i = 0; i < S; i++) { go(i); go(N - 1 - i); go(i * S); go(i * S + S - 1); } while (n) { const i = st[--n], x = i % S; if (x > 0) go(i - 1); if (x < S - 1) go(i + 1); if (i >= S) go(i - S); if (i < N - S) go(i + S); }
+      for (let i = 0; i < N; i++) if (!full[i]) { const c = [i]; full[i] = 3; for (let q = 0; q < c.length; q++) for (const d of [1, -1, S, -S]) if (!full[c[q] + d]) { full[c[q] + d] = 3; c.push(c[q] + d); } if (c.length < 5) for (const k of c) g[k] = '#241828'; }
       return g;
     }
   }
@@ -134,18 +142,23 @@
   Ink.prototype.both = function (fn, at = 32) { fn(1); this.move({ fx: -1, at: [at, 0] }, () => fn(-1)); return this; };
   // shapes to draw with. tube: a limb, tail or neck through points with a half-width at each, ending in a point if the last has a *. oval, petal (leaf, feather, scale) and fur (a ragged hem between two points)
   const f1 = (v) => Math.round(v * 100) / 100, pt = (x, y, e = '') => f1(x) + ',' + f1(y) + e;
+  G.curve = (q, str) => { const P = (G.curve[str] ??= str.split(' ').map((v) => v.split(':').map(Number))); if (q <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (q <= P[i][0]) { const t = (q - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t * t * (3 - 2 * t); } return P[P.length - 1][1]; };
   G.tube = (str) => { const Q = str.trim().split(/\s+/).map((t) => { const e = t.endsWith('*'); return [...(e ? t.slice(0, -1) : t).split(',').map(Number), e]; }), n = Q.length, A = [], B = []; Q.forEach(([x, y, w, e], i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; if (i === 0) A.push(pt(x - ux * w * 0.75, y - uy * w * 0.75)); if (e) { A.push(pt(x, y, '*')); return; } A.push(pt(x + uy * w, y - ux * w)); B.unshift(pt(x - uy * w, y + ux * w)); if (i === n - 1) A.push(pt(x + ux * w * 0.9, y + uy * w * 0.9)); }); return A.concat(B).join(' '); };
   G.oval = (x, y, w, h = w, r = 0) => { const c = Math.cos(r * Math.PI / 180), d = Math.sin(r * Math.PI / 180); return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = Math.cos(i * TAU / 8) * w, b = Math.sin(i * TAU / 8) * h; return pt(x + a * c - b * d, y + a * d + b * c); }).join(' '); };
   G.petal = (x, y, r, l, w, k = 0.45) => { const c = Math.cos(r * Math.PI / 180), d = Math.sin(r * Math.PI / 180), P = [[0, -w * 0.3], [l * k * 0.6, -w * 0.85], [l * (k + 0.2), -w * 0.9], [l, 0, '*'], [l * (k + 0.2), w * 0.9], [l * k * 0.6, w * 0.85], [0, w * 0.3]]; return P.map(([a, b, e = '']) => pt(x + a * c - b * d, y + a * d + b * c, e)).join(' '); };
   G.ear = (x, y, r, l, w) => { const c = Math.cos(r * Math.PI / 180), d = Math.sin(r * Math.PI / 180); return [[-3, -w], [l * 0.35, -w * 0.82], [l * 0.75, -w * 0.38], [l, 0, '*'], [l * 0.7, w * 0.5], [l * 0.3, w * 0.95], [-3, w]].map(([a, b, e = '']) => pt(x + a * c - b * d, y + a * d + b * c, e)).join(' '); }; // a pointed ear, widest at the root
   G.fur = (x0, y0, x1, y1, n, d) => { const o = [], dx = (x1 - x0) / n, dy = (y1 - y0) / n, l = Math.hypot(dx, dy); for (let i = 0; i < n; i++) o.push(pt(x0 + dx * i, y0 + dy * i), pt(x0 + dx * (i + 0.8) - dy / l * d, y0 + dy * (i + 0.8) + dx / l * d, '*')); o.push(pt(x1, y1)); return o.join(' '); };
+  // a tube that ripples: every point swings about the first, the far end later and further. deg is how far, lag how late
+  Ink.prototype.whip = function (str, deg = 10, lag = 0.09, n = 1) { const Q = str.trim().split(/\s+/).map((t) => { const e = t.endsWith('*'); return [...(e ? t.slice(0, -1) : t).split(',').map(Number), e ? '*' : '']; }); let a = 0, [x, y] = Q[0]; const out = [Q[0]]; for (let i = 1; i < Q.length; i++) { a += clamp(this.s(-lag * i, n), -1.5, 1.5) * deg / (Q.length - 1) * (0.6 + i * 0.4) * Math.PI / 180; const dx = Q[i][0] - Q[i - 1][0], dy = Q[i][1] - Q[i - 1][1], c = Math.cos(a), d = Math.sin(a); x += dx * c - dy * d; y += dx * d + dy * c; out.push([x, y, Q[i][2], Q[i][3]]); } this.tip = [x, y, a * 180 / Math.PI]; return G.tube(out.map(([a, b, w, e]) => `${f1(a)},${f1(b)},${w}${e}`).join(' ')); };
   Ink.prototype.nose = function (x, y, w = 5, c = '#2a1828', hi = '#8a7088') { const a = 'k'.repeat(w); return this.px(x, y, `.${a.slice(2)}./k${'w'.repeat(Math.max(1, w - 4))}${a.slice(w - 3 > 0 ? Math.max(2, w - 2) - 0 : 2).padEnd(w - 1 - Math.max(1, w - 4), 'k')}/${w > 3 ? '.' + a.slice(2) + '.' : '.k.'}`, { k: c, w: hi }); };
   Ink.prototype.blush = function (x, y, c = '#ff8a80') { return this.px(x, y, 'oo.o/.oo.', { o: c }); };
   Ink.prototype.grin = function (x, y, w, o = {}) { const k = o.c || '#3a2030'; if (this.open) return this.px(x, y, '.' + 'k'.repeat(w) + './k' + 'r'.repeat(w) + 'k/k' + (w > 3 ? 'r' + 't'.repeat(w - 2) + 'r' : 'r'.repeat(w)) + 'k/.' + 'k'.repeat(w) + '.', { k, r: '#a83048', t: '#f87888' }); return this.px(x, y, o.cat ? 'k..k..k/.kk.kk.' : o.flat ? '.' + 'k'.repeat(w) + 'k' : `k${'.'.repeat(w)}k/.${'k'.repeat(w)}.`, { k }); };
   // a paw or foot with its toes marked
   Ink.prototype.paw = function (r, x, y, w = 6, o = {}) { this.a(r, G.oval(x, y, w, o.h || w * 0.55), 0, 0, { open: o.up ? [[x + (o.dx || 1), y - w * 0.5, w * 0.62]] : [], ...o }); const k = o.toe || r[1]; return this.px(x - w * 0.62, y + 0.2, o.n === 2 ? 'k.k/k.k' : 'k..k/k..k', { k }, 1); };
   G.Ink = Ink; G.BEAST = {}; G.INKBIG = new Set();
-  G.inkSize = (sp) => (G.INKBIG.has(sp) ? 124 : 100);
+  // grown creatures are drawn larger, on a larger page
+  G.GROWN = {}; 'kilnarch 1.06|kilnossus 1.24|knellcrab 1.06|carillobster 1.22|ricklord 1.11|barnemoth 1.2|cairnox 1.18|kettledrone 1.14|guineafox 1.14|fungrove 1.2|scrivampire 1.16|candelabeetle 1.16|skarnram 1.18|halitor 1.16|glassowary 1.12|kelpaladin 1.18|brazern 1.14|octern 1.12|huskern 1.12|pagodern 1.16|skytern 1.1|lustern 1.16|nocturn 1.14|anchorite 1.12|gloamaw 1.06|anvilisk 1.06|canopaw 1.08|glacetus 1.04'.split('|').forEach((l) => { const [k, v] = l.split(' '); G.GROWN[k] = +v; if (v > 1.1) G.INKBIG.add(k); });
+  G.inkSize = (sp) => (G.INKBIG.has(sp) ? 146 : 114);
   G.FLOATS = new Set('pennip sootmoth drumbee kettledrone quillbat scrivampire bulbeetle barnaclown skytern epistrel glacetus knellusa'.split(' '));
   G.inkCanvas = (p) => {
     const c = document.createElement('canvas'); c.width = c.height = p.S; const x = c.getContext('2d'), im = x.createImageData(p.S, p.S), o = im.data; p.g.forEach((v, i) => { if (!v) return; const n = parseInt(v.slice(1), 16); o[i * 4] = n >> 16; o[i * 4 + 1] = n >> 8 & 255; o[i * 4 + 2] = n & 255; o[i * 4 + 3] = 255; }); x.putImageData(im, 0, 0); return c;
@@ -153,8 +166,9 @@
   // how each one stands about: its way of moving, and how many seconds one loop takes
   const GAIT = {}; 'spry 1.5 kilnub thatchet scuttlenut whirligust matchkin mittenkin skarnling jarling pennyfox cobblet mushamble blanktern milestoat|perch 2.2 puddlark ocarowl coffinch gullible brazern octern huskern lustern nocturn glassowary mirelune eiderdrake|heavy 3 kilnossus cairnox fungrove skarnram halitor pagodern gloamaw anvilisk canopaw barnemoth carillobster kelpaladin candelabeetle geodger|sway 2.4 rushlin saltamander knellusa dialtoise slagsnail parasable hourhare|calm 2.1 belbrine'.split('|').forEach((l) => { const [g, t, ...n] = l.split(' '); n.forEach((k) => (GAIT[k] = [g, +t])); });
   'pennip skytern epistrel 1.15|drumbee kettledrone bulbeetle 0.9|quillbat scrivampire sootmoth 1.3'.split('|').forEach((l) => { const n = l.split(' '), t = +n.pop(); n.forEach((k) => (GAIT[k] = ['calm', t])); });
+  G.FURRY = new Set('kilnub kilnarch kilnossus thatchet ricklord barnemoth cobblet cairnox geodger milestoat heathhog scuttlenut pennyfox guineafox fungrove quillbat scrivampire barkhound mittenkin skarnling skarnram stalagmole whirligust jarling gloamaw canopaw matchkin hourhare parasable'.split(' ')); // whose shadows break up like fur
   G.gait = (sp) => GAIT[sp] || ['calm', 2.1];
   G.glimArt = (sp, f = 0, shut = false, open = false, behind = false, act = null) => { if (behind) shut = open = false; return G.inkCanvas(G.plotBeast(sp, { f, shut, open, back: behind, act })); };
   // an attack may throw a limb well outside the usual page, so those are drawn on a larger one
-  G.plotBeast = (sp, o = {}) => { const S = Math.round((G.inkSize(sp) + (o.act ? 40 : 0)) * (o.z || 1) / 2) * 2, p = new Ink(S, { gait: G.gait(sp)[0], ...o }); G.BEAST[sp](p); p.ink(); return p; };
+  G.plotBeast = (sp, o = {}) => { const S = Math.round((G.inkSize(sp) + (o.act && !o.act.idle ? 40 : 0)) * (o.z || 1) / 2) * 2, p = new Ink(S, { gait: G.gait(sp)[0], size: G.GROWN[sp], fuzz: G.FURRY.has(sp) ? 0.34 : 0, flies: G.FLOATS.has(sp), ...o }); G.BEAST[sp](p); p.ink(); return p; };
 })(globalThis.GK = globalThis.GK || {});

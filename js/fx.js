@@ -66,6 +66,17 @@
     const p = PAL[G.IMPACT[el] || 'plain'], kind = KIND[G.IMPACT[el] || 'plain'], R = Math.round(9 + 11 * pow); if (t < 0.16) { const f = Math.floor(t / 0.04), im = star([Math.round(R * 0.6), R, R, Math.round(R * 0.72)][f], p, f > 1 ? 0.9 : 0); if (f < 3 || pow > 0.3) x.drawImage(im, hf(X - im.width / 4), hf(Y - im.height / 4), im.width / 2, im.height / 2); }
     const q = clamp((t - 0.05) / 0.42), n = 6 + Math.round(pow * 6); if (q > 0 && q < 1) for (let i = 0; i < n; i++) { const a = i / n * TAU + H(i) * 0.7, d = R * 0.6 + ease(q) * (13 + 15 * pow) * (0.65 + H(i, 1) * 0.5); bit(x, kind, X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.85 + q * q * 7, Math.cos(a), Math.sin(a), (1 - q) * (0.55 + 0.45 * pow), p, i); }
   };
+  // power drawn in before a blow: bits of the element spiral towards whoever is about to strike. q runs 0 to 1 over the wind-up
+  G.charge = (x, X, Y, q, el, big = 0) => { const s = G.IMPACT[el] || 'plain', p = PAL[s], n = big ? 12 : 7; for (let i = 0; i < n; i++) { const v = (q * 1.5 - H(i, 21) * 0.5); if (v <= 0 || v >= 1) continue; const a = H(i, 22) * TAU + v * 2.6, d = (1 - ease(v)) * (big ? 34 : 26) + 3; bit(x, KIND[s] || 'puff', X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.8, -Math.cos(a), -Math.sin(a) * 0.8, 0.25 + 0.5 * v, p, i); } if (big && q > 0.25) for (let r = 0; r < 2; r++) { const v = (q * 2.2 + r * 0.5) % 1, R = 30 * (1 - v); for (let j = 0; j < R * 5; j++) { const a = j / (R * 5) * TAU; if ((j + r * 3) % 7 < 4) px(x, X + Math.cos(a) * R, Y + Math.sin(a) * R * 0.8, 0.5, 0.5, p[1]); } } };
+  // the air around a creature carries a little of what it is made of
+  G.aura = (x, X, Y, t, el, w = 18, h = 30) => { const s = { ember: 'ember', tide: 'foam', moss: 'moss', gale: 'gale', stone: 'dust', lumen: 'lumen', gloam: 'gloam' }[el]; if (!s) return; const p = PAL[s], fall = el === 'moss'; for (let i = 0; i < 4; i++) { const c = t * (fall ? 0.24 : 0.36) + i * 0.25 + H(i, 31), k = Math.floor(c), v = c - k, a = H(i, k + 40), sx = (a - 0.5) * 2 * w + Math.sin(v * 5 + i) * 3, sy = fall ? -h + v * h * 1.05 : -v * h * 1.1; { const A = Math.sin(v * Math.PI), U = X + sx + (el === 'gale' ? v * 20 - 10 : 0), V = Y + sy, z = A > 0.6 ? 1 : 0.5; if (A < 0.15) continue;
+      if (el === 'moss') { const f = Math.sin(v * 9 + i) > 0 ? 1 : 0; px(x, U - 1, V, 2, 1, p[2]); px(x, U - 1 + f, V - 0.5, 1, 0.5, p[1]); px(x, U + (f ? -1.5 : 1), V + 0.5, 0.5, 0.5, p[3]); } else if (el === 'tide') { spot(x, U, V, z, p[2]); px(x, U - 0.5, V - 0.5, 0.5, 0.5, '#ffffff'); } else if (el === 'gale') { for (let q = 0; q < 7; q++) px(x, U + q, V + Math.sin(q * 0.9 + v * 8) * 0.8, 1, 0.5, p[q > 2 && q < 5 ? 0 : 1]); }
+      else if (el === 'lumen') { px(x, U - z * 1.5, V - 0.5, z * 3 + 0.5, 0.5, p[1]); px(x, U, V - z * 1.5 - 0.5, 0.5, z * 3 + 0.5, p[1]); px(x, U, V - 0.5, 0.5, 0.5, '#ffffff'); } else { px(x, U - z / 2, V - z / 2, z + 0.5, z + 0.5, p[el === 'ember' ? 2 : 1]); if (z === 1) px(x, U - 0.5, V - 0.5, 0.5, 0.5, p[0]); } } } };
+  // a solid-coloured copy of a drawing, for afterimages and the glow around a big move
+  G.tinted = (im, c) => { im.tints ??= {}; if (im.tints[c]) return im.tints[c]; const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const k = o.getContext('2d'); k.drawImage(im, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = c; k.fillRect(0, 0, o.width, o.height); return (im.tints[c] = o); };
+  G.glowOf = (el) => PAL[G.IMPACT[el] || 'plain'];
+  // the cut of the blow: a crescent that sweeps through and thins away
+  G.arc = (x, X, Y, t, d, el, pow) => { const q = t / 0.26; if (q <= 0 || q >= 1) return; const p = PAL[G.IMPACT[el] || 'plain'], R = 15 + 9 * pow; for (const e of pow > 0.55 ? [1, -1] : [1]) for (let k = 0; k < 1; k += 0.012) { const on = q * 1.7 - 0.12 * (e < 0 ? 1 : 0), v = on - k * 0.95; if (v < 0 || v > 0.75) continue; const a = (-1.25 + k * 2.5) * e, w = Math.sin(k * Math.PI) * (4.2 + 2.4 * pow) * (1 - v / 0.75), cx = X - d * R * 0.62 + Math.cos(a) * R * d, cy = Y + Math.sin(a) * R; for (const [z, c] of [[1.3, p[2]], [0.8, p[1]], [0.45, '#ffffff']]) if (w * z >= 0.5) px(x, cx - w * z / 2, cy - w * z / 2, w * z, w * z, c); } };
   G.puffs = (x, X, Y, q, n = 4, w = 9) => { for (let i = 0; i < n; i++) { const e = i % 2 ? 1 : -1, g = 1 - q, k = (0.4 + 0.6 * H(i, 7)) * e; if (q > 0 && q < 1) bit(x, 'puff', X + k * w * (0.5 + ease(q)), Y - 1 - ease(q) * 5 * H(i, 3), 0, 0, g * 0.8, PAL.dust, i); } }; // dust kicked up at the feet
   const piece = (x, o, X, Y, i, s = 2) => (o.g ? glyph(x, o.g, X, Y, i % 2) : px(x, X, Y, s, s, o.p[i % (o.p.length > 4 ? 7 : 3)]));
   const put = (x, n, X, Y, sc = 1, a = 1, flip) => { const im = prop(n); x.save(); x.globalAlpha *= clamp(a); x.translate(hf(X), hf(Y)); x.scale(flip ? -sc : sc, sc); x.drawImage(im, -14, -14, 28, 28); x.restore(); };
@@ -147,7 +158,7 @@
   // ---- attacks. Each act is a pose that changes over q, 0 to 1, and the blow always lands at q = 0.5.
   // For the skeleton (js/ink.js, `bend`): k squash or stretch, lean, rear, reach, roll, sw how hard every joint swings, open and shut for mouth and eyes.
   // For where it stands: near 0 at home to 1 at the target, x and y, sink into the ground, flip, ghost.
-  const kf = (q, str) => { const P = (kf[str] ??= str.split(' ').map((v) => v.split(':').map(Number))); if (q <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (q <= P[i][0]) { const t = (q - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return lerp(P[i - 1][1], P[i][1], t * t * (3 - 2 * t)); } return P[P.length - 1][1]; };
+  const kf = G.curve;
   const hump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin((t - a) / (b - a) * Math.PI)), IN = '.3:0 .47:1 .58:1 .92:0', SW = '0:0 .28:-1.5 .48:2 .7:-.6 1:0', bite = (q) => q > 0.34 && q < 0.6, RAD = Math.PI * 2;
   G.ACT = {
     lunge: (q, k) => ({ near: kf(q, IN), y: -9 * hump(q, 0.3, 0.5) - 7 * hump(q, 0.6, 0.92), k: kf(q, '0:1 .27:.84 .4:1.08 .5:.92 .62:1 .92:.92 1:1'), lean: kf(q, '0:0 .27:7 .47:-5 .7:0'), reach: k * kf(q, '.3:0 .48:8 .6:3 .8:0'), sw: kf(q, SW), open: bite(q) }),
@@ -173,8 +184,81 @@
     bounce: (q, k) => { const p = q < 0.5 ? q / 0.5 * 2 : (q - 0.5) / 0.5 * 2, h = Math.abs(Math.sin(p * Math.PI)); return { near: q < 0.5 ? kf(q, '.04:0 .48:1') : kf(q, '.56:1 .96:0'), y: -20 * h * k, k: 0.8 + 0.26 * Math.min(1, h * 2.4), lean: q < 0.5 ? -3 : 2, reach: kf(q, '.4:0 .5:6 .6:0'), sw: h * 2.6 - 1.3, open: bite(q) }; },
     gather: (q) => ({ y: -6 * hump(q, 0.42, 0.8), k: kf(q, '0:1 .34:.86 .52:1.12 .7:1.05 .84:.94 1:1'), sw: kf(q, '0:0 .34:-1.2 .54:1.8 .8:.4 1:0'), shut: q > 0.1 && q < 0.46 }), // for moves used on itself
     hurt: (q) => ({ lean: kf(q, '0:9 .3:7 1:0'), k: kf(q, '0:.86 .3:.95 1:1'), sw: kf(q, '0:1.6 .4:-.7 1:0'), shut: q < 0.8 }), faint: (q) => ({ lean: kf(q, '0:4 .5:-3 1:-6'), k: kf(q, '0:.96 .6:.62 1:.55'), sw: -1.2 * q, shut: 1 }),
-    perk: (q) => ({ y: -5 * hump(q, 0.3, 0.68), k: kf(q, '0:1 .24:.88 .42:1.07 .62:1.03 .74:.9 .9:1'), sw: 1.5 * Math.sin(q * RAD * 2) * (1 - q) }), stir: (q) => ({ lean: 3.5 * Math.sin(q * RAD), k: 1 + 0.05 * Math.sin(q * RAD * 1.5) * (1 - q), sw: 1.7 * Math.sin(q * RAD * 2) * (1 - q * 0.6) }), // what they do when nothing is happening
   };
+  // ---- each creature's own moment, played now and then while it waits. Poses only; what the limbs do is in its drawing, on p.k(...).
+  // open and shut are spans of time; the rest are curves over the moment
+  const OWN = {}; `kilnub open=.15-.75 dy=0:0,.2:-2,.35:0,.5:-2,.65:0 k=0:1,.1:.95,.2:1.04,.35:.97,.5:1.04,.65:.97,.8:1
+kilnarch lean=0:0,.12:4,.26:-6,.4:3,.54:-6,.7:0 open=.2-.3,.48-.58
+kilnossus rear=0:0,.25:16,.42:18,.52:-3,.7:0 k=.42:1,.53:.88,.7:1 open=.2-.75
+belbrine open=.18-.3,.4-.52,.62-.74 rear=0:0,.2:8,.35:3,.45:9,.58:3,.68:9,.9:0
+knellcrab lean=0:0,.25:-5,.5:4,.75:-2,1:0 k=0:1,.3:1.06,.7:1.04,1:1 shut=.35-.6
+carillobster open=.2-.34,.42-.56,.64-.72 reach=0:0,.24:5,.38:1,.47:5,.6:1,.67:4,.85:0
+thatchet lean=0:0,.15:4,.25:-4,.35:4,.45:-4,.55:3,.65:-2,.8:0 shut=.12-.7
+ricklord rear=0:0,.35:-15,.6:-15,.85:0 k=0:1,.35:.95,.6:.95,.85:1 open=.4-.62 shut=.3-.7
+barnemoth k=0:1,.25:1.05,.4:1.02,.75:1 lean=0:0,.25:4,.42:-4,.7:-3,.95:0 open=.36-.78
+rushlin k=0:1,.2:.94,.32:1.05,.5:1 lean=.2:0,.38:-3,.6:0
+puddlark open=.15-.35,.45-.65,.72-.86 rear=0:0,.2:12,.4:6,.5:14,.68:6,.78:13,1:0 dy=.1:0,.2:-3,.4:0,.5:-3,.68:0,.78:-3,.95:0
+pennip roll=.2:0,.75:6.283 dy=0:0,.3:-8,.6:-6,1:0
+cobblet open=.3-.62 rear=0:0,.35:13,.6:12,.85:0
+cairnox rear=0:0,.18:-14,.34:16,.5:-10,.62:10,.85:0 open=.3-.42,.58-.7
+sootmoth dy=0:0,.35:-5,.7:-3,1:0
+geodger rear=0:0,.25:18,.7:18,.92:0 shut=.6-.75
+ocarowl shut=.44-.54
+surfleece k=0:1,.12:.88,.3:1.08,.45:.94,.58:1.03,.75:1 dy=.14:0,.3:-6,.44:0
+heathhog k=0:1,.2:.84,.6:.84,.72:1.06,.9:1 shut=.15-.68
+milestoat k=0:1,.2:1.12,.75:1.12,.95:1
+drumbee dx=0:0,.2:-6,.45:5,.7:-4,1:0 dy=0:0,.2:-7,.45:-1,.7:-8,1:0 lean=0:0,.2:-4,.45:4,.7:-3,1:0
+kettledrone dy=0:0,.3:-6,.5:2,.7:0 lean=0:0,.3:6,.5:-6,.75:0
+scuttlenut lean=0:0,.2:-3,.8:-3,1:0 shut=.72-.86
+pennyfox lean=0:0,.2:3,.5:-3,.8:1,1:0 shut=.3-.56
+guineafox rear=0:0,.35:9,.7:9,1:0 shut=.35-.68 k=0:1,.4:1.04,.7:1.04,1:1
+mushamble dy=.1:0,.22:-7,.34:0,.46:-7,.58:0,.7:-4,.8:0 k=0:1,.1:.88,.22:1.06,.34:.88,.46:1.06,.58:.9,.7:1.03,.8:.96,.95:1 open=.18-.6
+fungrove rear=0:0,.2:-16,.32:-12,.44:-17,.6:12,.8:0 open=.55-.75
+quillbat dy=0:0,.3:4,.55:-7,.8:-2,1:0 shut=.18-.46 open=.52-.72
+scrivampire dy=0:0,.3:3,.55:-5,1:0 open=.54-.82
+barkhound open=.2-.8 dy=.1:0,.2:-2,.3:0,.4:-2,.5:0,.6:-2,.7:0
+bulbeetle dy=0:0,.4:-6,1:0 open=.4-.7
+candelabeetle rear=0:0,.3:13,.7:13,.95:0
+mittenkin shut=.3-.72 lean=0:0,.3:2,.7:2,1:0
+eiderdrake k=0:1,.15:.94,.3:1.06,.7:1.04,.85:.96,1:1 open=.3-.68
+skarnling rear=.05:0,.2:22,.34:0,.46:-16,.6:0 dy=.1:0,.22:-5,.34:0,.48:-6,.6:0 open=.2-.3,.44-.55
+skarnram rear=0:0,.25:-15,.7:-15,.9:0 lean=.25:0,.35:3,.45:-3,.55:3,.65:-2,.75:0
+coffinch k=0:1,.3:1.11,.7:1.11,.82:.95,.95:1 shut=.25-.75
+stalagmole rear=0:0,.2:7,.8:7,1:0
+saltamander open=.2-.7 lean=0:0,.25:-4,.5:4,.75:-2,1:0
+halitor open=.15-.34,.44-.6 rear=0:0,.25:10,.38:0,.52:9,.64:0
+whirligust dy=.08:0,.24:-11,.4:0,.54:-9,.7:0 k=0:1,.08:.86,.24:1.07,.4:.86,.54:1.06,.7:.9,.85:1
+cactoad k=0:1,.25:1.07,.4:1,.55:1.07,.7:1,1:1 open=.24-.36,.54-.66
+dialtoise k=0:1,.2:.96,.65:.96,.85:1 shut=.12-.3
+glassowary lean=0:0,.2:6,.38:-4,.6:0 k=0:1,.2:.95,.38:1.05,.6:1 open=.34-.56
+slagsnail k=0:1,.25:.94,.6:.96,.85:1 shut=.18-.55
+jarling lean=0:0,.25:-6,.7:-6,1:0 reach=0:0,.25:4,.7:4,1:0
+anchorite dx=0:0,.2:-4,.45:4,.7:-3,1:0 open=.3-.7
+barnaclown roll=.25:0,.7:-6.283 dy=0:0,.2:3,.45:-7,1:0
+kelpony rear=0:0,.25:26,.5:28,.62:-4,.8:0 open=.22-.55
+kelpaladin rear=0:0,.2:-7,.75:-7,1:0
+gullible open=.18-.8 rear=0:0,.25:14,.4:4,.55:15,.7:5,1:0
+blanktern dy=.1:0,.3:-9,.5:-6,.62:0 k=0:1,.1:.86,.3:1.05,.62:.82,.75:1.04,.9:1 open=.25-.6
+brazern rear=0:0,.2:-6,.36:20,.72:20,.9:0 k=.2:.95,.36:1.07,.72:1.06,.9:1 open=.34-.74
+octern lean=0:0,.3:-4,.6:3,1:0 shut=.4-.55
+huskern rear=0:0,.3:9,.7:9,1:0
+pagodern k=0:1,.35:1.05,.7:1.04,1:1 open=.5-.72
+skytern roll=.2:0,.45:-.6,.75:.5,1:0 dy=0:0,.4:-7,1:0
+lustern k=0:1,.3:1.04,.75:1.04,1:1 shut=.4-.6
+nocturn dy=.1:0,.3:-3,.7:0 k=0:1,.15:.94,.32:1.05,.7:1.03,1:1 open=.32-.6
+gloamaw rear=0:0,.2:-6,.42:20,.72:20,.92:0 open=.38-.76
+mirelune lean=0:0,.3:3,.7:2,1:0 shut=.35-.6
+anvilisk k=.4:1,.5:.94,.62:1 rear=0:0,.35:6,.5:-3,.65:0
+vanehart rear=0:0,.3:11,.72:11,1:0
+canopaw k=0:1,.4:1.03,.7:1.02,1:1 shut=.3-.66 open=.28-.7
+glacetus rear=0:0,.35:7,.7:5,1:0 dy=0:0,.25:3,.45:-4,1:0 shut=.36-.6
+mirazelle dy=.12:0,.36:-13,.6:0 k=0:1,.12:.9,.36:1.03,.6:.9,.75:1 reach=.12:0,.36:5,.6:0
+knellusa k=0:1,.2:.86,.42:1.1,.6:.94,.78:1.03,1:1 dy=.2:0,.42:-7,1:0 open=.35-.55
+matchkin lean=0:0,.3:2,.5:-2,1:0 shut=.55-.7
+epistrel roll=.2:0,.4:.5,.75:-.4,1:0 dy=0:0,.35:-7,.6:2,1:0 open=.3-.5
+hourhare k=0:1,.2:1.04,.7:1.04,.78:.94,.9:1
+parasable lean=0:0,.3:-4,.7:-4,1:0 shut=.4-.55`.split('\n').forEach((l) => { const [sp, ...n] = l.trim().split(' '), o = (OWN[sp] = {}); for (const v of n) { const [k, w] = v.split('='); o[k] = k === 'open' || k === 'shut' ? w.split(',').map((u) => u.split('-').map(Number)) : w.replace(/,/g, ' '); } });
+  G.OWN = OWN; G.ACT.own = (q, pow, sp) => { const o = { own: 1, idle: 1, q }, d = OWN[sp]; for (const k in d) o[k] = k === 'open' || k === 'shut' ? d[k].some(([a, b]) => q > a && q < b) : kf(q, d[k]); return o; };
   const STANCE = {}; `kilnub roar 1|kilnarch swing 1|kilnossus stomp 1.1|belbrine shiver|knellcrab slide 1|carillobster lunge 1.3|thatchet spin 1|ricklord lunge 1.2|barnemoth slam 1|rushlin bow .8|puddlark bounce .9|pennip dive|cobblet topple|cairnox stomp 1|sootmoth hover 1.1|geodger swing 1|ocarowl puff 1|surfleece puff 1.3|heathhog roll|milestoat dash|drumbee peck .7|kettledrone slam .5|scuttlenut flip|pennyfox dash|guineafox rear .9|mushamble circle|fungrove slam .7|quillbat dive|scrivampire hover 1.3|barkhound lunge 1.2|bulbeetle hover .7|candelabeetle rear .7|mittenkin swing 1|eiderdrake slam .6|skarnling slam 1|skarnram lunge 1.5|coffinch shiver|stalagmole burrow|saltamander bow .8|halitor slide|whirligust spin 1.2|cactoad slam .7|dialtoise slide|glassowary flip|slagsnail slide|jarling bounce .8|anchorite topple|barnaclown flip|kelpony rear 1|kelpaladin slam 1|gullible dive|gloamaw roar 1.2|blanktern flip|brazern roar 1.1|octern puff 1.2|huskern swing .8|pagodern stomp .7|skytern dive|lustern bow .7|nocturn dive|mirelune hover .8|anvilisk stomp 1|vanehart rear 1|canopaw rear .8|glacetus slam .4|mirazelle dash|knellusa hover 1|matchkin flip|epistrel circle|hourhare bounce 1.1|parasable bow .8`.split('|').forEach((r) => { const [sp, p, k] = r.split(' '); STANCE[sp] = [p, k ? +k : 1]; });
   // A move is thrown (from where it stands), landed (it has to get there), or used on itself
   const GOES = new Set(['lunge', 'slam', 'dive', 'burrow', 'spin', 'roll', 'dash', 'swing', 'flip', 'slide', 'peck', 'topple', 'circle', 'bounce']), THROWN = /shot|beam|zig|tongue|prism|letters|juggle|strike|shutter|pane|wave|rain|rise|drop|cloud|vortex|eyes|ring|coinflip|net/, NEVER = /beam|zig|tongue|prism|letters|juggle|strike|shutter|pane|net/, how = {}, CAST = ['rear', 'roar', 'bow', 'puff'];
