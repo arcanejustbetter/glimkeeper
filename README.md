@@ -52,7 +52,6 @@ No build step and no image or sound files: all art and music is drawn and played
 - Elements: ember > moss > stone > gale > tide > ember. Strong is x1.6, weak is x0.6.
 - Moves cost glow. You gain 1 a turn, up to 5. Guarding takes 60% off damage and gains 1 more.
 - The foe always shows its next action. Heavy hits are meant to be guarded or dazed.
-- Attuning: strike three notes on the ring. Notes you land are kept if you miss. Hurt or dazed Glims have a wider arc.
 
 - Every creature learns one move nothing else can learn, at the level set in `js/signature.js`. Forms it grows into keep it.
 - Extra move effects: `hits` (several blows), `first` (always goes first), `pierce` (ignores guard), `drain` (heals a share of the damage).
