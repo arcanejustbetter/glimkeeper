@@ -90,7 +90,7 @@
   const urls = {};
   // menu portraits: the middle of the page, cut close, and always the same cut so a moving one does not jump about
   const mids = {}, mid = (sp) => (mids[sp] ??= (() => { const p = G.plotBeast(sp, {}), S = p.S; let a = S, b = 0; p.g.forEach((v, i) => { if (v) { const x = i % S; if (x < a) a = x; if (x > b) b = x; } }); return Math.round((a + b + 1 - S) / 2); })());
-  const cut = (sp, c) => { const small = G.EM.has(sp), n = small ? 80 : G.inkSize(sp) + PAD * 4; if (c.width <= n) return c.toDataURL(); const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').drawImage(c, ((n - c.width) >> 1) - (small ? mid(sp) : 0), n - c.height); return o.toDataURL(); };
+  const cut = (sp, c) => { const small = G.EM.has(sp), n = small ? Math.max(80, G.tall(sp) + 6) : G.inkSize(sp) + PAD * 4; /* a very tall one gets a taller cut rather than losing its top */ if (c.width <= n) return c.toDataURL(); const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').drawImage(c, ((n - c.width) >> 1) - (small ? mid(sp) : 0), n - c.height); return o.toDataURL(); };
   G.liveURL = (sp, t) => { const c = G.live(sp, t); return (c.url ??= cut(sp, c)); };
   G.spriteURL = (sp) => (urls[sp] ??= cut(sp, G.frame(sp, 0)));
 

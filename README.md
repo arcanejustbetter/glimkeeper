@@ -41,7 +41,9 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 | `js/ink.js` | The drawing kit: flat shapes on joints, hand-placed shade, coloured lines on the lit side, flames, eyes, and the view from behind. Each animation frame is drawn fresh from its pose |
 | `js/theme.js` | The title theme, written out bar by bar. `python3 tests/music.py out/` renders it to a sound file and checks every note |
 | `js/opening.js` | How a battle begins: the wipes, the keepers drawn large, and the lantern light creatures step out of |
-| `js/beasts1.js` to `js/beasts5.js` | The 71 creatures: starters, first coast and Tollroad, Hollowwood and mountains, saltpans to the Drowned Mile, then Blankterns, boss, old lights and fables |
+| `js/beasts1.js` to `js/beasts5.js` | The first 71 creatures: starters, first coast and Tollroad, Hollowwood and mountains, saltpans to the Drowned Mile, then Blankterns, boss, old lights and fables |
+| `js/beasts6.js` to `js/beasts9b.js` | The second wave, 100 more, drawn one unit to one pixel. The rares of the first five places are in `beasts8.js` |
+| `js/data3.js` | Everything else about the second wave, one line each: element, build, where it lives, attack and idle, description, own move. Add a creature by drawing `B.name` and adding a line here |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
 | `js/interiors.js` | Rooms, drawn whole by region and by trade |
 | `js/ui.js` | Pixel frames for panels and buttons, item pictures, the map |
@@ -120,3 +122,5 @@ Mainland tiles: `y` tall grass (wild), `o` paving, `N` city wall, `P` lamp post,
 Every creature is drawn in the handheld mode of the painter in `js/ink.js`: about 64 pixels to a creature, four flat tones to a coat plus a shine, near-black outlines on the shadow side, shadows that lean violet and lights that lean gold. `SKIN` gives each creature a material (fur and wool break the edge of a shadow, gems get facets, wet, glossy and horn parts get a glint). `p.still(…)` keeps ground and props level while the body moves. It also uses small hand-set faces (`SMALL`), mouths shut at rest. `G.GROWN` holds each one's size. The starters in `js/beasts1.js` are drawn at their real size with coats written out as six colours; the rest are drawn on a larger grid and scaled by `G.GROWN`, with faces, claws and teeth stamped at real size. People still use the painter's older mode.
 
 In battle, `G.HOME` holds where the two sides stand. `js/game.js` sets it from the window's width, and moves the other side further up the field as far as its height allows (`G.tall`). Effects read it, so nothing about the distance is written into a move.
+
+Rares: every wild place has four, a dragon and a ghost or spirit among them. `G.RARE` in `js/data3.js` is the chance (0.05) that a wild Glim is one particular rare, so one in five is some rare. They are not marked on the map. Old lights stay at 1 in 1,000.
