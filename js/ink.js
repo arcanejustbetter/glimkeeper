@@ -81,10 +81,13 @@
   G.Ink = Ink; G.BEAST = {}; G.INKBIG = new Set();
   G.inkSize = (sp) => (G.INKBIG.has(sp) ? 124 : 100);
   G.FLOATS = new Set('pennip sootmoth drumbee kettledrone quillbat scrivampire bulbeetle barnaclown skytern epistrel glacetus knellusa'.split(' '));
+  G.inkCanvas = (p) => {
+    const c = document.createElement('canvas'); c.width = c.height = p.S; const x = c.getContext('2d'), im = x.createImageData(p.S, p.S), o = im.data; p.g.forEach((v, i) => { if (!v) return; const n = parseInt(v.slice(1), 16); o[i * 4] = n >> 16; o[i * 4 + 1] = n >> 8 & 255; o[i * 4 + 2] = n & 255; o[i * 4 + 3] = 255; }); x.putImageData(im, 0, 0); return c;
+  };
   const kept = {};
   G.glimArt = (sp, f = 0, shut = false, open = false, behind = false) => {
     if (behind) shut = open = false; const key = sp + f + shut + open + behind; if (kept[key]) return kept[key]; const p = G.plotBeast(sp, { f, shut, open, back: behind });
-    const c = document.createElement('canvas'); c.width = c.height = p.S; const x = c.getContext('2d'), im = x.createImageData(p.S, p.S), o = im.data; p.g.forEach((v, i) => { if (!v) return; const n = parseInt(v.slice(1), 16); o[i * 4] = n >> 16; o[i * 4 + 1] = n >> 8 & 255; o[i * 4 + 2] = n & 255; o[i * 4 + 3] = 255; }); x.putImageData(im, 0, 0); return (kept[key] = c);
+return (kept[key] = G.inkCanvas(p));
   };
   G.plotBeast = (sp, o = {}) => { const S = Math.round(G.inkSize(sp) * (o.z || 1) / 2) * 2, p = new Ink(S, o); G.BEAST[sp](p); p.ink(); return p; };
 })(globalThis.GK = globalThis.GK || {});
