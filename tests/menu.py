@@ -19,7 +19,10 @@ with sync_playwright() as p:
       G.dbg.S={v:1,map:'cairn',x:15,y:13,dir:'d',party:P,roost:[],bag:{salve:4,deep:3,dawn:1,chime:2,oil:2,match:3},shells:1240,flags:on('starter end sailed marsh hollow gale brass wex fold posts q_match q_post l_wren l_w1 q_bells k_c1 k_c2'),seen:on('kilnub kilnarch kilnossus rushlin puddlark pennip skytern blanktern quillbat scrivampire eiderdrake barkhound cobblet mirelune'),got:on('kilnub kilnarch kilnossus rushlin puddlark skytern blanktern quillbat scrivampire eiderdrake'),been:on('saltmere marsh hollow gale brass toll wex wood fold pass cairn'),home:'cairn_roost',tide:0};G.dbg.begin();G.fast=false}""")
     pg.wait_for_timeout(300); fs=[]
     def shot(n): pg.wait_for_timeout(250); f=f'{out}/menu_{n}.png'; pg.screenshot(path=f); fs.append(f)
-    pg.click('#bM'); shot('Glims'); pg.click('[data-k=m0]'); shot('Moves')
-    for t in ['Bag','Map','Notes','Game']: pg.click(f'#tabs button:has-text("{t}")'); shot(t)
+    pg.click('#bM'); shot('List'); pg.keyboard.press('ArrowDown'); assert pg.evaluate("GK.dbg.pause")==1; pg.keyboard.press('ArrowUp'); pg.keyboard.press('Enter'); shot('Glims'); pg.click('[data-k=m0]'); shot('Glim'); pg.click('[data-k=moves]'); shot('Moves'); [pg.click('#sx') for _ in range(3)]
+    for i,t in enumerate(['Bag','Map','Notes','Keeper']): pg.click(f'#list button:nth-child({i+2})'); shot(t); pg.click('#sx'); assert pg.evaluate("GK.dbg.pause")==i+1
+    pg.click('#list button:nth-child(6)'); print('save says', pg.inner_text('#tip')); pg.click('#list button:nth-child(7)'); shot('Options'); pg.click('#sx'); pg.click('#list button:nth-child(8)'); assert pg.evaluate("GK.dbg.pause")==-1; shot('Walk')
+    pg.evaluate("GK.dbg.battle([GK.make('barkhound',31)],'wild');0"); pg.wait_for_timeout(1700); shot('Fight'); pg.evaluate("GK.choose({flee:1})")
+    pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1500); shot('Title'); pg.click('#bS'); shot('Start')
     print('body overflow', pg.evaluate("document.documentElement.scrollWidth")); b.close()
-im=[Image.open(f).convert('RGB') for f in fs]; g=20; s=Image.new('RGB',(3*(780+g)+g,2*(1520+g)+g),'#1b1226'); [s.paste(q,(g+(k%3)*(780+g),g+(k//3)*(1520+g))) for k,q in enumerate(im)]; s.save(out+'/Glimkeeper menu.png')
+im=[Image.open(f).convert('RGB') for f in fs]; g=20; R=-(-len(im)//6); s=Image.new('RGB',(6*(780+g)+g,R*(1520+g)+g),'#1b1226'); [s.paste(q,(g+(k%6)*(780+g),g+(k//6)*(1520+g))) for k,q in enumerate(im)]; s.save(out+'/Glimkeeper menu.png')

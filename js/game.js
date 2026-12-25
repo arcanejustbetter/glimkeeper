@@ -13,9 +13,10 @@
   // ---------- saving ----------
   const fresh = () => ({ v: 1, map: 'keeper', x: 5, y: 5, dir: 'u', party: [], roost: [], bag: {}, shells: 40, flags: {}, seen: {}, got: {}, been: {}, home: 'roost', tide: 0 });
   const heal1 = (s) => { s.been ??= { saltmere: 1, ...(s.flags.marsh || s.flags.k_dot || s.flags.k_abel || s.flags.k_tamsin ? { marsh: 1 } : {}), ...(s.flags.marsh ? { hollow: 1 } : {}), ...(s.flags.hollow ? { gale: 1 } : {}) }; s.home ??= 'roost'; s.tide ??= 0; return s; }; // older saves
-  const save = () => { if (!S || mode === 'battle') return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const save = () => { if (!S || mode === 'battle') return false; crew(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.v === 1 && G.MAPS[s.map] ? heal1(s) : null; } catch (e) { return null; } };
   const has = (f) => !!S.flags[f];
+  const opt = (() => { try { return JSON.parse(localStorage.getItem('glimkeeper-options')) || {}; } catch (e) { return {}; } })(), keep = () => { try { localStorage.setItem('glimkeeper-options', JSON.stringify(opt)); } catch (e) {} }; // choices about this device, not this save
 
   // ---------- map helpers ----------
   const map = () => G.MAPS[S.map];
@@ -53,7 +54,7 @@
     show('dlg');
     for (const t of lines) {
       $('dlg').innerHTML = `${name ? `<b>${esc(name)}</b>` : ''}<p></p>`; const p = $('dlg').lastElementChild;
-      if (!G.fast) { let skip = false; press = () => { skip = true; }; for (let i = 1; i <= t.length && !skip; i += 2) { p.textContent = t.slice(0, i); await wait(18); } }
+      if (!G.fast) { let skip = false; press = () => { skip = true; }; for (let i = 1; i <= t.length && !skip; i += opt.brisk ? 6 : 2) { p.textContent = t.slice(0, i); await wait(18); } }
       p.textContent = t; await tap(); fx('tap');
     }
     show('dlg', false);
@@ -74,19 +75,19 @@
     fable: async (sp, lvl) => { fx('omen'); await wait(900); const r = await battle([G.make(sp, lvl)], 'wild', '', false, 'fable'); if (r === 'friend') { S.flags['m_' + sp] = 1; save(); await say('', `${G.SPECIES[sp].n} is a fable. It is also, now, a friend.`); } else if (r !== 'lose') await say('', 'It is gone, for now. Do the same thing again, and it will come back.'); return r; },
     travel: async (m, x, y) => { S.home = m === 'saltmere' ? 'roost' : m + '_roost'; $('place').classList.remove('on'); enter(m, x, y); await wait(300); },
     glory: async () => { fx('lamp'); healAll(); await wait(1800); },
-    credits: (t, text) => sheet(t, (b) => { b.innerHTML = `<div class="wheel"><p>${text}</p><p>Befriended ${Object.keys(S.got).length} of ${G.ORDER.length} kinds.</p></div>${S.party.map((m) => card(m.sp, `<p>Level ${m.lvl}</p>`)).join('')}`; }),
+    credits: (t, text) => sheet(t, (b) => { b.innerHTML = `<div class="note"><p>${text}</p><p>Befriended ${Object.keys(S.got).length} of ${G.ORDER.length} kinds.</p></div>${S.party.map((m) => card(m.sp, `<p>Level ${m.lvl}</p>`)).join('')}`; }),
     rest: async () => { healAll(); if (/roost$/.test(S.map)) S.home = S.map; fx('heal'); await say('', 'You sit by the hearth a while. Every Glim is bright again.'); save(); },
     shop: () => sheet('Chandlery', shopBody), roost: () => sheet('The Roost', roostBody),
     pickStarter: () => new Promise((r) => sheet('Choose your first Glim', (b) => {
       b.innerHTML = ['kilnub', 'belbrine', 'thatchet'].map((k) => card(k, `<p>${tag(G.SPECIES[k].el)}</p><p>${G.SPECIES[k].d}</p>`, 'Choose', k)).join('');
-      b.onclick = (e) => { const k = e.target.dataset?.k; if (k) { closeSheet(); fx('win'); r(k); } };
+      b.onclick = (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { closeSheet(); fx('win'); r(k); } };
     }, { lock: true })),
     ending: async (how) => {
       if (how === 'friend') await say('', 'It does not go out. It simply stops being afraid.', 'Gloamaw lowers its crown of brass until the great lamp sits in its cradle again, then curls up in the place where a shadow ought to be.');
       else await say('', 'The crown rings on the floor. What is left is small, and blinking, and only a shadow after all.', 'You set the great lamp back in its cradle. The shadow shuffles round behind it, to the place where it belongs.');
       S.flags.end = 1; healAll(); fx('lamp'); await wait(1600); save();
       await say('', 'Down the coast, one window lights. Then another. Then all of Saltmere.');
-      sheet('Glimkeeper', (b) => { b.innerHTML = `<div class="wheel"><h3 style="font-size:32px">The lamp is lit</h3><p>You befriended ${Object.keys(S.got).length} of ${G.ORDER.length} kinds of Glim${how === 'friend' ? ', including the one nobody thought to ask' : ''}.</p></div>${S.party.map((m) => card(m.sp, `<p>Level ${m.lvl}</p>`)).join('')}<p>Something is blinking back from across the water. Talk to Cass at the Saltmere dock.</p>`; });
+      sheet('Glimkeeper', (b) => { b.innerHTML = `<div class="note"><h3>The lamp is lit</h3><p>You befriended ${Object.keys(S.got).length} of ${G.ORDER.length} kinds of Glim${how === 'friend' ? ', including the one nobody thought to ask' : ''}.</p></div>${S.party.map((m) => card(m.sp, `<p>Level ${m.lvl}</p>`)).join('')}<p>Something is blinking back from across the water. Talk to Cass at the Saltmere dock.</p>`; });
     },
   };
 
@@ -102,6 +103,7 @@
     await say('', 'You touch your lantern to the wick, and the post catches.', left ? `${left} still dark.` : 'That is all of them. To the north, the dark lets go of the path.'); if (!left) { S.flags.posts = 1; fx('lamp'); } save();
   };
   const act = async () => {
+    if (pause >= 0) return choose();
     if (press) return press();
     if (ring) return ring.hit();
     if (mode !== 'walk' || busy || walk) return;
@@ -180,7 +182,7 @@
   const el = (e) => G.EL[e], tag = (e) => `<span class="tag" style="--c:${el(e).c}">${el(e).name}</span>`;
   const plate = (id, sp, lv, hp, max, sd) => {
     const st = [sd.burn && 'Burning', sd.daze && 'Dazed', sd.atk && `Atk ${sd.atk > 0 ? '+' : ''}${sd.atk}`, sd.def && `Def ${sd.def > 0 ? '+' : ''}${sd.def}`, sd.spd && `Spd ${sd.spd > 0 ? '+' : ''}${sd.spd}`].filter(Boolean).join(', ');
-    $(id).innerHTML = `<h3><span style="color:${el(G.SPECIES[sp].el).c}">${G.SPECIES[sp].n}</span><span>${lv}</span></h3><div class="bar"><i style="width:${hp / max * 100}%;background:${hp / max > 0.5 ? '#8fd06a' : hp / max > 0.22 ? '#f2b63c' : '#f0604a'}"></i></div><div class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= sd.glow ? 'on' : ''}"></i>`).join('')}<em>${hp}/${max}</em></div>${st ? `<div style="font-size:13px;color:#ffd9b0">${st}</div>` : ''}`;
+    $(id).innerHTML = `<h3><span style="color:${el(G.SPECIES[sp].el).c}">${G.SPECIES[sp].n}</span><span>${lv}</span></h3><div class="bar"><i style="width:${hp / max * 100}%;background:${hue(hp / max)}"></i></div><div class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= sd.glow ? 'on' : ''}"></i>`).join('')}<em>${hp}/${max}</em></div>${st ? `<div class="mood">${st}</div>` : ''}`;
   };
   const plates = (s) => { plate('pa', s.asp, s.alv, s.ahp, s.amax, s.a); plate('pf', s.fsp, s.flv, s.fhp, s.fmax, s.f); scene.a.sp = s.asp; scene.f.sp = s.fsp; };
   const intent = () => {
@@ -226,8 +228,9 @@
     }
   };
   const controls = () => {
+    crew();
     const ks = G.known(B.ally), fe = G.SPECIES[B.foe.sp].el;
-    $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="${m.sig ? 'own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#fff"><b><span>Guard</span><span>+1 ●</span></b><small>Take 60% less, save glow.</small></button>`;
+    $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="${m.sig ? 'own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#6f86a0"><b><span>Guard</span><span>+1 ●</span></b><small>Take 60% less, save glow.</small></button>`;
     $('tools').innerHTML = [['attune', 'Attune', B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Leave', B.kind !== 'wild']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
   };
   const choice = () => new Promise((res) => {
@@ -273,63 +276,108 @@
   };
 
   // ---------- menus ----------
+  const hue = (q) => (q > 0.5 ? '#6db84e' : q > 0.22 ? '#e8a52e' : '#d8402f'), onpick = (b, f) => { b.onclick = (e) => { const n = e.target.closest('[data-k]'); if (n && !n.disabled) f(n.dataset.k, n); }; };
+  const face = (sp, o = '') => `<img alt="" data-sp="${sp}" src="${G.spriteURL(sp)}" ${o}>`, power = (v) => (v.pow ? `${v.pow}${v.hits > 1 ? ` × ${v.hits}` : ''}` : '');
   const card = (sp, html, btn, k, unk) => `<div class="card"><img alt="" ${unk ? '' : `data-sp="${sp}"`} class="${unk ? 'unk' : ''}" src="${G.spriteURL(sp)}"><div><h3>${unk ? 'Unknown' : G.SPECIES[sp].n}</h3>${html}</div>${btn ? `<button data-k="${k}">${btn}</button>` : ''}</div>`;
-  let onClose = null;
+  let onClose = null, back = false, upTo = null; // back: this page came from the pause list. upTo: this page sits inside another
   const sheet = (title, fill, o = {}) => new Promise((r) => {
-    onClose?.(); onClose = r; $('st').textContent = title; show('sheet'); show('sx', !o.lock); $('tabs').innerHTML = o.tabs || ''; $('body').onclick = null; $('body').scrollTop = 0; fill($('body'));
+    onClose?.(); onClose = r; upTo = null; $('st').textContent = title; show('sheet'); show('sx', !o.lock); $('sx').textContent = back ? 'Back' : 'Close'; $('body').onclick = null; $('body').scrollTop = 0; fill($('body')); if (!o.lock) $('sx').focus({ preventScroll: true });
   });
-  const closeSheet = () => { show('sheet', false); const f = onClose; onClose = null; f?.(); save(); };
-  $('sx').onclick = closeSheet;
-  const line = (m) => { const max = G.stats(m).hp; return `<div class="bar"><i style="width:${m.hp / max * 100}%"></i></div><p>${tag(G.SPECIES[m.sp].el)} Level ${m.lvl}, ${m.hp ? `${m.hp}/${max} health` : 'dimmed'}, ${G.need(m.lvl) - m.xp} xp to next</p>`; };
-  const partyBody = (use, ok, label) => (b) => { b.innerHTML = S.party.map((m, i) => card(m.sp, line(m), ok(m, i) ? label : '', i)).join(''); b.onclick = (e) => { const k = e.target.dataset?.k; if (k) use(+k); }; };
+  const closeSheet = (stay) => { show('sheet', false); const f = onClose; onClose = null; upTo = null; f?.(); save(); if (back) { back = false; if (stay !== true) pauseMenu(pause0); } };
+  const goBack = () => { if ($('sx').hidden) return; fx('tap'); if (upTo) { const f = upTo; upTo = null; f(); } else closeSheet(); };
+  $('sx').onclick = goBack;
+  const inner = (title, up, b, html) => { $('st').textContent = title; upTo = up; b.innerHTML = html; b.scrollTop = 0; };
+  const line = (m) => { const max = G.stats(m).hp; return `<p>${tag(G.SPECIES[m.sp].el)} Level ${m.lvl}</p><div class="bar"><i style="width:${m.hp / max * 100}%;background:${hue(m.hp / max)}"></i></div><p>${m.hp > 0 ? `${m.hp}/${max} health` : 'Dimmed'}</p>`; };
+  const partyBody = (use, ok, label) => (b) => { b.innerHTML = S.party.map((m, i) => card(m.sp, line(m), ok(m, i) ? label : '', i)).join(''); onpick(b, (k) => use(+k)); };
   const usable = (it, m) => { const I = G.ITEMS[it]; return I.heal ? m.hp > 0 && m.hp < G.stats(m).hp : I.revive ? m.hp <= 0 : false; };
+  const thing = (k, h, p, btn, off) => `<div class="card thing"><img alt="" src="${G.itemURL(k)}"><div><h3>${h}</h3><p>${p}</p></div>${btn ? `<button data-k="${k}" ${off ? 'disabled' : ''}>${btn}</button>` : ''}</div>`;
+  const purse = () => `<p class="purse">${S.shells} shells</p>`;
   const bagBody = (use, inFight) => (b) => {
-    const ks = Object.keys(G.ITEMS).filter((k) => S.bag[k] > 0);
-    b.innerHTML = `<p>${S.shells} shells</p>` + (ks.map((k) => { const I = G.ITEMS[k], ok = I.key ? false : I.heal || I.revive ? S.party.some((m) => usable(k, m)) : inFight && !(I.chime && (B.kind === 'keeper' || B.chime)); return `<div class="card"><div><h3>${I.n} × ${S.bag[k]}</h3><p>${I.d}</p></div>${ok ? `<button data-k="${k}">Use</button>` : ''}</div>`; }).join('') || '<p>Empty. Dilys at the chandlery sells what you need.</p>');
-    b.onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; const I = G.ITEMS[k]; if (!I.heal && !I.revive) return use(k, B.ai); $('st').textContent = I.n; partyBody((i) => use(k, i), (m) => usable(k, m), 'Use')(b); };
+    const ks = Object.keys(G.ITEMS).filter((k) => S.bag[k] > 0), again = () => { $('st').textContent = 'Bag'; bagBody(use, inFight)(b); };
+    b.innerHTML = purse() + (ks.map((k) => { const I = G.ITEMS[k], ok = I.key ? false : I.heal || I.revive ? S.party.some((m) => usable(k, m)) : inFight && !(I.chime && (B.kind === 'keeper' || B.chime)); return thing(k, `${I.n} × ${S.bag[k]}`, I.d, ok ? 'Use' : ''); }).join('') || '<p>Empty. Dilys at the chandlery sells what you need.</p>');
+    onpick(b, (k) => { const I = G.ITEMS[k]; fx('tap'); if (!I.heal && !I.revive) return use(k, B.ai); $('st').textContent = `${I.n}: who for?`; upTo = again; partyBody((i) => { upTo = null; use(k, i); }, (m) => usable(k, m), 'Use')(b); });
   };
   const shopBody = (b) => {
-    b.innerHTML = `<p>You have ${S.shells} shells.</p>` + Object.entries(G.ITEMS).filter(([, I]) => !I.key && (!I.late || has('sailed'))).map(([k, I]) => `<div class="card"><div><h3>${I.n}</h3><p>${I.d} You carry ${S.bag[k] || 0}.</p></div><button data-k="${k}" ${S.shells < I.price ? 'disabled' : ''}>${I.price} shells</button></div>`).join('');
-    b.onclick = (e) => { const k = e.target.dataset?.k; if (k && S.shells >= G.ITEMS[k].price) { S.shells -= G.ITEMS[k].price; give(k, 1); fx('note'); shopBody(b); } };
+    b.innerHTML = purse() + Object.entries(G.ITEMS).filter(([, I]) => !I.key && (!I.late || has('sailed'))).map(([k, I]) => thing(k, I.n, `${I.d} You carry ${S.bag[k] || 0}.`, `${I.price} shells`, S.shells < I.price)).join('');
+    onpick(b, (k) => { if (S.shells >= G.ITEMS[k].price) { S.shells -= G.ITEMS[k].price; give(k, 1); fx('note'); shopBody(b); } });
   };
   const roostBody = (b) => {
-    b.innerHTML = '<h3 style="font-size:26px">With you</h3>' + S.party.map((m, i) => card(m.sp, line(m), S.party.length > 1 ? 'Leave' : '', 'p' + i)).join('') + '<h3 style="font-size:26px">Resting</h3>' + (S.roost.map((m, i) => card(m.sp, line(m), S.party.length < 4 ? 'Take' : '', 'r' + i)).join('') || '<p>Empty beds. You can carry four Glims, and any others wait here.</p>');
-    b.onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; const i = +k.slice(1); if (k[0] === 'p') S.roost.push(...S.party.splice(i, 1)); else S.party.push(...S.roost.splice(i, 1)); fx('tap'); roostBody(b); };
+    b.innerHTML = '<h3 class="part">With you</h3>' + S.party.map((m, i) => card(m.sp, line(m), S.party.length > 1 ? 'Leave' : '', 'p' + i)).join('') + '<h3 class="part">Resting</h3>' + (S.roost.map((m, i) => card(m.sp, line(m), S.party.length < 4 ? 'Take' : '', 'r' + i)).join('') || '<p>Empty beds. You can carry four Glims, and any others wait here.</p>');
+    onpick(b, (k) => { const i = +k.slice(1); if (k[0] === 'p') S.roost.push(...S.party.splice(i, 1)); else S.party.push(...S.roost.splice(i, 1)); fx('tap'); roostBody(b); });
   };
-  const moves = (b, m) => { // pick up to four
-    const all = [...new Set(G.movesAt(m.sp, m.lvl))].filter((k) => k !== 'nudge'), on = G.known(m).slice(1); $('st').textContent = G.SPECIES[m.sp].n;
-    b.innerHTML = `<p>Bring up to four moves, plus Nudge. ${on.length} chosen.</p>` + all.map((k) => { const v = G.MOVES[k]; return `<div class="card"><div><h3>${v.n}</h3><p>${tag(v.el)} ${v.cost} glow${v.pow ? `, power ${v.pow}` : ''}</p><p>${v.sig ? `<b>${G.SPECIES[v.sig].n} only.</b> ` : ''}${v.d}</p></div><button data-k="${k}">${on.includes(k) ? 'Remove' : 'Add'}</button></div>`; }).join('');
-    b.onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; const at = on.indexOf(k); if (at >= 0) { if (on.length > 1) on.splice(at, 1); } else if (on.length < 4) on.push(k); else { b.firstElementChild.textContent = 'That is already four. Remove one first.'; b.scrollTop = 0; return; } m.set = on; fx('tap'); moves(b, m); };
+  const moveCard = (k, m, extra = '') => { const v = G.MOVES[k], own = v.sig ? (v.sig === m.sp ? `Only ${G.SPECIES[v.sig].n} knows this.` : `Kept from its days as ${G.SPECIES[v.sig].n}.`) : ''; return `<div class="move ${v.sig ? 'own' : ''}" style="--c:${el(v.el).c}"><h3><span>${v.n}</span><span class="cost">${v.cost ? '●'.repeat(v.cost) : 'free'}</span></h3><p>${el(v.el).name}${v.pow ? `, power ${power(v)}` : ', no damage'}</p><p>${v.d}${own ? ` <b>${own}</b>` : ''}</p>${extra}</div>`; };
+  const moves = (b, m, up, note) => { // pick up to four
+    const all = [...new Set(G.movesAt(m.sp, m.lvl))].filter((k) => k !== 'nudge'), on = G.known(m).slice(1), top = b.scrollTop;
+    inner(`${G.SPECIES[m.sp].n}'s moves`, up, b, `<p class="purse">${note || `${on.length} of 4 chosen. Nudge always comes along.`}</p>` + all.map((k) => `<button class="slot ${on.includes(k) ? 'on' : ''}" data-k="${k}" aria-pressed="${on.includes(k)}"><i class="tick"></i>${moveCard(k, m)}</button>`).join('')); b.scrollTop = note ? 0 : top;
+    onpick(b, (k) => { const at = on.indexOf(k); fx('tap'); if (at >= 0) { if (on.length < 2) return moves(b, m, up, 'It needs at least one.'); on.splice(at, 1); } else if (on.length < 4) on.push(k); else return moves(b, m, up, 'That is already four. Tap one to drop it first.'); m.set = on; moves(b, m, up); });
+  };
+  const glim = (b, i, up) => { // one creature, everything about it
+    const m = S.party[i], s = G.SPECIES[m.sp], st = G.stats(m), best = ['atk', 'def', 'spd'].map((k) => Math.max(...G.ORDER.map((sp) => G.stats({ sp, lvl: m.lvl })[k]))), need = G.need(m.lvl), again = () => glim(b, i, up), c = el(s.el).c;
+    inner(s.n, up, b, `<div class="hero" style="--c:${c}">${face(m.sp)}<div><h3>Level ${m.lvl}</h3><p>${tag(s.el)}</p><div class="bar"><i style="width:${m.hp / st.hp * 100}%;background:${hue(m.hp / st.hp)}"></i></div><p>${m.hp > 0 ? `${m.hp}/${st.hp} health` : 'Dimmed'}</p><div class="bar thin"><i style="width:${m.xp / need * 100}%;background:#5fa8d8"></i></div><p>${need - m.xp} xp to level ${m.lvl + 1}</p></div></div>
+      <div class="stats">${[['Attack', 'atk'], ['Defence', 'def'], ['Speed', 'spd']].map(([n, k], j) => `<span>${n}</span><b>${st[k]}</b><div class="bar"><i style="width:${st[k] / best[j] * 100}%;background:${c}"></i></div>`).join('')}</div>
+      <p>${s.d}</p><div class="row"><button data-k="moves">Change moves</button>${i ? '<button data-k="lead">Put in front</button>' : ''}</div><h3 class="part">Moves</h3>${G.known(m).map((k) => moveCard(k, m)).join('')}`);
+    onpick(b, (k) => { fx('tap'); if (k === 'moves') return moves(b, m, again); S.party.unshift(...S.party.splice(i, 1)); up(); });
   };
   const atlas = (b) => {
-    const go = has('end') && !map().dark, been = (m) => S.been[m], MP = G.MAPS, here = been(S.map) && !map().inside ? S.map : S.map.split('_')[0], act2 = has('sailed');
-    const known = Object.keys(MP).filter((m) => MP[m].at && been(m)), next = (m) => G.ROADS.some(([x, y]) => (x === m && been(y)) || (y === m && been(x))) && (act2 || ['saltmere', 'marsh', 'hollow', 'gale'].includes(m));
-    b.innerHTML = `<div class="wheel"><p>${G.goal(has)}</p></div><svg id="map" viewBox="0 0 312 232" role="img" aria-label="Map of the coast"><path d="M34 138l22-10 24 8 18 6 16 14-2 26-14 22-30 2-20-14-12-24z" fill="#a8c08a" stroke="#f8ebd0" stroke-width="2"/>${act2 ? '<path d="M14 84l26-8 24 10 6 18 60-22 40-58 40-20 66-2 28 22 2 60-22 44-42 24-34 4-14 34-22 24-50 2-14-14 18-28 6-34-8-20-32 6-26 4-26 2-22-14z" fill="#d3c48f" stroke="#f8ebd0" stroke-width="2"/><path d="M196 26l22-14 60-2 20 18-4 30-60 2z" fill="#eef4f8"/><path d="M212 74l60-4 6 34-54 6z" fill="#7a9a78"/><path d="M118 172l64-20 14 30-20 40-54 4z" fill="#ecd3a4"/>' : ''}${G.ROADS.filter(([x, y]) => been(x) && (been(y) || next(y))).map(([x, y, sea]) => `<line x1="${MP[x].at[0]}" y1="${MP[x].at[1]}" x2="${MP[y].at[0]}" y2="${MP[y].at[1]}" stroke="#1b1226" stroke-width="2" stroke-dasharray="${sea || !been(y) ? '3 4' : ''}"/>`).join('')}${Object.keys(MP).filter((m) => MP[m].at && (been(m) || next(m))).map((m) => { const [x, y] = MP[m].at, T = MP[m].town; return `${T ? `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" rx="2"` : `<circle cx="${x}" cy="${y}" r="5"`} fill="${!been(m) ? '#8a8494' : m === here ? '#e4583f' : has(MP[m].lit) ? '#ffd266' : '#f8ebd0'}" stroke="#1b1226" stroke-width="2"/>${been(m) ? `<text x="${x}" y="${y + 17}" text-anchor="middle">${MP[m].n.replace('The ', '')}</text>` : ''}`; }).join('')}</svg><p>Red is you, gold is lit.</p>`
-      + (go && known.some((m) => MP[m].town && m !== here) ? '<h3 style="font-size:26px">Travel by lamplight</h3><div class="row">' + known.filter((m) => MP[m].town && m !== S.map).map((m) => `<button data-k="${m}">${MP[m].n}</button>`).join('') + '</div>' : '')
-      + (has('end') ? '<h3 style="font-size:26px">Fables</h3>' + G.QUESTS.map((q) => `<div class="card"><div><h3>${has(q.on) ? q.n : 'Untold'}</h3><p>${has(q.done) ? 'Finished.' : has(q.on) ? q.t(has, api) : `Starts with ${q.who}.`}</p></div></div>`).join('') : '');
-    b.onclick = (e) => { const k = e.target.dataset?.k; if (k) { closeSheet(); fx('lamp'); S.home = k === 'saltmere' ? 'roost' : k + '_roost'; enter(k, ...MP[k].arrive); } };
+    const go = has('end') && !map().dark, been = (m) => S.been[m], MP = G.MAPS, here = !map().inside ? S.map : S.map.split('_').length > 1 ? S.map.split('_')[0] : S.map === 'lamp' ? 'gale' : 'saltmere', act2 = has('sailed');
+    const next = (m) => G.ROADS.some(([x, y]) => (x === m && been(y)) || (y === m && been(x))) && (act2 || ['saltmere', 'marsh', 'hollow', 'gale'].includes(m)), towns = Object.keys(MP).filter((m) => MP[m].at && been(m) && MP[m].town && m !== S.map);
+    b.innerHTML = `<div class="note"><b>Next:</b> ${G.goal(has)}</div><div id="map" role="img" aria-label="Map of the coast. You are at ${MP[here].n}. Visited: ${Object.keys(MP).filter((m) => MP[m].at && been(m)).map((m) => MP[m].n).join(', ')}."></div><p class="key"><i style="background:#e8503f"></i>You <i style="background:#e8ae45"></i>Lit <i style="background:#8a7fa8"></i>Dark <i style="background:#6a6488"></i>Not visited</p><p class="key">Towns are named. The small markers between them are routes and caves.</p>`
+      + (go && towns.length ? '<h3 class="part">Travel by lamplight</h3><div class="row">' + towns.map((m) => `<button data-k="${m}">${MP[m].n}</button>`).join('') + '</div>' : '')
+      + (has('end') ? '<h3 class="part">Fables</h3>' + G.QUESTS.map((q) => `<div class="card"><div><h3>${has(q.on) ? q.n : 'Untold'}</h3><p>${has(q.done) ? 'Finished.' : has(q.on) ? q.t(has, api) : `Starts with ${q.who}.`}</p></div></div>`).join('') : '');
+    const c = G.chart({ act2, here, been, next, lit: (m) => (MP[m].lit ? has(MP[m].lit) : m === 'saltmere' && has('end')) }), d = devicePixelRatio || 1; c.style.width = `${Math.max(1, Math.floor(Math.min(innerWidth - 24, 700) * d / 312)) * 312 / d}px`; $('map').append(c);
+    onpick(b, (k) => { closeSheet(true); fx('lamp'); S.home = k === 'saltmere' ? 'roost' : k + '_roost'; enter(k, ...MP[k].arrive); });
   };
-  const menu = (tab = 'Glims') => {
-    if (mode !== 'walk' || busy || walk) return; const tabs = ['Glims', 'Bag', 'Map', 'Notes', 'Game'];
-    const body = {
-      Glims: (b) => { b.innerHTML = `<div class="wheel"><p>${G.goal(has)}</p></div>` + (S.party.map((m, i) => card(m.sp, `${line(m)}<div class="row"><button data-k="m${i}">Moves</button>${i ? `<button data-k="l${i}">Lead</button>` : ''}</div>`)).join('') || '<p>No Glims yet.</p>'); b.onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; fx('tap'); if (k[0] === 'l') { S.party.unshift(...S.party.splice(+k.slice(1), 1)); body.Glims(b); } else moves(b, S.party[+k.slice(1)]); }; },
-      Map: (b) => atlas(b),
-      Bag: (b) => bagBody((k, i) => { const I = G.ITEMS[k], m = S.party[i], max = G.stats(m).hp; m.hp = I.revive ? Math.round(max * I.revive) : Math.min(max, m.hp + I.heal); S.bag[k]--; fx('heal'); $('st').textContent = 'Bag'; body.Bag(b); })(b),
-      Notes: (b) => {
-        b.onclick = null; const got = (k) => S.got[k], n = (f) => G.ORDER.filter(f), part = (t, ks, hint) => `<h3 style="font-size:26px">${t}: ${ks.filter(got).length} of ${ks.length}</h3>${hint ? `<p>${hint}</p>` : ''}` + ks.map((k) => { const s = G.SPECIES[k]; return card(k, S.seen[k] ? `<p>${tag(s.el)}${got(k) ? ' Befriended' : ' Seen'}${s.where ? `, ${s.where}` : ''}</p>${got(k) ? `<p>${s.d}</p><p><b>${G.MOVES[s.sig[1]].n}</b>, its own move, at level ${s.sig[0]}.</p>` : ''}` : `<p>${(s.rank || got(s.from)) && s.where ? s.where : 'Not met yet.'}</p>`, '', '', !S.seen[k]); }).join('');
-        b.innerHTML = `<div class="wheel"><p>Ember beats moss, moss beats stone, stone beats gale, gale beats tide, tide beats ember. Lumen and gloam beat each other.</p></div>` + part('Glims', n((k) => !G.SPECIES[k].rank)) + part('Old lights', n((k) => G.SPECIES[k].rank === 'old'), 'One for each kind of country. Each wild Glim that appears has a 1 in 1,000 chance to be one, or 3 in 1,000 once you have befriended every ordinary kind in that place.') + part('Fables', n((k) => G.SPECIES[k].rank === 'fable'), 'Found by finishing their stories.');
-      },
-      Game: (b) => { b.innerHTML = `<div class="card"><div><h3>Sound</h3><p>Music and effects.</p></div><button data-k="snd">${G.audio.on ? 'Turn off' : 'Turn on'}</button></div><div class="card"><div><h3>Move animations</h3><p>${S.quick ? 'Quick.' : 'Full.'}</p></div><button data-k="quick">${S.quick ? 'Play in full' : 'Make quick'}</button></div><div class="card"><div><h3>Saving</h3><p>The game saves itself in this browser. Clearing browser data erases it.</p></div></div><div class="card"><div><h3>Start over</h3><p>Erases this save for good.</p></div><button data-k="new">Erase save</button></div>`; b.onclick = (e) => { const t = e.target, k = t.dataset?.k; if (k === 'snd') { G.audio.toggle(); body.Game(b); } if (k === 'quick') { S.quick = !S.quick; save(); body.Game(b); } if (k === 'new') { t.dataset.k = 'sure'; t.textContent = 'Really erase'; } if (k === 'sure') { closeSheet(); S = fresh(); begin(); } }; },
-    };
-    sheet('Menu', body[tab], { tabs: tabs.map((t) => `<button class="${t === tab ? 'on' : ''}">${t}</button>`).join('') });
-    $('tabs').onclick = (e) => { const t = e.target.textContent; if (body[t]) { [...$('tabs').children].forEach((c) => c.classList.toggle('on', c === e.target)); $('st').textContent = 'Menu'; $('body').scrollTop = 0; body[t]($('body')); } };
+  const time = () => { const s = Math.floor(S.secs || 0), h = Math.floor(s / 3600); return `${h ? h + ' h ' : ''}${Math.floor(s / 60) % 60} min`; }, named = () => S.name || 'Keeper';
+  const PAGES = {
+    Glims: (b) => {
+      const again = () => { $('st').textContent = 'Glims'; PAGES.Glims(b); };
+      b.innerHTML = S.party.map((m, i) => `<button class="card mon" data-k="m${i}">${face(m.sp)}<div><h3><span>${G.SPECIES[m.sp].n}</span>${i ? '' : '<em>In front</em>'}</h3>${line(m)}</div></button>`).join('') + Array(Math.max(0, 4 - S.party.length)).fill('<div class="card empty"><p>Room for one more.</p></div>').join('') + (S.roost.length ? `<p>${S.roost.length} more resting at the Roost.</p>` : '');
+      onpick(b, (k) => { fx('tap'); glim(b, +k.slice(1), again); });
+    },
+    Bag: (b) => bagBody((k, i) => { const I = G.ITEMS[k], m = S.party[i], max = G.stats(m).hp; m.hp = I.revive ? Math.round(max * I.revive) : Math.min(max, m.hp + I.heal); S.bag[k]--; fx('heal'); $('st').textContent = 'Bag'; PAGES.Bag(b); })(b),
+    Map: (b) => atlas(b),
+    Notes: (b) => {
+      const got = (k) => S.got[k], n = (f) => G.ORDER.filter(f), again = () => { const y = b.top0; $('st').textContent = 'Field notes'; PAGES.Notes(b); b.scrollTop = y; }, wheel = 'ember moss stone gale tide ember'.split(' ').map((e) => tag(e)).join('<i>beats</i>');
+      const part = (t, ks, hint) => `<h3 class="part">${t}<span>${ks.filter(got).length} of ${ks.length}</span></h3>${hint ? `<p>${hint}</p>` : ''}<div class="grid">${ks.map((k) => `<button data-k="${k}" class="${got(k) ? 'got' : S.seen[k] ? 'met' : 'unk'}" aria-label="${S.seen[k] ? G.SPECIES[k].n : 'Unknown'}"><img alt="" src="${G.spriteURL(k)}"><span>${S.seen[k] ? G.SPECIES[k].n : '???'}</span></button>`).join('')}</div>`;
+      b.innerHTML = `<div class="note beats">${wheel}<br>${tag('lumen')}<i>and</i>${tag('gloam')}<i>beat each other</i></div>` + part('Glims', n((k) => !G.SPECIES[k].rank)) + part('Old lights', n((k) => G.SPECIES[k].rank === 'old'), 'One for each kind of country. Each wild Glim that appears has a 1 in 1,000 chance to be one, or 3 in 1,000 once you have befriended every ordinary kind in that place.') + part('Fables', n((k) => G.SPECIES[k].rank === 'fable'), 'Found by finishing their stories.');
+      onpick(b, (k) => {
+        const s = G.SPECIES[k], sn = S.seen[k]; fx('tap'); b.top0 = b.scrollTop;
+        inner(sn ? s.n : 'Unknown', again, b, `<div class="hero" style="--c:${sn ? el(s.el).c : '#6a6488'}">${sn ? face(k) : `<img alt="" class="unk" src="${G.spriteURL(k)}">`}<div>${sn ? `<p>${tag(s.el)}</p>` : ''}<p>${got(k) ? 'Befriended.' : sn ? 'Seen, not yet befriended.' : 'Not met yet.'}</p>${s.where && (sn || s.rank || got(s.from)) ? `<p>${s.where}</p>` : ''}</div></div>${got(k) ? `<p>${s.d}</p><h3 class="part">Its own move, at level ${s.sig[0]}</h3>${moveCard(s.sig[1], { sp: k })}` : ''}`); b.onclick = null;
+      });
+    },
+    Keeper: (b) => {
+      const lamps = [...new Set(Object.values(G.MAPS).map((m) => m.lit).filter(Boolean))].filter(has).length;
+      b.innerHTML = `<div class="hero me" style="--c:#3f8a8a"><img alt="" src="${G.person(G.HERO, 'd', 0).toDataURL()}"><div><label for="who">Name</label><input id="who" maxlength="10" autocomplete="off" value="${esc(named())}"></div></div><div class="facts">${[['Place', map().n], ['Shells', S.shells], ['Kinds befriended', `${Object.keys(S.got).length} of ${G.ORDER.length}`], ['Lamps lit', lamps], ['Time', time()]].map(([a, c]) => `<span>${a}</span><b>${c}</b>`).join('')}</div><div class="note"><b>Next:</b> ${G.goal(has)}</div>`; b.onclick = null;
+      $('who').oninput = (e) => { S.name = e.target.value.trim(); $('st').textContent = named(); }; $('who').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
+    },
+    Options: (b) => {
+      const row = (h, p, k, t, c = '') => `<div class="card"><div><h3>${h}</h3><p>${p}</p></div><button data-k="${k}" class="${c}">${t}</button></div>`, L = opt.light || 'auto';
+      b.innerHTML = row('Sound', 'Music and effects.', 'snd', G.audio.on ? 'On' : 'Off') + row('Move animations', S.quick ? 'Played fast.' : 'Played in full.', 'quick', S.quick ? 'Quick' : 'Full') + row('Text', 'How fast people talk.', 'brisk', opt.brisk ? 'Fast' : 'Normal') + row('Lighting', L === 'auto' ? `Drops to light if the game runs slow. Now ${light ? 'light' : 'full'}.` : L === 'light' ? 'Rougher light, less work for your phone.' : 'Always full detail.', 'light', { auto: 'Auto', full: 'Full', light: 'Light' }[L])
+        + row('Start screen', 'Saves first.', 'title', 'Go') + '<p>The game also saves by itself, in this browser only. Clearing browser data erases it.</p>' + row('Erase save', 'Starts over. This cannot be undone.', 'new', 'Erase', 'danger');
+      onpick(b, (k, t) => { fx('tap'); if (k === 'snd') G.audio.toggle(); if (k === 'quick') S.quick = !S.quick; if (k === 'brisk') { opt.brisk = !opt.brisk; keep(); } if (k === 'light') { opt.light = { auto: 'full', full: 'light', light: 'auto' }[L]; slow = 0; light = opt.light === 'light'; keep(); } if (k === 'title') { closeSheet(true); return toTitle(); } if (k === 'new') { t.dataset.k = 'sure'; t.textContent = 'Really erase?'; return; } if (k === 'sure') { closeSheet(true); S = fresh(); return begin(); } save(); PAGES.Options(b); });
+    },
   };
+  // The pop-up list. It floats over the world; the pad moves the lantern, Act chooses, Menu puts it away.
+  let pause = -1, pause0 = 0;
+  const LIST = [['Glims', () => 'See your team, their moves and their health.'], ['Bag', () => `What you are carrying. ${S.shells} shells.`], ['Map', () => `Next: ${G.goal(has)}`], ['Notes', () => `Field notes. ${Object.keys(S.got).length} of ${G.ORDER.length} kinds befriended.`], ['Keeper', () => `Your page. ${time()} on the road.`], ['Save', () => 'Write everything down now.'], ['Options', () => 'Sound, speed, lighting and text.'], ['Exit', () => 'Back to the road.']];
+  const point = (i) => { pause = pause0 = (i + LIST.length) % LIST.length; [...$('list').children].forEach((c, j) => { c.classList.toggle('on', j === pause); c.setAttribute('aria-current', j === pause); }); $('tip').textContent = LIST[pause][1](); };
+  const pauseMenu = (i = 0) => { if (mode !== 'walk' || busy) return; held = []; $('list').innerHTML = LIST.map(([n]) => `<button>${n === 'Keeper' ? esc(named()) : n}</button>`).join(''); show('pause'); $('bM').textContent = 'Close'; point(i); };
+  const unpause = () => { pause = -1; show('pause', false); $('bM').textContent = 'Menu'; };
+  const choose = () => {
+    const n = LIST[pause][0]; fx('tap'); if (n === 'Exit') return unpause(); if (n === 'Save') { $('tip').textContent = save() ? 'Saved.' : 'This browser would not let the game save.'; fx('heal'); return; }
+    unpause(); back = true; sheet(n === 'Notes' ? 'Field notes' : n === 'Keeper' ? named() : n, PAGES[n]);
+  };
+  $('list').onclick = (e) => { const i = [...$('list').children].indexOf(e.target.closest('button')); if (i >= 0) { point(i); choose(); } };
+  const menu = (tab) => { if (mode !== 'walk' || busy || walk) return; if (pause >= 0) return unpause(); if (!tab) { fx('tap'); return pauseMenu(0); } sheet(tab, PAGES[tab]); };
+  // the team along the top of the deck, where a tall phone has room for it
+  const crew = () => { const e = $('crew'); if (!S?.party.length) { e.innerHTML = ''; return; } e.innerHTML = S.party.map((m, i) => { const q = m.hp / G.stats(m).hp; return `<button data-k="${i}" aria-label="${G.SPECIES[m.sp].n}, level ${m.lvl}"><img alt="" class="${m.hp > 0 ? '' : 'out'}" src="${G.spriteURL(m.sp)}"><div class="bar"><i style="width:${q * 100}%;background:${hue(q)}"></i></div></button>`; }).join(''); };
+  onpick($('crew'), (k) => { if (mode !== 'walk' || busy || walk) return; unpause(); fx('tap'); const again = () => { $('st').textContent = 'Glims'; PAGES.Glims($('body')); }; sheet('Glims', (b) => glim(b, +k, again)); upTo = null; });
 
   // ---------- drawing: overworld ----------
   // The canvas is always a whole number of screen pixels per game pixel, so its width flexes a little to fill the screen.
   const fit = () => {
     const d = devicePixelRatio || 1, st = $('stage'), room = innerWidth, tall = innerHeight - 250, most = Math.min(room, tall * 240 / 208) * d; let k = Math.max(1, Math.round(most / 240)); while (k > 1 && (208 * k / d > tall + 40 || most / k < 208)) k--;
-    W = Math.min(272, Math.max(208, Math.floor(Math.min(room * d, most * 1.12) / k))); if (room > 620) { while (k > 1 && 240 * k / d > room) k--; W = 240; } W -= W % 2; cv.width = W; cv.height = H; cv.style.aspectRatio = `${W}/${H}`; st.style.width = cv.style.width = `${W * k / d}px`; half.width = W; half.height = H; cx.imageSmoothingEnabled = hx.imageSmoothingEnabled = false;
+    W = Math.min(272, Math.max(208, Math.floor(Math.min(room * d, most * 1.12) / k))); if (room > 620) { while (k > 1 && 240 * k / d > room) k--; W = 240; } const side = innerWidth >= 900 && innerHeight < innerWidth; if (side) { W = 240; k = Math.max(1, Math.floor(Math.min((innerHeight - 50) / H, (innerWidth - 440) / W) * d)); } /* wide windows put the controls beside the picture */ W -= W % 2; cv.width = W; cv.height = H; cv.style.aspectRatio = `${W}/${H}`; st.style.width = cv.style.width = `${W * k / d}px`; document.documentElement.style.setProperty('--u', `${k / d}px`); $('rig').classList.toggle('side', side); $('rig').classList.toggle('deep', side && innerHeight > 520 || innerHeight - H * k / d > 404); $('rig').classList.toggle('roomy', side && innerHeight > 520 || innerHeight - H * k / d > 372 || room > 620 && innerHeight - H * k / d > 330); half.width = W; half.height = H; cx.imageSmoothingEnabled = hx.imageSmoothingEnabled = false;
   };
   const built = {}, hash = (x, y) => (Math.imul(x * 73856093 ^ y * 19349663, 2654435761) >>> 9) % 97;
   const layout = () => { // find whole buildings and stands of trees in the text map, once per map
@@ -344,22 +392,25 @@
     return (built[id] = rows);
   };
   let amb = [0.5, 0.5, 0.8], beam = 0; const DRIFT = { snow: '#ffffff', wood: '#a8d890', marsh: '#ffe27a', meadow: '#ffe9a0', town: '#ffe27a', sea: '#e8fbff', cliff: '#ffffff' };
-  const dayAt = () => (clock / 420) % 1, sky = () => (map().inside ? (map().dark ? G.NIGHT.boss : [0.95, 0.86, 0.78]) : map().cave ? G.NIGHT[map().mood] : S.map === 'vesper' && !has('vesper') ? [1.02, 0.98, 1.06] : isLit() ? G.daylight(dayAt()) : G.NIGHT[map().mood]);
+  const dayAt = () => (clock / 420) % 1, sky = () => (map().inside ? (map().dark ? G.NIGHT.boss : [0.8, 0.72, 0.76]) : map().cave ? G.NIGHT[map().mood] : S.map === 'vesper' && !has('vesper') ? [1.02, 0.98, 1.06] : isLit() ? G.daylight(dayAt()) : G.NIGHT[map().mood]);
   const OPAQUE = new Set('#RHWCkNxX'.split(''));
+  // Indoors the whole room is one picture, with the furniture standing in it so you can walk behind things.
+  const indoors = () => { const id = S.map, M = map(), [a, b] = id.split('_'); return G.room(id, M, G.MOOD[b ? G.MAPS[a].mood : 'town'].house || 'cottage', b || (id === 'keeper' ? 'keeper' : id)); };
+  let slow = 0, light = false; // `light` halves the lighting grid on phones that cannot keep up
   const drawWorld = (dt = 0) => {
     const M = map(), w = M.t[0].length * T, h = M.t.length * T, f = Math.floor(clock * 2) % 2, lights = [], L = (x, y, r, k = 0.8, c = '#ffb25a') => lights.push([x, y, r, k, c]);
     let px = S.x * T, py = S.y * T; if (walk) { px -= DIR[S.dir][0] * T * (1 - walk.p); py -= DIR[S.dir][1] * T * (1 - walk.p); } px = Math.round(px); py = Math.round(py);
     const camX = w < W ? (w - W) >> 1 : Math.max(0, Math.min(w - W, px + 8 - (W >> 1))), camY = h < H ? (h - H) >> 1 : Math.max(0, Math.min(h - H, py + 8 - (H >> 1)));
-    cx.fillStyle = '#0c0818'; cx.fillRect(0, 0, W, H); cx.save(); cx.translate(-camX, -camY);
-    const x0 = Math.floor(camX / T), x1 = Math.ceil((camX + W) / T), y0 = Math.floor(camY / T), y1 = Math.ceil((camY + H) / T) + 1, rows = layout();
+    cx.fillStyle = map().inside ? '#1d1430' : '#0c0818'; cx.fillRect(0, 0, W, H); cx.save(); cx.translate(-camX, -camY);
+    const x0 = Math.floor(camX / T), x1 = Math.ceil((camX + W) / T), y0 = Math.floor(camY / T), y1 = Math.ceil((camY + H) / T) + 1, room = M.inside ? indoors() : null, rows = room ? room.objs : layout();
     const SAME = { path: ':DbGSLsMJ', sand: 's:bULD~J', water: '~blk' }, open4 = (x, y, c) => { const k = SAME[c] || c, o = (a, b) => { const q = tileAt(a, b); return q && !k.includes(q) ? 1 : 0; }; return o(x, y + 1) | o(x, y - 1) << 1 | o(x + 1, y) << 2 | o(x - 1, y) << 3; }; // which sides meet something different
     const skin = (c, x, y) => (c === 'L' ? +has(M.lit) : c === 'P' ? (M.posts ? +has(`p_${x},${y}`) : S.map === 'vesper' && !has('vesper') ? 2 : 1) : 'Ck'.includes(c) ? open4(x, y, c) + ((x * 7 + y * 3) % 5 < 2 ? 16 : 0) : hash(x, y) % 11);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { // ground
+    if (room) cx.drawImage(room.bg, 0, 0); else for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { // ground
       const c = tileAt(x, y); if (!c) continue; const i = G.tile(c, M.mood, skin(c, x, y), f, 0); if (i) cx.drawImage(i, x * T, y * T - T); const kind = c === ':' ? 'path' : c === 's' && M.mood !== 'sea' ? 'sand' : c === '~' ? 'water' : 0; if (kind) { const e = G.edge(kind, open4(x, y, kind), M.mood, f); if (e) cx.drawImage(e, x * T, y * T); }
     }
-    if (M.inside && !M.dark) rug(M);
+    if (room) for (const [x, y, r, k, c, live] of room.lights) L(x, y, r + (live ? f * 2 : 0), k, c);
     // shadows fall to the lower right, as flat translucent pixels
-    cx.fillStyle = '#1a103a'; cx.globalAlpha = 0.26; for (let y = y0; y <= y1 + 2; y++) for (const o of rows[y] || []) { const B = o.y + o.h; if (o.tree) { const m = o.w / 2 + 2; for (let j = -5; j <= 4; j++) { const q = Math.round(Math.sqrt(1 - (j / 5.5) ** 2) * m); cx.fillRect(o.x + o.w / 2 - q + 4, B - 2 + j, q * 2, 1); } } else for (let j = 0; j < o.h - 6; j++) cx.fillRect(o.x + o.w - 1, B - j - 1, Math.min(9, 2 + j * 0.6 | 0), 1); } cx.globalAlpha = 1;
+    cx.fillStyle = '#1a103a'; cx.globalAlpha = 0.26; if (room) for (const row of room.objs) for (const o of row || []) { const w0 = o.img?.width || 30, h0 = o.img?.height || 36; if (o.y > 20) cx.fillRect(o.x + 3, o.y + h0 - 2, w0 - 1, 3); } else for (let y = y0; y <= y1 + 2; y++) for (const o of rows[y] || []) { const B = o.y + o.h; if (o.tree) { const m = o.w / 2 + 2; for (let j = -5; j <= 4; j++) { const q = Math.round(Math.sqrt(1 - (j / 5.5) ** 2) * m); cx.fillRect(o.x + o.w / 2 - q + 4, B - 2 + j, q * 2, 1); } } else for (let j = 0; j < o.h - 6; j++) cx.fillRect(o.x + o.w - 1, B - j - 1, Math.min(9, 2 + j * 0.6 | 0), 1); } cx.globalAlpha = 1;
     // people, lights and props, row by row
     const foot = (x, y) => { cx.fillStyle = '#1a103a'; cx.globalAlpha = 0.34; cx.fillRect(x + 4, y + 13, 9, 1); cx.fillRect(x + 3, y + 14, 11, 2); cx.globalAlpha = 1; };
     const orb = (x, y, c) => { x = Math.round(x); y = Math.round(y); const d = G.mix(c, '#1d1430', 0.35); cx.fillStyle = d; cx.fillRect(x - 3, y - 2, 6, 5); cx.fillRect(x - 2, y - 3, 4, 7); cx.fillStyle = c; cx.fillRect(x - 3, y - 2, 5, 4); cx.fillRect(x - 2, y - 3, 3, 6); cx.fillStyle = '#fff'; cx.fillRect(x - 2, y - 2, 2, 2); cx.fillStyle = c; for (let i = 0; i < 3; i++) { const a = clock * 2 + i * 2.1; cx.fillRect(Math.round(x + Math.cos(a) * 7), Math.round(y + Math.sin(a) * 4), 1, 1); } L(x, y, 30 + f * 2, 0.85, c); };
@@ -377,9 +428,9 @@
     ents.sort((a, b) => a.y - b.y); let k = 0; while (k < ents.length && Math.ceil(ents[k].y / T - 0.05) < y0) k++;
     for (let y = y0; y <= y1 + 1; y++) {
       const hold = []; while (k < ents.length && Math.ceil(ents[k].y / T - 0.05) <= y) { if (ents[k].late) hold.push(ents[k]); else ents[k].draw(); k++; }
-      for (const o of rows[y] || []) { if (o.x > camX + W + 8 || o.x + o.w < camX - 8) continue; cx.drawImage(o.tower ? G.lighthouse(+has('end')) : o.wet ? G.fountain(o.wet, M.mood, f) : o.img, o.x + o.ox, o.y + o.oy); if (o.tower && has('end')) L(o.x + 40, o.y - 10, 120, 1, '#ffe9a0'); for (const [a, b, z] of o.glow || []) L(o.x + a, o.y + b, z === 1 ? 46 : z ? 14 : 24, z === 1 ? 0.9 : 0.55); if (o.smoke) for (let i = 0; i < 4; i++) { const q = (clock * 0.22 + i / 4) % 1; cx.globalAlpha = 0.7 * (1 - q); cx.fillStyle = i % 2 ? '#d8ccd8' : '#b8a8bc'; const z = 2 + (q * 4 | 0); cx.fillRect(Math.round(o.x + o.smoke[0] + Math.sin(q * 7 + i) * 2 + q * 9), Math.round(o.y + o.smoke[1] - q * 26), z, z); cx.globalAlpha = 1; } }
-      for (let x = x0; x <= x1; x++) { const c = tileAt(x, y); if (!c || 'RHD#xX'.includes(c) && !M.inside) continue; const v = skin(c, x, y), i = G.tile(c, M.mood, v, f, 1); if (i) cx.drawImage(i, x * T, y * T - T);
-        if (c === 'L' && v) L(x * T + 8, y * T, 130, 1.1, '#ffc46a'); else if (c === 'P' && v) L(x * T + 8, y * T - 6, 66, 0.95, v === 2 ? '#c9b8ff' : '#ffb85a'); else if (c === 'O') L(x * T + 8, y * T + 10, 70 + f * 3, 0.9, '#ff9a4a'); else if (c === 'l' && (x + y) % 2) L(x * T + 8, y * T + 8, 46, 0.6, '#ff6a2a'); else if (c === 'g' && !(hash(x, y) % 3)) L(x * T + 8, y * T + 8, 26, 0.5, M.mood === 'glass' ? '#ffb0d0' : M.mood === 'ice' ? '#8ac8ff' : '#6af0d0'); else if (c === 'D' && M.inside) L(x * T + 8, y * T + 10, 30, 0.6, '#ffd08a'); else if (c === 'm' && M.mood === 'wood' && !(hash(x, y) % 2)) L(x * T + 8, y * T + 8, 18, 0.4, '#7ae0c0'); }
+      if (room) for (const o of rows[y] || []) { cx.drawImage(o.fire ? room.fire(Math.floor(clock * 7) % 4) : o.img, o.x, o.y); if (o.flame) { const F = Math.floor(clock * 7 + o.x) % 3, r = (a, b, w, h, c) => { cx.fillStyle = c; cx.fillRect(o.x + a, o.y + b, w, h); }; r(5, 5 - F, 8, 5 + F, '#e8562f'); r(6, 4 - (F + 1) % 3, 5, 6 + (F + 1) % 3, '#ff9a3c'); r(8, 6 - F, 2, 4 + F, '#ffe9a0'); } } else for (const o of rows[y] || []) { if (o.x > camX + W + 8 || o.x + o.w < camX - 8) continue; cx.drawImage(o.tower ? G.lighthouse(+has('end')) : o.wet ? G.fountain(o.wet, M.mood, f) : o.img, o.x + o.ox, o.y + o.oy); if (o.tower && has('end')) L(o.x + 40, o.y - 10, 120, 1, '#ffe9a0'); for (const [a, b, z] of o.glow || []) L(o.x + a, o.y + b, z === 1 ? 46 : z ? 14 : 24, z === 1 ? 0.9 : 0.55); if (o.smoke) for (let i = 0; i < 4; i++) { const q = (clock * 0.22 + i / 4) % 1; cx.globalAlpha = 0.7 * (1 - q); cx.fillStyle = i % 2 ? '#d8ccd8' : '#b8a8bc'; const z = 2 + (q * 4 | 0); cx.fillRect(Math.round(o.x + o.smoke[0] + Math.sin(q * 7 + i) * 2 + q * 9), Math.round(o.y + o.smoke[1] - q * 26), z, z); cx.globalAlpha = 1; } }
+      for (let x = x0; x <= x1; x++) { const c = tileAt(x, y); if (!c || (room ? c !== 'L' : 'RHD#xX'.includes(c))) continue; const v = skin(c, x, y), i = G.tile(c, M.mood, v, f, 1); if (i) cx.drawImage(i, x * T, y * T - T);
+        if (c === 'L' && v) L(x * T + 8, y * T, 130, 1.1, '#ffc46a'); else if (c === 'P' && v) L(x * T + 8, y * T - 6, 66, 0.95, v === 2 ? '#c9b8ff' : '#ffb85a'); else if (c === 'l' && (x + y) % 2) L(x * T + 8, y * T + 8, 46, 0.6, '#ff6a2a'); else if (c === 'g' && !(hash(x, y) % 3)) L(x * T + 8, y * T + 8, 26, 0.5, M.mood === 'glass' ? '#ffb0d0' : M.mood === 'ice' ? '#8ac8ff' : '#6af0d0'); else if (c === 'm' && M.mood === 'wood' && !(hash(x, y) % 2)) L(x * T + 8, y * T + 8, 18, 0.4, '#7ae0c0'); }
       hold.forEach((e) => e.draw());
     }
     // drifting things: snow, fireflies, blown leaves
@@ -391,9 +442,8 @@
     const out = [], hx0 = px + hand[0] + 2, hy0 = py + hand[1] + 3; for (const [x, y, r, k2, c] of lights) { const X = x - camX, Y = y - camY; if (X > -r && X < W + r && Y > -r && Y < H + r) out.push({ x: X, y: Y, r, k: k2 * Math.min(1, need * 1.9 + 0.12), c: G.rgb(c) }); }
     const solid = (x, y) => OPAQUE.has(tileAt(Math.floor((x + camX) / T), Math.floor((y + camY) / T))), sway = still ? 0 : Math.sin(clock * 5) * 1.5;
     if (need > 0.08) { const X = px + 8 - camX, Y = py + 9 - camY, m = G.shadowMap(X, Y, 118, solid), c = G.rgb('#ffb668'); out.push({ x: X, y: Y, r: 112 + sway, k: 1.15 * Math.min(1, need * 1.8), c, map: m, cone: beam, wide: 0.52, spill: 0.12 }, { x: hx0 - camX, y: hy0 - camY, r: 48 + sway, k: 0.62 * Math.min(1, need * 1.8), c, map: m }); }
-    G.relight(cx, W, H, amb, out);
+    G.relight(cx, W, H, amb, out, light);
   };
-  const rug = (M) => { const w = M.t[0].length, r = (a, b, c, d, e) => { cx.fillStyle = e; cx.fillRect(a, b, c, d); }, x = (w >> 1) * T - 24, y = (M.t.length - 4) * T + 4, c = { cottage: '#3f7f8a' }[M.mood] || (S.map.length % 2 ? '#a8444a' : '#4a6a9a'), l = G.mix(c, '#fff0c0', 0.5), d = G.mix(c, '#1d1430', 0.35); r(x, y, 64, 36, d); r(x + 1, y + 1, 62, 34, c); r(x + 3, y + 3, 58, 30, l); r(x + 4, y + 4, 56, 28, c); for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const X = x + 9 + i * 9, Y = y + 9 + j * 9; r(X, Y - 2, 1, 5, l); r(X - 2, Y, 5, 1, l); r(X, Y, 1, 1, d); } for (let i = 0; i < 64; i += 3) { r(x + i, y - 2, 1, 2, l); r(x + i, y + 36, 1, 2, l); } };
 
   // ---------- drawing: battle, at the same pixel size as the world and with the same ground ----------
   const SKY = { town: ['#3a5a94', '#6c9cc4', '#f0c89a'], marsh: ['#2c6470', '#5aa29a', '#d0dc9a'], cave: ['#2a1e30', '#4a3444', '#8a4e3e'], cliff: ['#3a64ae', '#78b0d8', '#f6dcb4'], boss: ['#150e28', '#2a1c48', '#4b3778'], city: ['#3a508a', '#7090bc', '#f0bc94'], meadow: ['#4470b4', '#94bcdc', '#fce09a'], wood: ['#183840', '#2c6460', '#6aa47a'], snow: ['#5480b8', '#a8c8e6', '#fbe8ee'], ice: ['#16243e', '#2f4f78', '#6aa0c8'], salt: ['#9a6488', '#e69c84', '#fde4b0'], glass: ['#2a1622', '#5a2f34', '#d0704a'], sea: ['#2c5288', '#5c9cbc', '#d0ece0'], vesper: ['#2c2664', '#6656a8', '#d8b8ec'] };
@@ -436,9 +486,9 @@
     let quake = 0; if (cast) quake = G.drawFx(hx, cast.move, cast.t, 'front', cd, cast.who); if (still) quake = 0; hx.restore();
     cx.globalAlpha = 1; cx.drawImage(half, Math.round((Math.random() - 0.5) * quake * 2), Math.round((Math.random() - 0.5) * quake * 2));
     // the fight is lit by where you are, by your lantern, and by the moves themselves
-    { const s0 = sky(), a = s0.map((v) => Math.min(1.02, 0.4 + v * 0.62)), dim = 1.02 - Math.max(...a), Ls = [{ x: ox + 60, y: 146, r: 92, k: 0.28 + dim, c: G.rgb('#ffc07a') }, { x: ox + 176, y: 124, r: 88, k: 0.2 + dim * 0.8, c: G.rgb('#ffe0b0') }]; if (cast) for (const q of G.fxLights(cast.move, cast.t, cd)) Ls.push({ x: ox + q.x * 2, y: q.y * 2, r: q.r * 2, k: q.k, c: G.rgb(q.c) }); G.relight(cx, W, H, cast ? a.map((v) => v * 0.9) : a, Ls); }
-    scene.pops = scene.pops.filter((p) => (p.t += dt) < 0.9); cx.textAlign = 'center'; cx.font = '26px "Jersey 10",monospace';
-    for (const p of scene.pops) { const x = ox + (p.w === 'a' ? 60 : 176), y = Math.round((p.w === 'a' ? 112 : 92) - p.t * 26); cx.fillStyle = '#1b1226'; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 2]]) cx.fillText(p.n, x + i, y + j); cx.fillStyle = p.c; cx.fillText(p.n, x, y); }
+    { const s0 = sky(), a = s0.map((v) => Math.min(1.02, 0.4 + v * 0.62)), dim = 1.02 - Math.max(...a), Ls = [{ x: ox + 60, y: 146, r: 92, k: 0.28 + dim, c: G.rgb('#ffc07a') }, { x: ox + 176, y: 124, r: 88, k: 0.2 + dim * 0.8, c: G.rgb('#ffe0b0') }]; if (cast) for (const q of G.fxLights(cast.move, cast.t, cd)) Ls.push({ x: ox + q.x * 2, y: q.y * 2, r: q.r * 2, k: q.k, c: G.rgb(q.c) }); G.relight(cx, W, H, cast ? a.map((v) => v * 0.9) : a, Ls, light); }
+    scene.pops = scene.pops.filter((p) => (p.t += dt) < 0.9); 
+    for (const p of scene.pops) { const x = ox + (p.w === 'a' ? 60 : 176), y = Math.round((p.w === 'a' ? 112 : 92) - p.t * 26); G.text(cx, String(p.n), x, y - 14, p.c, '#1b1226', true, 2); }
     if (ring) {
       if (!ring.over) { ring.a = (ring.a + dt * ring.spd) % 1; ring.t += dt * ring.spd; if (ring.t > 2.2) { fx('miss'); ring.end(); } }
       const X = ox + 176, Y = 122, Q = (c, x, y, w = 1) => { cx.fillStyle = c; cx.fillRect(Math.round(x), Math.round(y), w, w); }; // plotted, not stroked
@@ -447,16 +497,29 @@
       for (let i = 0; i < 3; i++) { cx.fillStyle = '#1b1226'; cx.fillRect(X - 24 + i * 17, Y + 56, 14, 14); cx.fillStyle = i < ring.notes ? '#ffd266' : '#5a4470'; cx.fillRect(X - 22 + i * 17, Y + 58, 10, 10); cx.fillStyle = i < ring.notes ? '#fff6d0' : '#7a6296'; cx.fillRect(X - 22 + i * 17, Y + 58, 10, 2); }
     }
   };
-  const drawTitle = () => {
-    const r = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, f = Math.floor(clock * 2) % 2, o = (W - 240) >> 1, B = ['#241f52', '#34306a', '#4e4a88', '#76629c', '#b47894', '#ec9c74', '#fcc888'];
-    B.forEach((c, i) => { r(0, i * 20, W, 21, c); if (i) for (let x = 0; x < W; x += 4) { r(x, i * 20 - 1, 2, 1, c); r(x + 2, i * 20 - 3, 1, 1, c); r(x + 1, i * 20 + 1, 1, 1, B[i - 1]); } });
-    for (let i = 0; i < 30; i++) r((i * 83) % W, (i * 41) % 66, 1, 1, (i + f) % 5 ? '#e9dcf5' : '#fff'); for (let y = 136; y < H; y += T) for (let x = 0; x < W; x += T) cx.drawImage(G.tile('~', 'cliff', (x * 3 + y) / T % 11 | 0, f, 0), x, y - T); r(0, 136, W, 1, '#fcc888'); for (let i = 0; i < 26; i++) r((i * 47 + f * 2) % W, 138 + (i * 13) % 34, 5 + i % 7, 1, i % 3 ? '#f0b080' : '#ffe0b0');
-    for (let y = 140; y < H; y++) { const e = Math.round(o + 146 - (y - 140) * 0.5 + Math.sin(y * 0.5) * 2.5); r(e, y, W, 1, '#6a5c84'); r(e, y, 3, 1, '#b8a4b8'); if (y % 8 < 2) r(e + 5 + (y * 7) % 24, y, 22, 1, '#4c4068'); if (y % 8 === 2) r(e + 5 + (y * 7) % 24, y, 14, 1, '#8a7a9c'); } for (let x = o + 144; x < W; x += T) cx.drawImage(G.tile('.', 'cliff', x % 11, 0, 0), x, 134 - T); r(o + 144, 148, W, 2, '#4a6a50');
-    cx.drawImage(G.lighthouse(1), o + 142, 62); cx.drawImage(G.tree('cliff', 1), o + 226, 102);
-    for (let x = -4; x < o + 134; x += T) for (let y = 176; y < H; y += T) cx.drawImage(G.tile('.', 'cliff', Math.abs(x * 3 + y) % 11, 0, 0), x, y - T); for (let x = 0; x < o + 136; x++) { const n = (x * 7) % 5; r(x, 173 + n % 3, 1, 4, '#78a468'); r(x, 173 + n % 3, 1, 1, '#c8dc90'); } r(o + 136, 176, 3, 32, '#4a6a50');
-    [['belbrine', 4], ['kilnub', 48], ['thatchet', 92]].forEach(([s, x], i) => { r(o + x + 6, 183, 30, 3, '#3e5c4c'); cx.drawImage(G.live(s, clock, i, 1), o + x - G.PAD, 146 - G.PAD); });
-    G.relight(cx, W, H, [0.74, 0.68, 0.84], [{ x: o + 183, y: 71, r: 130, k: 1.1, c: G.rgb('#ffd890') }, { x: o + 180, y: 71, r: 260, k: 0.9, c: G.rgb('#ffe0a0'), cone: Math.PI - 0.12 + Math.sin(clock * 0.45) * 0.34, wide: 0.06, spill: 0 }, { x: o + 68, y: 166, r: 74, k: 0.7, c: G.rgb('#ff9a4a') }, { x: o + 150, y: 130, r: 40, k: 0.5, c: G.rgb('#ffb25a') }]);
+  // The start screen: Vanehart on the headland at dusk, the lit coast behind it, and the name across the sky.
+  let still0 = null, stillW = 0; const drawTitle = () => {
+    const r = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }, t = still ? 0 : clock, SEA = 134, sx = W - 154, sy = 52;
+    if (!still0 || stillW !== W) { // everything that does not move is drawn once
+      const B = ['#16153a', '#201c4c', '#30285f', '#4a3570', '#6f4478', '#a85878', '#e07f66', '#f8b46a']; B.forEach((c, i) => { r(0, i * 17, W, 18, c); if (i) for (let x = 0; x < W; x += 4) { r(x, i * 17 - 1, 2, 1, c); r(x + 2, i * 17 - 3, 1, 1, c); r(x + 1, i * 17 + 1, 1, 1, B[i - 1]); } });
+      for (let i = 0; i < 46; i++) r((i * 83) % W, (i * 41) % 84, 1, 1, i % 6 ? '#b9b0e0' : '#ffffff'); for (const [x, y] of [[14, 70], [W - 20, 60], [46, 88]]) { r(x - 1, y, 3, 1, '#ffffff'); r(x, y - 1, 1, 3, '#ffffff'); }
+      const cloud = (x, y, z, c, hi) => { for (const [a, b, w, h] of [[0, 5, 46, 4], [5, 2, 30, 4], [12, 0, 14, 3], [-6, 7, 58, 2]]) r(x + a * z, y + b, w * z, h, c); r(x + 12 * z, y, 14 * z, 1, hi); r(x + 5 * z, y + 2, 7 * z, 1, hi); r(x + 26 * z, y + 2, 9 * z, 1, hi); }; cloud(8, 78, 1.2, '#7c4a80', '#e8937a'); cloud(W - 60, 92, 1.1, '#b8607a', '#ffc08a'); cloud(60, 104, 1, '#d87a6c', '#ffd49a');
+      for (let x = 0; x < W; x++) { const a = Math.round(8 + Math.sin(x * 0.045) * 5 + Math.sin(x * 0.13) * 2); r(x, SEA - a, 1, a, '#6a4274'); r(x, SEA - a, 1, 1, '#b06a80'); }
+      for (let y = SEA; y < 190; y++) { const k = (y - SEA) / 56; r(0, y, W, 1, G.mix('#c0687a', '#1c2458', Math.min(1, Math.ceil(k * 7) / 7 * 1.15))); } r(0, SEA, W, 1, '#ffd49a'); for (let i = 0; i < 70; i++) r((i * 47) % W, SEA + 2 + (i * 13) % 50, 3 + i % 8, 1, i % 3 ? '#e88f78' : '#ffc890');
+      { const x = 20, y = SEA - 34; for (let j = 0; j < 14; j++) r(x - 13 - j * 0.7, SEA - 6 + j, 36 + j * 1.5, 1, j < 1 ? '#8a5a7c' : j % 4 ? '#38264e' : '#4a3260'); for (let j = 0; j < 30; j++) { const w = 7 + (j >> 3); r(x + 4 - (w >> 1), y + j, w, 1, (j >> 3) % 2 ? '#c04a4a' : '#e8d8c8'); r(x + 4 + (w >> 1) - 2, y + j, 2, 1, (j >> 3) % 2 ? '#80304a' : '#9a86a0'); } r(x, y - 1, 9, 2, '#38264e'); r(x + 1, y - 7, 7, 6, '#fff3c0'); r(x + 3, y - 7, 1, 6, '#c88a44'); r(x, y - 9, 9, 2, '#80304a'); r(x + 2, y - 11, 5, 2, '#c04a4a'); }
+      still0 = document.createElement('canvas'); still0.width = W; still0.height = H; still0.getContext('2d').drawImage(cv, 0, 0); stillW = W;
+    }
+    cx.globalAlpha = 1; cx.drawImage(still0, 0, 0); for (let i = 0; i < 12; i++) if (Math.sin(t * 2 + i * 2.3) > 0.55) r((i * 83 * 6) % W, (i * 41 * 6) % 84, 1, 1, '#16153a'); for (let i = 0; i < 22; i++) if ((i + Math.floor(t * 2.4)) % 3 === 0) r((i * 61 + 11) % W, SEA + 4 + (i * 17) % 46, 4 + i % 5, 1, '#ffe0a8');
+    const crag = (x) => 195 - Math.round(Math.min(14, Math.max(0, x - 20) * 0.16)) + Math.round(Math.sin(x * 0.21) * 1.4 + Math.sin(x * 0.07) * 2);
+    for (let x = 0; x < W; x++) { const y = crag(x); r(x, y - 6, 1, H - y + 6, '#2c2a58'); if ((x * 7) % 5 < 3) r(x, y - 8, 1, 3, '#2c2a58'); }
+    const breath = Math.sin(t * 1.7) > 0 ? 1 : 0, m = G.mascot(); cx.drawImage(m, 0, 0, m.width, 92, sx, sy + breath, m.width, 92); cx.drawImage(m, 0, 92, m.width, m.height - 92, sx, sy + 92, m.width, m.height - 92); if (breath) cx.drawImage(m, 0, 91, m.width, 1, sx, sy + 92, m.width, 1);
+    for (let x = 0; x < W; x++) { const y = crag(x) + 5, n = (x * 37 + (x * x) % 11) % 23, h = 3 + n % 6, lean = Math.round(Math.sin(t * 1.4 + x * 0.08) * 1.2); r(x, y, 1, H - y, x % 9 < 2 ? '#38356c' : '#322f62'); r(x, y - 1, 1, 3, '#5a5a94'); r(x, y - h, 1, h, '#4c4c86'); if (n % 4 === 0) { r(x + lean, y - h - 2, 1, 3, '#8a7ac0'); r(x + lean, y - h - 3, 1, 1, '#e08ac0'); } if (n === 5) { r(x, y + 9, 5, 1, '#5a5a94'); r(x + 1, y + 17, 7, 1, '#46447e'); } }
+    if (clock - blink > 0) for (let i = 0; i < 9; i++) { const a = t * 0.5 + i * 2.4, x = (i * 53 + Math.sin(a) * 16 + W) % W, y = 150 + (i * 29) % 44 + Math.cos(a * 1.3) * 6; if (Math.sin(t * 2.2 + i * 1.9) > -0.2) { r(x - 1, y, 3, 1, '#ffb347'); r(x, y - 1, 1, 3, '#ffb347'); r(x, y, 1, 1, '#ffffff'); } }
+    const fl = Math.sin(t * 9) * 2 + Math.sin(t * 5.3) * 2;
+    G.relight(cx, W, H, [0.86, 0.8, 0.98], [{ x: sx + 25, y: sy + 53, r: 74 + fl, k: 0.75, c: G.rgb('#ffb458') }, { x: sx + 98, y: sy + 56, r: 74 - fl, k: 0.75, c: G.rgb('#ffb458') }, { x: 24, y: SEA - 38, r: 40, k: 0.7, c: G.rgb('#ffdc90') }, { x: 24, y: SEA - 38, r: 190, k: 0.55, c: G.rgb('#ffe0a0'), cone: Math.sin(t * 0.4) * 0.5 - 0.16, wide: 0.05, spill: 0 }], light);
+    const g = G.logo(); cx.drawImage(g, Math.round((W - g.width) / 2), 1); if ($('sheet').hidden && (still || clock % 1.3 < 0.9) && !started) { G.text(cx, 'PRESS START', 8, 197, '#fff6d0', '#1a1030'); }
   };
+  let started = false; const blink = 0;
 
   // ---------- main loop ----------
   let shown = 0;
@@ -465,25 +528,30 @@
     if (!$('sheet').hidden && clock - shown > 0.14) { shown = clock; const im = $('body').querySelectorAll('img[data-sp]'); if (im.length < 12) im.forEach((e, i) => { e.src = G.liveURL(e.dataset.sp, clock + i * 0.5); }); } // menu portraits move too
     if (mode === 'title') return drawTitle();
     if (mode === 'battle') return scene && drawBattle(dt);
-    if (walk) { walk.p += dt * (has('sailed') ? 8 : 6); if (walk.p >= 1) { walk = null; arrive(); } }
-    if (!walk && !busy && held.length && $('sheet').hidden) { const d = held[held.length - 1], [dx, dy] = DIR[d]; S.dir = d; if (!blocked(S.x + dx, S.y + dy) && !things().some((i) => i[1] === S.x + dx && i[2] === S.y + dy)) { S.x += dx; S.y += dy; walk = { p: Math.min(0.9, dt * (has('sailed') ? 8 : 6)) }; } }
-    if ($('sheet').hidden && !busy) for (const m of motes) {
+    S.secs = (S.secs || 0) + dt; if (walk) { walk.p += dt * (has('sailed') ? 8 : 6); if (walk.p >= 1) { walk = null; arrive(); } }
+    if (!walk && !busy && held.length && pause < 0 && $('sheet').hidden) { const d = held[held.length - 1], [dx, dy] = DIR[d]; S.dir = d; if (!blocked(S.x + dx, S.y + dy) && !things().some((i) => i[1] === S.x + dx && i[2] === S.y + dy)) { S.x += dx; S.y += dy; walk = { p: Math.min(0.9, dt * (has('sailed') ? 8 : 6)) }; } }
+    if ($('sheet').hidden && !busy && pause < 0) for (const m of motes) {
       m.fx += (m.x - m.fx) * Math.min(1, dt * 4); m.fy += (m.y - m.fy) * Math.min(1, dt * 4); m.t -= dt;
       if (m.t < 0) { m.t = 1.2 + Math.random() * 2; const [dx, dy] = DIR[pick('udlr')]; if (G.GRASS.has(tileAt(m.x + dx, m.y + dy)) && !motes.some((o) => o.x === m.x + dx && o.y === m.y + dy) && !(m.x + dx === S.x && m.y + dy === S.y)) { m.x += dx; m.y += dy; } }
     }
     drawWorld(dt);
   };
-  const loop = (t) => { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.paused) tick(dt); requestAnimationFrame(loop); };
+  const loop = (t) => { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.paused) { const a = performance.now(); tick(dt); pace(performance.now() - a, dt); } requestAnimationFrame(loop); };
+  const pace = (ms, dt) => { const want = opt.light || 'auto'; if (want !== 'auto') { light = want === 'light'; return; } if (dt < 0.05) slow += ((ms > 9 ? 1 : 0) - slow) * 0.03; if (!light && slow > 0.6) light = true; }; // once it has dropped, it stays dropped until you say otherwise
 
   // ---------- input ----------
   const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', w: 'u', s: 'd', a: 'l', d: 'r' };
-  const down = (d) => { held = held.filter((x) => x !== d); held.push(d); }, up = (d) => { held = held.filter((x) => x !== d); };
+  const down = (d) => { if (pause >= 0) { if (d === 'u' || d === 'd') { fx('tap'); point(pause + (d === 'd' ? 1 : -1)); } return; } held = held.filter((x) => x !== d); held.push(d); }, up = (d) => { held = held.filter((x) => x !== d); };
   addEventListener('keydown', (e) => {
     G.audio.start(); const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, d = KEYS[k];
-    if (!$('sheet').hidden) { if (k === 'Escape' && !$('sx').hidden) closeSheet(); return; }
+    if (!$('sheet').hidden) { 
+      if (e.target.tagName === 'INPUT') return; if (k === 'Escape' || k === 'x' || k === 'Backspace') { e.preventDefault(); return goBack(); }
+      if (d) { e.preventDefault(); const all = [...$('sheet').querySelectorAll('button:not([hidden]):not(:disabled)')], at = all.indexOf(document.activeElement); all[(at + (d === 'd' || d === 'r' ? 1 : -1) + all.length) % all.length]?.focus(); } return; }
+    if (mode === 'title') { if (!started && ['Enter', ' ', 'z'].includes(k)) { e.preventDefault(); pressStart(); } return; }
+    if (pause >= 0) { if (k === 'Escape' || k === 'x' || k === 'm') { e.preventDefault(); return unpause(); } if (d) { e.preventDefault(); return down(d); } if (['Enter', ' ', 'z'].includes(k)) { e.preventDefault(); if (!e.repeat) choose(); return; } }
     if (d && mode === 'walk') { e.preventDefault(); if (!e.repeat) down(d); return; }
     if (['Enter', ' ', 'z'].includes(k) && !e.repeat) { if (ring || press) { e.preventDefault(); return act(); } if (document.activeElement?.tagName === 'BUTTON' && !['bA', 'bM'].includes(document.activeElement.id) && !document.activeElement.closest('#pad')) return; if (mode === 'walk') { e.preventDefault(); act(); } }
-    if ((k === 'm' || k === 'x') && mode === 'walk') menu();
+    if ((k === 'm' || k === 'x' || k === 'Escape') && mode === 'walk') menu();
     if (mode === 'battle' && /^[1-9]$/.test(k)) $('moves').children[k - 1]?.click();
   });
   addEventListener('keyup', (e) => { const d = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (d) up(d); });
@@ -495,9 +563,13 @@
     for (const v of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(v, () => { if (cur) up(cur); cur = null; });
   }
   $('bA').onclick = act; $('bM').onclick = () => menu(); $('ring').onpointerdown = (e) => { e.preventDefault(); ring?.hit(); }; $('ring').onclick = (e) => { if (e.detail === 0) ring?.hit(); };
-  $('stage').onclick = (e) => { if (press && !e.target.closest('button')) press(); };
+  $('stage').onclick = (e) => { if (mode === 'title' && !started) return pressStart(); if (pause >= 0 && !e.target.closest('#pause')) return unpause(); if (press && !e.target.closest('button')) press(); };
 
+  const pressStart = () => { if (started) return; started = true; G.audio.start(); fx('lamp'); show('bS', false); show('bNew'); show('bGo', !!load()); $('bNew').textContent = 'New game'; delete $('bNew').dataset.sure; $(load() ? 'bGo' : 'bNew').focus({ preventScroll: true }); };
+  const toTitle = () => { save(); mode = 'title'; started = false; unpause(); show('walk', false); show('cover'); show('start'); show('bS'); show('bGo', false); show('bNew', false); $('place').classList.remove('on'); $('rig').classList.add('front'); };
+  $('bS').onclick = pressStart;
   const begin = async (cont) => {
+    unpause(); $('rig').classList.remove('front');
     show('cover', false); show('start', false); show('walk'); show('dlg', false); mode = 'walk'; busy = false; held = [];
     if (!has('starter')) { S = fresh(); }
     enter(S.map, S.x, S.y, true);
@@ -507,10 +579,10 @@
   $('bNew').onclick = (e) => { if (!$('bGo').hidden && !e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Erase old save?'; return; } G.audio.start(); S = fresh(); begin(); };
   const hot = globalThis.claude?.hot;
   hot?.snapshot?.(() => (S && mode === 'walk' ? { S } : {}));
-  fit(); addEventListener('resize', fit);
-  const boot = (d) => { if (d?.S?.v === 1 && G.MAPS[d.S.map]) { S = heal1(d.S); save(); } $('bGo').hidden = !load(); requestAnimationFrame(loop); };
+  G.dress(); fit(); addEventListener('resize', fit);
+  const boot = (d) => { if (d?.S?.v === 1 && G.MAPS[d.S.map]) { S = heal1(d.S); save(); } requestAnimationFrame(loop); };
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
   if (matchMedia('(pointer:coarse)').matches) $('hint').textContent = 'Slide on the pad to walk. Tap Act to talk and look.';
   // hooks for tests/play.py
-  G.dbg = { get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get ring() { return ring; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, spawn, has, folk, tileAt };
+  G.dbg = { get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get ring() { return ring; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, get pause() { return pause; }, get light() { return light; }, set light(v) { opt.light = v; }, setLight(v) { light = v; }, toTitle, spawn, has, folk, tileAt };
 }

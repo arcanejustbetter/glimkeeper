@@ -76,7 +76,7 @@ BOT="""async (starter)=>{
  let miss=[];for(const i of G.PICKUPS)if(!D.has('i_'+i.slice(0,3))){if(i[0]!==D.S.map){const t={toll:'brass',wood:'wex',pass:'fold',under:'cairn',salt:'dun',glass:'dun',mile:'vesper'}[i[0]]||i[0];fly(t);await settle();await to(i[0])}try{await use(i[1],i[2])}catch(e){}if(!D.has('i_'+i.slice(0,3)))miss.push(i.slice(0,3).join())} note('pickups missed: '+(miss.join(' ')||'none'));
  // an old light, forced to appear, befriended through the normal path
  for(const m of Object.keys(G.MAPS).filter(m=>G.MAPS[m].rare)){const o=G.odds;G.odds=()=>1;D.enter(m,D.S.x,D.S.y);G.odds=o;for(let n=0;n<9&&!D.S.got[G.MAPS[m].rare];n++){await roostOf();D.enter(m,D.S.x,D.S.y);const q=D.motes.find(q=>q.rare);if(!q)throw Error('old light did not stay on '+m);D.meet(q);await settle()}} note('old lights '+Object.keys(D.S.got).filter(k=>G.SPECIES[k].rank==='old').length+' of 7, kinds '+Object.keys(D.S.got).length+' of '+G.ORDER.length);
- for(const t of ['Glims','Bag','Map','Notes','Game']){D.menu(t);await Z();if(!$('body').textContent)throw Error('empty tab '+t);D.closeSheet()}
+ for(const t of ['Glims','Bag','Map','Notes','Keeper','Options']){D.menu(t);await Z();if(!$('body').textContent)throw Error('empty tab '+t);D.closeSheet()}
  }
  return {log,wildTrainingFights:fights,wardenLosses:losses,turns,saved:!!localStorage.getItem('glimkeeper-save-1')}}"""
 with sync_playwright() as p:

@@ -17,8 +17,9 @@ No build step and no image or sound files: all art and music is drawn and played
     python3 tests/showcase.py out/  # picture sheets of places and battles
     python3 tests/motion.py out/    # animated sheet of idle loops
     python3 tests/moves.py out/     # every move drawn in a battle, plus an animated sheet
-    python3 tests/phone.py out/     # pixel crispness and frame cost on common screens
-    python3 tests/menu.py out/      # every menu tab
+    python3 tests/phone.py out/     # pixel crispness and frame cost, also with the processor slowed down
+    python3 tests/menu.py out/      # the pop-up menu, every page behind it, and the start screen
+    python3 tests/fit.py            # every control stays on screen at 12 window sizes
     python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
@@ -30,6 +31,9 @@ No build step and no image or sound files: all art and music is drawn and played
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
 | `js/sprites2.js` | Mainland creature art |
+| `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
+| `js/interiors.js` | Rooms, drawn whole by region and by trade |
+| `js/ui.js` | Pixel frames for panels and buttons, item pictures, the map |
 | `js/signature.js` | One signature move per creature, and the effect script for every move |
 | `js/fx.js` | Effect steps, small pictures and props, attack stances, open-mouth frames |
 | `js/battle.js` | Battle rules, with no drawing code |
@@ -64,6 +68,10 @@ No build step and no image or sound files: all art and music is drawn and played
 - Outlines are a dark version of the colour they touch, lighter on the lit side.
 - Creatures are drawn with shapes; shading and outlines are added by `ball`, `poly` and `done`, so a style change there restyles everything.
 - Idle animation is worked out from each single drawing in `G.frame`: eight frames, with a way of moving set in `MOVE` (tail, flap, sway, hang, buzz, spin, or plain breathing). Fire uses four flame shapes plus climbing heat.
+- `ink` in `js/sprites.js` finishes every creature: texture by material (`TEX`), a line wherever one part sits in front of another, and small details brought onto the same fine grid as the body.
+- Vanehart is the mascot. The start screen and battles share one plan (`plot` in `js/title.js`), plotted fresh at each size.
+- Frames are painted in `js/ui.js` and handed to CSS as borders. `--u` is one game pixel. Red is only for things that destroy.
+- Lighting drops to half detail by itself when frames run long. Options can force either.
 - Terrain edges are drawn by `G.edge` wherever two kinds of ground meet.
 
 ## Adding a move effect

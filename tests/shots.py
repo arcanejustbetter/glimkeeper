@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.route('**/fonts.g*',lambda r:r.fulfill(content_type='text/css',body='@font-face{font-family:"Jersey 10";src:url(/f/j.woff2)}@font-face{font-family:"Atkinson Hyperlegible";src:url(/f/a.woff2)}@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;src:url(/f/b.woff2)}')); F='/tmp/f/node_modules/@fontsource/'; [pg.route('**/f/'+k,functools.partial(lambda v,r:r.fulfill(path=F+v),v)) for k,v in {'j.woff2':'jersey-10/files/jersey-10-latin-400-normal.woff2','a.woff2':'atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2','b.woff2':'atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2'}.items()]
     pg.on('pageerror',lambda e:print('ERR',e)); pg.on('console',lambda m:m.type=='error' and 'ERR_FAILED' not in m.text and print('CON',m.text))
     pg.goto('http://127.0.0.1:8123/'); pg.wait_for_timeout(600); pg.screenshot(path=out+'/1title.png')
-    pg.evaluate("GK.fast=true"); pg.click('#bNew'); pg.wait_for_timeout(300); pg.screenshot(path=out+'/2pick.png')
+    pg.evaluate("GK.fast=true"); pg.click('#bS'); pg.click('#bNew'); pg.wait_for_timeout(300); pg.screenshot(path=out+'/2pick.png')
     pg.click('[data-k=kilnub]'); pg.wait_for_timeout(300); pg.screenshot(path=out+'/3house.png')
     for i,(m,x,y,fl) in enumerate([('saltmere',10,10,''),('marsh',15,8,''),('marsh',4,8,'marsh'),('hollow',13,9,''),('gale',11,10,''),('lamp',6,7,'')]):
         pg.evaluate("([m,x,y,f])=>{if(f)GK.dbg.S.flags[f]=1;GK.dbg.enter(m,x,y)}",[m,x,y,fl]); pg.wait_for_timeout(500); pg.screenshot(path=f'{out}/4map{i}.png')
