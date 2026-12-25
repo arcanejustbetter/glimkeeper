@@ -1,6 +1,6 @@
 // The three starter families: a bear, a seal and a lion. Sixty-four pixels, four flat tones to a coat (see G.EM in js/ink.js)
 (function (G) {
-  const B = G.BEAST, far = G.far, { tube, oval, petal } = G, X = '#f8f8f8', K = '#101010';
+  const B = G.BEAST, far = G.far, as = G.as, { tube, oval, petal } = G, X = '#f8f8f8', K = '#101010';
   const R = (s) => { const v = s.split(' ').map((c) => '#' + c); v.coat = 1; return v; }; // line, deep, shade, base, light, shine
   // small faces. k line, w white, i iris, l its light
   const E = {
@@ -50,7 +50,7 @@
     p.a(COAL, tube('38,46,7.6 44,51,6.4 42,56,5'), 0, 0, { open: [[38, 42, 7]] }).a(HIDE, oval(39, 57.8, 7.8, 3.8)); toes(p, '31,58 35,59 39,59');
     p.fire(26, 17, 20, 25 * flare, { lean: 0.22, ph: 0.5 });
     p.move({ y: t * 0.6 * (1 - hit), k: 0.86, at: [21, 33] }, () => {
-      p.a(COAL, oval(14, 11, 3.2)).a(COAL, oval(36, 10, 4)).c(PINK, oval(36, 10.4, 2));
+      p.a(COAL, oval(12.4, 10, 4)).a(COAL, oval(36, 9.4, 4.6)).c(PINK, oval(36, 10.4, 2));
       p.a(COAL, '9,17 12,11 19,8 29,8 36,12 39,18 38,25 41,30* 35,29 33,34* 27,31 17,31 11,27', 0, 1, { whole: 0.6 }); p.a(CR, '4,22 7,18 14,16 20,19 22,24 18,29 10,30 5,27', 0, 0, { face: 1, cast: 0 });
       p.px(5, 18, 'kwkkk/kkkkk/.kkk.', { k: K, w: '#a08890' }); if (p.open) p.px(6, 23, 'kkkkkkkkkkkk/kwrrrrrrwrrk/krrrrrrrrrk./.kwrrrrwk../..kkkkkk...', { k: K, w: X, r: '#d03030' }); else p.px(6, 25, '.w.......w..k/kkkkkkkkkkkk.', { k: '#401010', w: X });
       eye(p, 23, 15, 'glare', '#f8a020', '#f8d060'); eye(p, 12, 15, 'glaref', '#f8a020', '#f8d060'); });
@@ -59,7 +59,7 @@
       p.a(COAL, tube(`42,28,7.6 ${(42 + ex) / 2},${ey - 0.6},7 ${ex},${ey},6`), 0, 0, { open: [[41, 28, 7]] }).a(HIDE, tube(`${ex + Math.sin(a) * 2},${ey - Math.cos(a) * 2},6.2 ${x},${y},5.8`), 0, 0, {}); crack(`${ex + Math.sin(a) * 1 + 2},${ey - Math.cos(a) * 1} ${ex + Math.sin(a) * 5 - 1},${ey - Math.cos(a) * 5} ${ex + Math.sin(a) * 8 + 1},${ey - Math.cos(a) * 8}`); fist(HIDE, x, y, 1); }
   };
   // ---- the seals
-  const PUP = R('183058 2850a0 5090d8 88c8f0 b8e8f8 f8f8f8'), WAVE = R('102050 1840a0 2870d0 48a8f0 90d8f8 e0f8f8'), DEEP = R('101838 203068 3858a0 5888c8 90b8e0 d0e8f8'), FIN = R('101838 183078 2850b0 4078d0 70a8e8 b0d8f8'), WH = R('485078 8898c0 c0d0e8 f0f8f8 f8f8f8 f8f8f8'), IV = { k: K, d: '#887880', m: '#d8c8b8', l: '#f8f4e0' }, DROP = R('1858a0 3090d8 58c0f0 98e8f8 d8f8f8 f8f8f8');
+  const PUP = R('183058 2850a0 5090d8 88c8f0 b8e8f8 f8f8f8'), WAVE = R('102050 1840a0 2870d0 48a8f0 90d8f8 e0f8f8'), DEEP = R('101838 203068 3858a0 5888c8 90b8e0 d0e8f8'), FIN = R('101838 183078 2850b0 4078d0 70a8e8 b0d8f8'), WH = R('485078 8898c0 c0d0e8 f0f8f8 f8f8f8 f8f8f8'), IV = { k: K, d: '#887880', m: '#d8c8b8', l: '#f8f4e0' }, DROP = as(R('1858a0 3090d8 58c0f0 98e8f8 d8f8f8 f8f8f8'), 'gloss');
   B.belbrine = (p) => { // a harbour seal pup in the shape seals make when they are happiest
     const t = p.s(), up = p.k('0:0 .2:-10 .35:4 .5:-10 .65:4 .85:0');
     p.move({ r: t * 8 + up, at: [48, 52] }, () => { p.a(far(FIN), petal(55, 43, -128, 13, 5)); p.a(PUP, tube('41,55,6.4 50,51,5.4 55,44,3.6')); p.a(FIN, petal(55, 44, -40, 13, 5)); });
@@ -74,7 +74,7 @@
   B.knellcrab = (p) => { // Swellop: bolt upright, chest out, balancing a bead of sea it will not explain
     const t = p.s(), toss = p.k('0:0 .2:-14 .35:0 .5:-18 .65:0 .85:0'); p.move({ r: t * 8, at: [47, 57] }, () => p.a(far(FIN), petal(48, 57, -42, 17, 5)).a(FIN, petal(48, 58, -8, 16, 4.6)));
     p.move({ r: -t * 9 - 4, at: [20, 38] }, () => p.a(far(FIN), tube('21,38,4.4 11,41,4.4 2,36,1.2*')));
-    p.a(WAVE, '20,20 30,18 34,26 34,35 38,43 46,51 53,56 51,60 40,61 27,60 20,54 17,44 18,32', 0, 0, { whole: 0.8 }); p.c(WH, '10,24* 22,24 26,34 28,46 34,56 36,66* 8,66*');
+    p.a(WAVE, '21,20 30,18 33,25 34,34 40,41 48,48 54,55 51,60 40,61.4 27,60.6 18,55 14,46 16,34 21,27', 0, 0, { whole: 0.8 }); p.c(WH, '8,24* 23,24 26,33 28,44 34,55 36,66* 6,66*');
     p.move({ r: t * 11 - p.k('0:0 .25:26 .5:-6 .75:20 1:0'), at: [31, 38] }, () => p.a(FIN, tube('31,38,5 40,44,4.8 50,44,1.2*'), 0, 0, { open: [[30, 37, 5]] }));
     p.move({ r: t * 3 - 6, k: 0.88, at: [28, 25] }, () => { p.move({ y: toss }, () => p.a(DROP, oval(3, 7.6, 5.4, 5.4), 0, 1, { cast: 0 }).px(0, 4, '.ww/w', { w: X }, 1));
       p.a(WAVE, '1,17 4,13 11,11 18,7 27,7 34,12 37,19 35,26 28,30 18,29 8,26 3,22', 0, 1, { whole: 0.7 }); p.c(FIN, '18,0* 44,2* 44,34* 33,25 30,16 24,10', { b: 1 });
@@ -95,7 +95,7 @@
       eye(p, 20, 8, 'glare', '#f8c030', '#f8e078'); eye(p, 9, 8, 'glaref', '#f8c030', '#f8e078'); });
   };
   // ---- the lions
-  const LI = R('502810 a05828 d89048 f8c870 f8e8a8 f8f8d8'), LC = R('684020 b08850 e0c088 f8f0d0 f8f8f8 f8f8f8'), LF = R('103818 186830 30a040 68d050 b0f080 e0f8b8'), WT = R('582008 a04808 d88010 f8b828 f8e060 f8f8b0'), MANE = R('401808 803008 b86010 e09020 f8c040 f8e080');
+  const LI = R('502810 a05828 d89048 f8c870 f8e8a8 f8f8d8'), LC = R('684020 b08850 e0c088 f8f0d0 f8f8f8 f8f8f8'), LF = as(R('103818 186830 30a040 68d050 b0f080 e0f8b8'), 'leaf'), WT = as(R('582008 a04808 d88010 f8b828 f8e060 f8f8b0'), 'leaf'), MANE = as(R('401808 803008 b86010 e09020 f8c040 f8e080'), 'leaf');
   const leaf = (p, r, x, y, a, l, w, o) => { const q = a * Math.PI / 180; p.a(r, petal(x, y, a, l, w), 0, 0, { cast: 0.6, whole: 0.7, ...o }); if (l > 8) p.line(r[2], `${x + Math.cos(q) * l * 0.3},${y + Math.sin(q) * l * 0.3} ${x + Math.cos(q) * l * 0.76},${y + Math.sin(q) * l * 0.76}`); return p; };
   const ring = (p, r, x, y, n, a0, a1, r0, l, w, o = {}) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1), q = a * Math.PI / 180, L = l * (i % 2 ? o.odd || 0.88 : 1) * p.k(o.flare || '0:1 .3:1.08 .7:1.08 1:1'), S = p.s(i * 0.13) * 4 + p.k('0:0 .15:14 .25:-14 .35:14 .45:-14 .55:9 .65:-5 .8:0') * (o.shake || 0); leaf(p, r, x + Math.cos(q) * r0 * (o.sq || 1), y + Math.sin(q) * r0, a + S, L, w); } };
   const tail = (p, l, k, r = LF) => { p.a(LI, p.whip(l, 16)); const [X0, Y0, A] = p.tip; return [X0, Y0, A, k, r]; };
@@ -103,7 +103,7 @@
     const t = p.s(), wag = t * 11 + p.k('0:0 .12:20 .24:-16 .36:20 .48:-16 .6:20 .8:0'); p.move({ r: wag, at: [47, 38] }, () => { const [x, y, a] = tail(p, '46,40,2.6 52,35,2.3 54,27,2.1 51,20,1.8'); leaf(p, LF, x, y, -112 + a * 1.3, 13, 4.6); });
     p.a(far(LI), tube('40,47,5 44,54,3.6 41,58,3')).a(far(LI), oval(39, 59, 4.4, 2.2)); p.move({ x: p.k('0:0 .3:3 .45:3 .52:-4 .7:0') }, () => {
       p.a(far(LI), tube('20,54,3.6 11,58,3.2')).a(far(LI), oval(7, 58.6, 4.4, 2.6)); p.a(LI, '18,50 24,43 34,41 44,37 51,40 54,47 51,54 43,57 30,57 20,58', 0, 0, { whole: 0.8 }); p.c(LC, '16,57* 28,54 38,55 36,66* 14,66*');
-      p.a(LI, tube('48,46,6.6 50,53,4.6 47,58,3.4'), 0, 0, { open: [[47, 44, 6]] }).a(LI, oval(45, 58.8, 5.4, 2.6)); toes(p, '40,58 43,59'); p.a(LI, tube('27,53,4.6 19,57,3.8'), 0, 0, { open: [[28, 52, 4]] }).a(LI, oval(14, 58.8, 5.6, 2.8)); toes(p, '9,58 12,59 15,59');
+      p.a(LI, tube('48,46,6.6 50,53,4.6 47,58,3.4'), 0, 0, { open: [[47, 44, 6]] }).a(LI, oval(45, 58.8, 5.4, 2.6)); toes(p, '40,58 43,59'); p.a(LI, tube('27,53,4.6 19,57,3.8'), 0, 0, { open: [[28, 52, 4]] }).a(LI, oval(14, 58.8, 5.6, 2.8)); toes(p, '9,58 12,59');
       if (p.back) { ring(p, LF, 22, 37, 5, -70, 238, 0.4, 11, 4.4); ring(p, LF, 22, 38, 8, -56, 268, 5, 10, 4.4); }
       ring(p, far(LF), 21, 40, 9, -70, 250, 9, 12.5, 4.6, { shake: 1 }); ring(p, LF, 21, 39, 9, -52, 232, 8.4, 10.6, 4.6, { shake: 1 });
       p.a(LI, oval(11, 28, 3.8)).a(LI, oval(31, 26, 4.6)).c(PINK, oval(31, 26.4, 2.4)); p.a(LI, '6,38 8,31 14,26 23,25 31,28 35,34 34,42 28,47 19,49 11,47 7,43', 0, 1, { whole: 0.6 }); p.a(LC, oval(13.6, 43, 6.4, 4.4), 0, 0, { face: 1, cast: 0, noline: 1 });
@@ -130,7 +130,7 @@
       if (p.back) { ring(p, MANE, 21, 20, 6, -70, 238, 0.4, 13, 5); ring(p, MANE, 21, 22, 10, -56, 270, 8, 14, 5); }
       ring(p, far(MANE), 21, 22, 13, -96, 236, 12, 18, 5, { odd: 0.8, flare: '0:1 .25:.9 .42:1.16 .7:1.1 1:1' }); ring(p, WT, 21, 22, 11, -88, 212, 10.4, 13.4, 4.8);
       p.a(LI, oval(10, 11, 3.6)).a(LI, oval(31, 10, 4.4)).c(PINK, oval(31, 10.4, 2.2)); p.a(LI, '6,22 8,14 15,10 26,10 33,14 35,22 33,29 27,34 18,36 10,33', 0, 1, { whole: 0.6 }); p.a(LC, '5,26 9,22 16,22 22,24 23,30 18,36 13,40* 8,35 5,30', 0, 0, { face: 1, cast: 0 });
-      p.px(9, 21, 'kkwkkk/kkkkkk/.kkkk.', { k: '#602020', w: '#e09088' }); if (p.open) p.px(7, 26, 'kkkkkkkkkkkkk/kwrrrrrrrrwrk/.krrrppprrrk./..kwrrrrwkk../...kkkkkk....', { k: K, w: X, r: '#a02838', p: '#f07888' }); else p.px(6, 25, '.....k......./k....k......k/.kk.k.kk..kk./..kwk...kkkw.', { k: '#502810', w: X });
+      p.px(9, 21, 'kkwkkk/kkkkkk/.kkkk.', { k: '#602020', w: '#e09088' }); if (p.open) p.px(7, 26, 'kkkkkkkkkkkkk/kwrrrrrrrrwrk/.krrrppprrrk./..kwrrrrwkk../...kkkkkk....', { k: K, w: X, r: '#a02838', p: '#f07888' }); else p.px(6, 25, '.....k......./.....k......./..kkk.kk...k./.k..w...kkkw.', { k: '#502810', w: X });
       p.c(LI, '15,11* 22,11 19,19*', { t: -1 }); eye(p, 23, 16, 'glare', '#f8a020', '#f8d060'); eye(p, 10, 16, 'glaref', '#f8a020', '#f8d060'); });
   };
 })(globalThis.GK = globalThis.GK || {});
