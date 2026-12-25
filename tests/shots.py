@@ -13,7 +13,7 @@ with sync_playwright() as p:
     for i,(m,x,y,fl) in enumerate([('saltmere',10,10,''),('marsh',15,8,''),('marsh',4,8,'marsh'),('hollow',13,9,''),('gale',11,10,''),('lamp',6,7,'')]):
         pg.evaluate("([m,x,y,f])=>{if(f)GK.dbg.S.flags[f]=1;GK.dbg.enter(m,x,y)}",[m,x,y,fl]); pg.wait_for_timeout(500); pg.screenshot(path=f'{out}/4map{i}.png')
     pg.evaluate("GK.fast=false;GK.dbg.S.party=[GK.make('kilnarch',14),GK.make('ocarowl',14)];GK.dbg.enter('marsh',15,8);GK.dbg.battle([GK.make('rushlin',14)],'wild');0"); pg.wait_for_timeout(1900); pg.screenshot(path=out+'/5fight.png')
-    pg.click('[data-t=attune]'); pg.wait_for_timeout(500); pg.screenshot(path=out+'/6lantern.png')
+    pg.click('[data-t=lamp]'); pg.wait_for_timeout(500); pg.screenshot(path=out+'/6lantern.png')
     pg.wait_for_function("!GK.dbg.scene?.snare",timeout=9000); print('attuned', pg.evaluate("document.getElementById('say').textContent"))
     pg.evaluate("GK.dbg.enter('marsh',5,7);0"); pg.wait_for_timeout(100)
     pg.evaluate("GK.dbg.S.dir='l';GK.dbg.act();0"); pg.wait_for_timeout(1500); pg.screenshot(path=out+'/6talk.png')

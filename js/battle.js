@@ -67,7 +67,7 @@
       if (M.up) { for (const s in M.up) me[s] = Math.min(2, me[s] + M.up[s]); this.ev('stat', { w, up: 1, text: `${this.name(w)} sharpens up.` }); }
       if (t.hp > 0) {
         if (M.down) { for (const s in M.down) them[s] = Math.max(-2, them[s] - M.down[s]); this.ev('stat', { w: o, up: 0, text: `${this.name(o)}'s guard slips.` }); }
-        if (M.burn) { them.burn = M.burn; this.ev('stat', { w: o, up: 0, text: `${this.name(o)} catches light.` }); }
+        if (M.burn && them.cool) this.ev('msg', { text: `The balm holds. ${this.name(o)} does not catch.` }); else if (M.burn) { them.burn = M.burn; this.ev('stat', { w: o, up: 0, text: `${this.name(o)} catches light.` }); }
         if (M.steal && them.glow > 0) { them.glow--; me.glow = Math.min(CAP, me.glow + 1); this.ev('stat', { w: o, up: 0, text: 'A little of your light goes missing.' }); }
         if (M.daze) {
           if (them.calm) this.ev('msg', { text: `${this.name(o)} is ready for it this time.` });
@@ -116,7 +116,7 @@
       this.ev('enter', { w: 'a', text: `Go on, ${this.name('a')}.` });
     }
 
-    // action: {move}|{guard}|{swap}|{item,target}|{flee}|{attune: true}
+    // action: {move}|{guard}|{swap}|{item,target}|{flee}|{lamp: which}
     turn(act) {
       this.log = []; this.cut = false;
       if (this.mustSwap) {
@@ -138,16 +138,17 @@
         if (it.heal) { const h = Math.min(it.heal, G.stats(t).hp - t.hp); t.hp += h; this.ev('heal', { w: act.target === this.ai ? 'a' : '', dmg: h, text: `${n} recovers ${h}.` }); }
         if (it.glow) { this.a.glow = Math.min(CAP, this.a.glow + it.glow); this.ev('gather', { w: 'a', text: `${this.name('a')} glows brighter.` }); }
         if (it.revive) { t.hp = Math.round(G.stats(t).hp * it.revive); this.ev('msg', { text: `${n} flickers back.` }); }
+        if (it.cure) { const c = it.cure, a = this.a; if (c !== 'daze') { a.burn = 0; a.cool = 1; } if (c !== 'burn') { a.daze = 0; a.calm = 99; } if (c === 'all') for (const q of ['atk', 'def', 'spd']) a[q] = Math.max(0, a[q]); this.ev('heal', { w: 'a', dmg: 0, text: `${this.name('a')} ${c === 'burn' ? 'cools down. No more burning.' : c === 'daze' ? 'shakes its head clear.' : 'feels like itself again.'}` }); }
         if (it.chime) { this.chime = 1; this.ev('msg', { text: 'The chime hangs in the air. It leans in to listen.' }); }
       }
       if (act.flee) {
         if (this.rng() < 0.65 + (G.stats(this.ally).spd - G.stats(this.foe).spd) * 0.02) { this.over = 'fled'; this.ev('end', { text: 'You step back out of the light.' }); return this.log; }
         this.ev('msg', { text: 'No way past it.' });
       }
-      if (act.attune) { // three swings of the lantern, each as likely to hold as the last; all three together come to exactly the odds
-        const each = Math.cbrt(this.odds()); let held = 0; while (held < 3 && this.rng() < each) held++;
-        this.ev('attune', { w: 'f', held, text: 'You hold your lantern out.' });
-        if (held === 3) { this.over = 'friend'; this.ev('friend', { w: 'f', text: `${this.name('f')} falls into step with your lantern.` }); return this.log; }
+      if (act.lamp) { // three swings of the lantern, each as likely to hold as the last; all three together come to exactly the odds
+        const each = Math.cbrt(this.odds(act.lamp)); let held = 0; while (held < 3 && this.rng() < each) held++;
+        this.ev('lamp', { w: 'f', held, lamp: act.lamp, text: `You throw a ${G.ITEMS[act.lamp].n}!` });
+        if (held === 3) { this.over = 'friend'; this.ev('friend', { w: 'f', text: `Got it! ${this.name('f')} likes it in there.` }); return this.log; }
         this.ev('msg', { text: ['It slips straight back out.', 'It stays a moment, then slips out.', 'So close. It nearly stayed.'][held] });
       }
       const sa = G.stats(this.ally).spd * mul(this.a.spd), sf = G.stats(this.foe).spd * mul(this.f.spd);
@@ -176,11 +177,11 @@
       this.ev('ready');
     }
 
-    // The chance, 0 to 1, that attuning works right now. Common kinds are easy once they are worn down; the old lights and the fables never are.
-    odds() {
-      const f = this.foe, w = G.SPECIES[f.sp].wide, hurt = 1 - f.hp / G.stats(f).hp, help = (this.f.daze ? 1.25 : 1) * (this.chime ? 1.35 : 1);
-      if (this.rank) return Math.min(0.05, (0.003 + 0.03 * hurt ** 1.5) * help); // about 3% when it is nearly out, 5% with everything in your favour
-      if (this.kind === 'boss') return Math.min(0.15, 0.1 * hurt * help); // met only once, so a little kinder
+    // The chance, 0 to 1, that a lamp holds right now. Common kinds are easy once they are worn down; the old lights and the fables never are.
+    odds(k = 'lamp') {
+      const f = this.foe, w = G.SPECIES[f.sp].wide, hurt = 1 - f.hp / G.stats(f).hp, help = (this.f.daze ? 1.25 : 1) * (this.chime ? 1.35 : 1) * (G.ITEMS[k].lamp || 1);
+      if (this.rank) return Math.min(0.05, (0.002 + 0.014 * hurt ** 1.2) * help); // nearly out: about 1.5% with a plain lamp, 4.5% with a Star, and never more than 5%
+      if (this.kind === 'boss') return Math.min(0.2, 0.1 * hurt * help); // met only once, so a little kinder
       return Math.min(0.95, w * (1.5 + 2.5 * hurt) * help);
     }
   }

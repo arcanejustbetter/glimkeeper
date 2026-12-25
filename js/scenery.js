@@ -91,6 +91,7 @@
 
   // ---------- buildings: each region builds its own way ----------
   const STYLE = {
+    roost: { wall: '#f4e6c8', roof: '#2f6fa8', shape: 'gambrel', wt: 'timber', rt: 'shingle', door: '#d8604a', trim: '#e0a83a' },
     cottage: { wall: '#ece0c4', roof: '#cfa04c', shape: 'round', wt: 'stone', rt: 'thatch', door: '#3f7f8a', trim: '#7a5238' }, copper: { wall: '#c08a7a', roof: '#4fa08c', shape: 'mansard', wt: 'brick', rt: 'seam', door: '#7a3a4a', trim: '#efe3cb' }, barn: { wall: '#b8643f', roof: '#8a6a58', shape: 'gambrel', wt: 'board', rt: 'shingle', door: '#efe3cb', trim: '#f4e8cc' },
     slate: { wall: '#e4d6c0', roof: '#7a62a0', shape: 'steep', wt: 'timber', rt: 'scale', door: '#a8504a', trim: '#5a4038' }, log: { wall: '#a87850', roof: '#a8444a', shape: 'round', wt: 'log', rt: 'snow', door: '#4a6a8a', trim: '#e8d4b0' }, clay: { wall: '#e8bc8a', roof: '#d89a68', shape: 'flat', wt: 'clay', rt: 'clay', door: '#3a8a94', trim: '#c46a48' }, tall: { wall: '#6a6096', roof: '#443c74', shape: 'steep', wt: 'panel', rt: 'seam', door: '#e0a83a', trim: '#e0b04a' },
   };
@@ -100,7 +101,7 @@
   const houses = {};
   G.house = (w, h, walls, mood, kind, seed, doorX) => {
     const id = [w, h, walls, mood, kind, seed % 7, doorX].join(); if (houses[id]) return houses[id];
-    const st = STYLE[M[mood].house || 'cottage'], big = kind === 'hall' || kind === 'works' || kind === 'circuit', L = 6, W = w * 16, over = st.shape === 'flat' ? 10 : 16, p = new Pen(W + 12, h * 16 + over + 2), base = h * 16 + over, wh = walls * 16 + 3, top = base - wh;
+    const st = kind === 'roost' ? STYLE.roost : STYLE[M[mood].house || 'cottage'], big = kind === 'hall' || kind === 'works' || kind === 'circuit', L = 6, W = w * 16, over = st.shape === 'flat' ? 10 : 16, p = new Pen(W + 12, h * 16 + over + 2), base = h * 16 + over, wh = walls * 16 + 3, top = base - wh;
     const wall = ramp(mix(st.wall, ['#ffffff', '#c8a0a0', '#a0b0c8', '#ffe0a0'][seed % 4], 0.1)), roof = ramp(big ? mix(st.roof, '#c4432f', 0.3) : mix(st.roof, ['#ffffff', '#6a4a8a', '#ffb060', '#406080'][seed % 4], 0.12)), trim = ramp(st.trim), x0 = L + 2, x1 = L + W - 3;
     // walls
     for (let y = top; y < base; y++) for (let x = x0; x <= x1; x++) {
@@ -131,7 +132,9 @@
     for (let r = 0; r < walls; r++) for (let i = 0; i < w; i++) { const X = L + i * 16; if (r === walls - 1 && Math.abs(i - doorX) < 1) continue; if (w > 4 && (i === 0 || i === w - 1) && (seed + i) % 2) continue; win(X + 3, top + 7 + r * 16 - (r ? 1 : 0)); }
     { const x = doorAt + (big ? 0 : 2), W2 = big ? 16 : 12, y = base - 17, D = ramp(st.door); p.r(x - 1, y - 1, W2 + 2, 17, trim[1]); p.r(x, y, W2, 16, D[2]); p.r(x, y, 2, 16, D[3]); p.r(x + W2 - 2, y, 2, 16, D[1]); for (let k = 4; k < 15; k += 5) p.r(x, y + k, W2, 1, D[1]); if (big) p.r(x + 7, y, 2, 16, D[0]); p.r(x + W2 - 4, y + 8, 2, 2, '#ffe27a'); p.r(x + 3, y + 2, W2 - 6, 3, '#ffd884'); p.r(x - 2, base - 1, W2 + 4, 2, foot[3]); p.r(x - 2, base, W2 + 4, 1, foot[1]); p.r(x - 2, y - 3, W2 + 4, 2, trim[3]); p.r(x - 2, y - 1, W2 + 4, 1, trim[0]);
       p.r(x + W2 + 2, y + 1, 4, 1, K); p.r(x + W2 + 3, y + 2, 4, 5, '#ffb347'); p.r(x + W2 + 4, y + 3, 2, 3, '#fff3c0'); p.r(x + W2 + 3, y + 7, 4, 1, K); glow.push([x + W2 + 5 - L, y + 4 - over, 1]); }
-    if (SIGN[kind]) { const x = doorAt - 9 - (big ? 3 : 0), y = base - 25 - (walls > 1 ? 2 : 0); p.r(x - 1, y - 1, 12, 11, trim[1]); p.r(x, y, 10, 9, '#fbf0d4'); p.r(x, y + 8, 10, 1, '#d8c49a'); p.art(SIGN[kind], x + 1, y + 1, { 1: '#7a4a34', 2: '#4a7a8a', 3: '#e4783f', 4: '#ffd266' }); }
+    if (kind === 'roost') { // a lantern you can see from the road
+      const X = (W >> 1) - 9 + 6, Y = top - 19, q = (a, b, w, h, c) => p.r(X + a, Y + b, w, h, c); q(4, -3, 10, 2, '#4a3020'); q(3, -1, 2, 3, '#4a3020'); q(13, -1, 2, 3, '#4a3020'); q(1, 1, 16, 4, '#4a3020'); q(2, 2, 14, 2, '#e0a83a'); q(2, 5, 14, 14, '#4a3020'); q(3, 5, 12, 13, '#ffb347'); q(4, 6, 10, 11, '#ffd860'); q(6, 8, 6, 8, '#fff6d0'); q(8, 5, 2, 13, '#c07a28'); q(0, 18, 18, 3, '#4a3020'); q(1, 18, 16, 1, '#e0a83a');
+    } else if (SIGN[kind]) { const x = doorAt - 9 - (big ? 3 : 0), y = base - 25 - (walls > 1 ? 2 : 0); p.r(x - 1, y - 1, 12, 11, trim[1]); p.r(x, y, 10, 9, '#fbf0d4'); p.r(x, y + 8, 10, 1, '#d8c49a'); p.art(SIGN[kind], x + 1, y + 1, { 1: '#7a4a34', 2: '#4a7a8a', 3: '#e4783f', 4: '#ffd266' }); }
     if (st.wt === 'timber') for (let k = 0; k < w * 2; k++) { const x = L + 4 + k * 8, y = top + 5 + (k % 2); p.r(x, y, 4, 4, ['#ff9a5a', '#ffd266', '#e87aa8'][k % 3]); p.p(x + 1, y + 1, '#fff3c0'); if (k % 2) glow.push([x + 2 - L, y + 2 - over, 2]); }
     if (st.wt === 'clay') for (let k = 0; k < 14; k++) for (let i = 0; i < 5; i++) p.p(doorAt + 1 + k, base - 23 + i + (k % 7 === 0 ? 1 : 0), k % 4 < 2 ? '#c4583f' : '#fbf0d4');
     if (kind === 'hall') for (const q of [0.14, 0.86]) { const x = L + Math.round(W * q) - 4; for (let k = 0; k < 20; k++) p.r(x, top - 4 + k, 8 - (k > 16 ? (k - 16) * 2 : 0), 1, k % 20 < 2 ? '#e8b84a' : '#a8323e'); p.r(x + 2, top + 2, 4, 5, '#ffd266'); }

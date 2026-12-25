@@ -54,16 +54,18 @@
   // and the light opening up around it
   G.bloom = (r, x, y, q, tall) => { if (q <= 0 || q >= 1) return; const R = out(q) * tall * 0.75, n = 14; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + q, k = i % 2 ? 1 : 0.7, X = Math.round(x + Math.cos(a) * R * k), Y = Math.round(y - tall * 0.42 + Math.sin(a) * R * k * 0.9), z = q < 0.5 ? 3 : q < 0.8 ? 2 : 1; r(X - 1, Y - 1, z, z, i % 3 ? '#fff0b0' : '#ffffff'); } const w = Math.round(tall * 0.5 * (1 - Math.abs(q * 2 - 0.8))); if (w > 0) { r(x - w, y - 1, w * 2, 2, '#fff0b0'); r(x - (w >> 1), y - 2, w, 1, '#ffffff'); } };
 
-  // ---------- attuning. The light crosses over, the creature steps into it, and the lantern swings: up to three times, once for each time it decides to stay
-  G.snare = (held) => {
+  // ---------- catching. The lamp crosses over, the creature steps into it, and the lantern swings: up to three times, once for each time it decides to stay
+  const METAL = { lamp: ['#a8b0c0', '#5a6070', '#e8ecf4'], brasslamp: ['#f0b840', '#a86820', '#fff0b0'], silverlamp: ['#d8e8f8', '#7890b8', '#ffffff'], starlamp: ['#c890f0', '#5a3090', '#f0d8ff'] };
+  G.smallLamp = (x, X, Y, glass, on, k = 'brasslamp') => { const [a, b] = METAL[k], r = (i, j, w, h, c) => { x.fillStyle = c; x.fillRect(X + i, Y + j, w, h); }; r(3, -2, 4, 1, '#1b1226'); r(2, -1, 1, 2, '#1b1226'); r(7, -1, 1, 2, '#1b1226'); r(1, 1, 8, 2, '#1b1226'); r(2, 1, 6, 1, a); r(1, 3, 8, 6, '#1b1226'); r(2, 3, 6, 5, glass); if (on) r(4, 4, 2, 3, '#ffffff'); r(0, 8, 10, 3, '#1b1226'); r(1, 9, 8, 1, a); r(6, 9, 3, 1, b); };
+  G.snare = (held, kind = 'lamp') => {
     const ok = held === 3, swings = ok ? 3 : held + 1, S = 0.72, begin = 1.15, last = begin + swings * S; return {
       t: 0, ok, burst: last, end: last + (ok ? 0.9 : 0.45),
       lit() { return Math.max(0, Math.min(held, Math.floor((this.t - begin) / S + 0.28))); },
       size() { const t = this.t; return t < 0.5 ? 1 : t < 0.85 ? 1 - (t - 0.5) / 0.35 : ok || t < last ? 0 : Math.min(1, (t - last) / 0.25); },
       draw(r, x, y, clock, tint, calm) {
-        const t = this.t, p = G.spark(r, 74, 158, x, y - 22, t / 0.5, clock); if (p) return p; if (t > 0.45 && t < 0.9) G.bloom(r, x, y, (t - 0.45) / 0.45, 46);
+        const t = this.t; if (t < 0.5) { const q = t / 0.5, X = Math.round(74 + (x - 74) * q), Y = Math.round(158 + (y - 22 - 158) * q - Math.sin(q * Math.PI) * 34), [a, b, c] = METAL[kind], flat = Math.floor(t * 14) % 2; for (let i = 1; i < 5; i++) { const v = q - i * 0.05; if (v > 0) r(Math.round(74 + (x - 74) * v), Math.round(158 + (y - 180) * v - Math.sin(v * Math.PI) * 34), 2, 2, i < 3 ? c : a); } const box = (i, j, w, h, k) => (flat ? r(X + j, Y + i, h, w, k) : r(X + i, Y + j, w, h, k)); box(-5, -7, 10, 14, '#1b1226'); box(-4, -6, 8, 3, a); box(-4, -3, 8, 6, '#ffe9a0'); box(-2, -2, 4, 4, '#ffffff'); box(-4, 3, 8, 3, a); box(2, 3, 2, 3, b); return [X, Y]; } if (t > 0.45 && t < 0.9) G.bloom(r, x, y, (t - 0.45) / 0.45, 46);
         if (!ok && t > last + 0.08) { G.bloom(r, x, y, (t - last) / 0.45, 52); return [x, y - 20]; }
-        const k = (t - begin) / S, now = k >= 0 && k < swings ? k - Math.floor(k) : -1, tilt = calm || now < 0 || now > 0.62 ? 0 : Math.sin(now / 0.62 * Math.PI * 2) * 0.34, drop = t < 0.95 ? Math.round((0.95 - t) * 60) : 0, done = ok && t > last, B = '#1b1226', G1 = '#f0b840', G2 = '#a86820', G3 = '#fff0b0';
+        const k = (t - begin) / S, now = k >= 0 && k < swings ? k - Math.floor(k) : -1, tilt = calm || now < 0 || now > 0.62 ? 0 : Math.sin(now / 0.62 * Math.PI * 2) * 0.34, drop = t < 0.95 ? Math.round((0.95 - t) * 60) : 0, done = ok && t > last, B = '#1b1226', [G1, G2, G3] = METAL[kind];
         const row = (j, a, w, c) => r(Math.round(x + a + tilt * j), y - drop - j, w, 1, c); if (t < 0.62) return [x, y - 20]; r(x - 11, y - 1, 23, 3, '#00000040');
         for (let j = 0; j < 34; j++) { // drawn a line at a time from its foot up, so it can lean
           if (j < 5) { row(j, -10, 21, B); if (j > 0) { row(j, -9, 19, j < 2 ? G2 : G1); if (j === 4) row(j, -9, 19, G3); row(j, 5, 5, G2); } }

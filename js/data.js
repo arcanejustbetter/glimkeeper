@@ -86,7 +86,7 @@
     salve: { n: 'Wick salve', d: 'Restores 30 health to one Glim.', price: 20, heal: 30 },
     oil: { n: 'Lamp oil', d: 'Gives your active Glim 3 glow in battle.', price: 25, glow: 3 },
     rekindle: { n: 'Rekindler', d: 'Wakes a dimmed Glim at half health.', price: 45, revive: 0.5 },
-    chime: { n: 'Quiet chime', d: 'Makes attuning more likely for this whole battle.', price: 30, chime: 1 },
+    chime: { n: 'Quiet chime', d: 'Every lamp you throw is a third luckier for this whole battle.', price: 30, chime: 1 },
   };
 
   let uid = 1;

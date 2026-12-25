@@ -6,13 +6,13 @@
   const KEY = 'glimkeeper-save-1', DIR = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), pick = (a) => a[Math.floor(Math.random() * a.length)];
   const fx = G.audio.fx;
-  let S = null, mode = 'title', busy = false, held = [], walk = null, step = 0, motes = [], clock = 0, last = 0, press = null, seenBy = null, B = null, scene = null;
+  let S = null, mode = 'title', busy = false, held = [], walk = null, step = 0, motes = [], clock = 0, last = 0, press = null, seenBy = null, B = null, scene = null, mend = null;
   const wait = (ms) => new Promise((r) => (G.fast ? r() : setTimeout(r, ms)));
   const show = (id, on = true) => { $(id).hidden = !on; };
 
   // ---------- saving ----------
-  const fresh = () => ({ v: 1, map: 'keeper', x: 5, y: 5, dir: 'u', party: [], roost: [], bag: {}, shells: 40, flags: {}, seen: {}, got: {}, been: {}, home: 'roost', tide: 0 });
-  const heal1 = (s) => { s.been ??= { saltmere: 1, ...(s.flags.marsh || s.flags.k_dot || s.flags.k_abel || s.flags.k_tamsin ? { marsh: 1 } : {}), ...(s.flags.marsh ? { hollow: 1 } : {}), ...(s.flags.hollow ? { gale: 1 } : {}) }; s.home ??= 'roost'; s.tide ??= 0; return s; }; // older saves
+  const fresh = () => ({ v: 1, map: 'keeper', x: 5, y: 5, dir: 'u', party: [], roost: [], bag: {}, shells: 40, flags: {}, seen: {}, got: {}, been: {}, home: 'roost', tide: 0, lamps: 1 });
+  const heal1 = (s) => { s.been ??= { saltmere: 1, ...(s.flags.marsh || s.flags.k_dot || s.flags.k_abel || s.flags.k_tamsin ? { marsh: 1 } : {}), ...(s.flags.marsh ? { hollow: 1 } : {}), ...(s.flags.hollow ? { gale: 1 } : {}) }; s.home ??= 'roost'; s.tide ??= 0; if (s.flags.starter && !s.lamps) s.bag.lamp = (s.bag.lamp || 0) + 10; s.lamps = 1; return s; }; // older saves
   const save = () => { if (!S || mode === 'battle') return false; crew(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.v === 1 && G.MAPS[s.map] ? heal1(s) : null; } catch (e) { return null; } };
   const has = (f) => !!S.flags[f];
@@ -76,8 +76,10 @@
     travel: async (m, x, y) => { S.home = m === 'saltmere' ? 'roost' : m + '_roost'; $('place').classList.remove('on'); enter(m, x, y); await wait(300); },
     glory: async () => { fx('lamp'); healAll(); await wait(1800); },
     credits: (t, text) => sheet(t, (b) => { b.innerHTML = `<div class="note"><p>${text}</p><p>Befriended ${Object.keys(S.got).length} of ${G.ORDER.length} kinds.</p></div>${S.party.map((m) => card(m.sp, `<p>Level ${m.lvl}</p>`)).join('')}`; }),
-    rest: async () => { healAll(); if (/roost$/.test(S.map)) S.home = S.map; fx('heal'); await say('', 'You sit by the hearth a while. Every Glim is bright again.'); save(); },
-    shop: () => sheet('Chandlery', shopBody), roost: () => sheet('The Roost', roostBody),
+    rest: async (who) => { // each lamp is set down on the counter and comes back to life in turn
+      if (/roost$/.test(S.map)) S.home = S.map; if (who && !G.fast) { mend = { n: S.party.length, on: 0, y: S.map }; for (let i = 0; i < mend.n; i++) { await wait(330); mend.on = i + 1; fx('note'); } await wait(300); mend.all = clock; }
+      healAll(); fx('mend'); if (mend) await wait(900); mend = null; await say(who || '', who ? 'There. Good as new, the lot of them.' : 'You sit by the hearth a while. Every Glim is bright again.'); save(); },
+    shop: (where) => sheet(where === 'roost' ? 'The Roost' : 'Chandlery', shopBody(where)), roost: () => sheet('The Roost', roostBody),
     pickStarter: () => new Promise((r) => sheet('Choose your first Glim', (b) => {
       b.innerHTML = ['kilnub', 'belbrine', 'thatchet'].map((k) => card(k, `<p>${tag(G.SPECIES[k].el)}</p><p>${G.SPECIES[k].d}</p>`, 'Choose', k)).join('');
       b.onclick = (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { closeSheet(); fx('win'); r(k); } };
@@ -207,7 +209,7 @@
         await castDone(); if (G.fast) continue; const M = G.MOVES[e.move], sc = G.script(e.move), sp = S.quick ? 1.8 : 1; if (M.sig) fx('own'); fx(M.el);
         if (M.sig) speak(`${e.text.replace(/\.$/, '')}!`); scene.cast = { w: e.w, move: e.move, t: 0, end: sc.end, sp, who: scene[e.w].sp }; await wait(sc.hit * 1000 / sp); continue;
       }
-      if (e.t === 'attune') { if (G.fast) continue; fx('send'); const sn = (scene.snare = G.snare(e.held)); press = () => { press = null; sn.t = Math.max(sn.t, sn.end - 0.3); }; let rung = 0, shut = 0; while (sn.t < sn.end && scene) { if (!shut && sn.t > 0.85) { shut = 1; fx('dim2'); } const n = sn.lit(); if (n > rung) { rung = n; fx('note'); } if (!sn.out && !sn.ok && sn.t > sn.burst) { sn.out = 1; fx('miss'); burst('f', G.SPECIES[scene.f.sp].el, 0.5); } await wait(16); } press = null; if (!sn.ok) scene.snare = null; continue; }
+      if (e.t === 'lamp') { if (G.fast) continue; fx('send'); const sn = (scene.snare = G.snare(e.held, e.lamp)); press = () => { press = null; sn.t = Math.max(sn.t, sn.end - 0.3); }; let rung = 0, shut = 0; while (sn.t < sn.end && scene) { if (!shut && sn.t > 0.85) { shut = 1; fx('dim2'); } const n = sn.lit(); if (n > rung) { rung = n; fx('note'); } if (!sn.out && !sn.ok && sn.t > sn.burst) { sn.out = 1; fx('miss'); burst('f', G.SPECIES[scene.f.sp].el, 0.5); } await wait(16); } press = null; if (!sn.ok) scene.snare = null; continue; }
       if (e.t === 'hit') { side.hurt = 1; fx(e.dmg > e.s[e.w + 'max'] * 0.3 ? 'big' : 'hit'); scene.pops.push({ w: e.w, n: e.dmg, c: el(e.el).c, t: 0 }); burst(e.w, e.el, e.dmg / e.s[e.w + 'max']); await wait((e.multi ? 170 : e.text ? 700 : 450) / (S.quick ? 1.5 : 1)); continue; }
       if (e.t === 'heal' || e.t === 'gather') { fx('heal'); if (side) side.shine = 1; }
       if (e.t === 'dim') { await castDone(); side.gone = 0.01; fx('dim'); await wait(850); continue; }
@@ -227,12 +229,14 @@
       await wait(720);
     }
   };
-  const chance = () => { const q = B.odds() * 100; return q < 1 ? 'under 1%' : `${Math.round(q)}%`; };
+  const lamps = () => Object.keys(G.ITEMS).filter((k) => G.ITEMS[k].lamp && S.bag[k] > 0), chance = (k) => { const q = B.odds(k) * 100; return q < 1 ? 'under 1%' : `${q < 6 ? q.toFixed(1).replace('.0', '') : Math.round(q)}%`; };
+  // pick a lamp: each one shows its real chance on this creature, right now
+  const lampBody = (use) => (b) => { const ks = lamps(), n = G.SPECIES[B.foe.sp].n; b.innerHTML = ks.map((k) => `<div class="card thing"><img alt="" src="${G.itemURL(k)}"><div><h3>${G.ITEMS[k].n} × ${S.bag[k]}</h3><p><b class="odds">${chance(k)}</b> chance to catch ${n}.</p></div><button data-k="${k}">Throw</button></div>`).join('') + (ks.length ? `<p>${B.foe.hp > G.stats(B.foe).hp / 2 ? `Wear ${n} down first and the chance goes up.` : 'It is tired. This is a good moment.'}</p>` : '<p>No Glimlamps left. Any Roost sells them.</p>'); onpick(b, (k) => { lampBody.last = k; use(k); }); setTimeout(() => (b.querySelector(`[data-k="${lampBody.last}"]`) || b.querySelector('[data-k]'))?.focus({ preventScroll: true }), 0); };
   const controls = () => {
     crew();
     const ks = G.known(B.ally), fe = G.SPECIES[B.foe.sp].el;
     $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="${m.sig ? 'own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><kbd>${ks.indexOf(k) + 1}</kbd><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#6f86a0"><b><span>Guard</span><span>+1 ●</span></b><kbd>${ks.length + 1}</kbd><small>Take 60% less, save glow.</small></button>`;
-    $('tools').innerHTML = [['attune', `Attune<i>${B.kind === 'keeper' ? '' : chance()}</i>`, B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Leave', B.kind !== 'wild']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
+    $('tools').innerHTML = [['lamp', `Lamp<i>${B.kind === 'keeper' ? '' : `× ${lamps().reduce((n, k) => n + S.bag[k], 0)}`}</i>`, B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Leave', B.kind !== 'wild']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
     if (pc) { panel = $('fight').offsetHeight || panel; document.documentElement.style.setProperty('--panel', `${panel}px`); ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)'))?.focus({ preventScroll: true }); }
   };
   const choice = () => new Promise((res) => {
@@ -243,10 +247,10 @@
       if (d.m) { controls.last = d.m; return done({ move: d.m }); } if (d.g) return done({ guard: 1 });
       if (d.t === 'flee') return done({ flee: 1 });
       if (d.t === 'swap') return sheet('Swap in', partyBody((i) => { closeSheet(); done({ swap: i }); }, (m, i) => m.hp > 0 && i !== B.ai, 'Send in'));
-      if (d.t === 'bag') return sheet('Bag', bagBody((it, i) => { closeSheet(); S.bag[it]--; done({ item: it, target: i }); }, true));
-      if (d.t === 'attune') {
-        if (B.kind === 'boss' && B.foe.hp > G.stats(B.foe).hp * 0.4) return speak('It cannot hear you yet. Wear it down first.');
-        $('fight').onclick = null; $('moves').innerHTML = $('tools').innerHTML = ''; done({ attune: true });
+      if (d.t === 'bag') return sheet('Bag', bagBody((it, i) => { closeSheet(); S.bag[it]--; done(G.ITEMS[it].lamp ? { lamp: it } : { item: it, target: i }); }, true));
+      if (d.t === 'lamp') {
+        if (B.kind === 'boss' && B.foe.hp > G.stats(B.foe).hp * 0.4) return speak('No lamp could hold it yet. Wear it down first.');
+        return sheet('Throw a lamp', lampBody((k) => { closeSheet(); S.bag[k]--; done({ lamp: k }); }));
       }
     };
   });
@@ -265,7 +269,7 @@
     $('fight').classList.remove('hush');
     while (!B.over) {
       if (B.mustSwap) { const i = await new Promise((r) => { G.choose = (a) => { closeSheet(); r(a.swap); }; sheet('Who goes next?', partyBody((i) => { closeSheet(); r(i); }, (m) => m.hp > 0, 'Send in'), { lock: true }); }); await play(B.turn({ swap: i })); continue; }
-      speak(kind === 'wild' && Object.keys(S.got).length < 2 ? 'Wear it down, then Attune to befriend it. Do not put it out!' : `What will ${G.SPECIES[B.ally.sp].n} do?`); await play(B.turn(await choice()));
+      speak(kind === 'wild' && Object.keys(S.got).length < 2 ? 'Wear it down, then throw a Lamp to catch it. Do not knock it out!' : `What will ${G.SPECIES[B.ally.sp].n} do?`); await play(B.turn(await choice()));
     }
     let r = B.over;
     if (r === 'friend') { const m = B.foe; if (kind === 'boss') m.hp = G.stats(m).hp; const full = S.party.length >= 4; api.join(m); speak(full ? `${G.SPECIES[m.sp].n} is waiting for you at the Roost.` : `${G.SPECIES[m.sp].n} joins your lantern.`); await wait(1300); }
@@ -295,12 +299,13 @@
   const purse = () => `<p class="purse">${S.shells} shells</p>`;
   const bagBody = (use, inFight) => (b) => {
     const ks = Object.keys(G.ITEMS).filter((k) => S.bag[k] > 0), again = () => { $('st').textContent = 'Bag'; bagBody(use, inFight)(b); };
-    b.innerHTML = purse() + (ks.map((k) => { const I = G.ITEMS[k], ok = I.key ? false : I.heal || I.revive ? S.party.some((m) => usable(k, m)) : inFight && !(I.chime && (B.kind === 'keeper' || B.chime)); return thing(k, `${I.n} × ${S.bag[k]}`, I.d, ok ? 'Use' : ''); }).join('') || '<p>Empty. Dilys at the chandlery sells what you need.</p>');
+    b.innerHTML = purse() + (ks.map((k) => { const I = G.ITEMS[k], ok = I.key ? false : I.heal || I.revive ? S.party.some((m) => usable(k, m)) : inFight && !((I.chime || I.lamp) && B.kind === 'keeper') && !(I.chime && B.chime) && !(I.lamp && B.kind === 'boss' && B.foe.hp > G.stats(B.foe).hp * 0.4); return thing(k, `${I.n} × ${S.bag[k]}`, I.d, ok ? 'Use' : ''); }).join('') || '<p>Empty. Any Roost sells what you need.</p>');
     onpick(b, (k) => { const I = G.ITEMS[k]; fx('tap'); if (!I.heal && !I.revive) return use(k, B.ai); $('st').textContent = `${I.n}: who for?`; upTo = again; partyBody((i) => { upTo = null; use(k, i); }, (m) => usable(k, m), 'Use')(b); });
   };
-  const shopBody = (b) => {
-    b.innerHTML = purse() + Object.entries(G.ITEMS).filter(([, I]) => !I.key && (!I.late || has('sailed'))).map(([k, I]) => thing(k, I.n, `${I.d} You carry ${S.bag[k] || 0}.`, `${I.price} shells`, S.shells < I.price)).join('');
-    onpick(b, (k) => { if (S.shells >= G.ITEMS[k].price) { S.shells -= G.ITEMS[k].price; give(k, 1); fx('note'); shopBody(b); } });
+  const shopBody = (where) => (b) => { // the Roost keeps the essentials; a chandlery stocks everything
+    const top = b.scrollTop, stock = G.sold(has), more = !has('dun');
+    b.innerHTML = purse() + G.SHELVES.filter((_, i) => where !== 'roost' || i < 3).map(([t, f]) => `<h3 class="part">${t}</h3>` + stock.filter((k) => f(G.ITEMS[k])).map((k) => { const I = G.ITEMS[k]; return `<div class="card thing"><img alt="" src="${G.itemURL(k)}"><div><h3><span>${I.n}</span><em>${I.price} shells</em></h3><p>${I.d} You carry ${S.bag[k] || 0}.</p></div><div class="buy">${[1, 5].map((n) => `<button data-k="${k}" data-n="${n}" ${S.shells < I.price * n ? 'disabled' : ''}>Buy ${n}</button>`).join('')}</div></div>`; }).join('') + (t === 'Glimlamps' && more ? '<p>Luckier lamps come in as you light more towns.</p>' : '')).join('');
+    b.scrollTop = top; onpick(b, (k, e) => { const n = +e.dataset.n, c = G.ITEMS[k].price * n; if (S.shells >= c) { S.shells -= c; give(k, n); fx('note'); shopBody(where)(b); (b.querySelector(`[data-k="${k}"][data-n="${n}"]:not(:disabled)`) || $('sx')).focus({ preventScroll: true }); } });
   };
   const roostBody = (b) => {
     b.innerHTML = '<h3 class="part">With you</h3>' + S.party.map((m, i) => card(m.sp, line(m), S.party.length > 1 ? 'Leave' : '', 'p' + i)).join('') + '<h3 class="part">Resting</h3>' + (S.roost.map((m, i) => card(m.sp, line(m), S.party.length < 4 ? 'Take' : '', 'r' + i)).join('') || '<p>Empty beds. You can carry four Glims, and any others wait here.</p>');
@@ -448,6 +453,7 @@
         if (c === 'L' && v) L(x * T + 8, y * T, 130, 1.1, '#ffc46a'); else if (c === 'P' && v) L(x * T + 8, y * T - 6, 66, 0.95, v === 2 ? '#c9b8ff' : '#ffb85a'); else if (c === 'l' && (x + y) % 2) L(x * T + 8, y * T + 8, 46, 0.6, '#ff6a2a'); else if (c === 'g' && !(hash(x, y) % 3)) L(x * T + 8, y * T + 8, 26, 0.5, M.mood === 'glass' ? '#ffb0d0' : M.mood === 'ice' ? '#8ac8ff' : '#6af0d0'); else if (c === 'm' && M.mood === 'wood' && !(hash(x, y) % 2)) L(x * T + 8, y * T + 8, 18, 0.4, '#7ae0c0'); }
       hold.forEach((e) => e.draw());
     }
+    if (mend && mend.y === S.map) for (let i = 0; i < mend.n; i++) { const X = 5 * T + 8 - mend.n * 6 + i * 12, Y = 3 * T - 8, on = i < mend.on, hop = mend.all ? Math.max(0, Math.sin((clock - mend.all) * 9 - i * 0.7)) * 3 | 0 : 0; G.smallLamp(cx, X, Y - hop, on ? el(G.SPECIES[S.party[i].sp].el).c : '#5a5068', on); if (on) L(X + 5, Y + 6, mend.all ? 34 : 22, 0.8, '#ffd890'); }
     // drifting things: snow, fireflies, blown leaves
     const air = DRIFT[M.mood]; if (air && !M.inside) for (let i = 0; i < Math.round((M.mood === 'snow' ? 46 : 12) * W / 240); i++) { const s = i * 97.13, fall = M.mood === 'snow' ? 26 : 5, glowing = ['marsh', 'town', 'meadow'].includes(M.mood), wide = W + 40, tall = H + 40, home = (v, cam, n) => cam - 20 + (((v - cam + 20) % n) + n) % n, /* each one keeps its own place on the ground; it only comes round again once it is well out of sight */ X = home(s * 7 + Math.sin(clock * 0.7 + i) * (glowing ? 7 : 14) + (glowing ? 0 : M.mood === 'snow' ? clock * 9 : clock * 4), camX, wide), Y = home(s * 3 + (glowing ? Math.sin(clock * 0.9 + i * 1.7) * 5 : clock * fall * (1 + (i % 3) * 0.3)), camY, tall); if (glowing && (isLit() && dayAt() < 0.6 || Math.sin(clock * 1.6 + i * 2) < 0)) continue; cx.fillStyle = air; cx.fillRect(Math.round(X), Math.round(Y), M.mood === 'snow' && i % 3 === 0 ? 2 : 1, M.mood === 'snow' && i % 3 === 0 ? 2 : 1); if (glowing) L(X, Y, 11, 0.55, '#ffe27a'); }
     cx.restore();

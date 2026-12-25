@@ -1,5 +1,5 @@
 // Map integrity plus a battle simulation for balance. Run: node tests/check.mjs
-import '../js/data.js'; import '../js/data2.js'; import '../js/signature.js'; import '../js/fx.js'; import '../js/battle.js'; import '../js/maps.js'; import '../js/world.js'; import '../js/story.js'; import '../js/story2.js';
+import '../js/data.js'; import '../js/data2.js'; import '../js/signature.js'; import '../js/fx.js'; import '../js/battle.js'; import '../js/maps.js'; import '../js/world.js'; import '../js/story.js'; import '../js/story2.js'; import '../js/roost.js';
 const G = globalThis.GK; let bad = 0; const fail = (m) => { bad++; console.log('FAIL', m); };
 for (const [id, m] of Object.entries(G.MAPS)) {
   m.t.forEach((r, i) => r.length === m.t[0].length || fail(`${id} row ${i} is ${r.length}, want ${m.t[0].length}`));
@@ -25,6 +25,8 @@ for (const [k, s] of Object.entries(G.SPECIES)) {
 for (const k in G.MOVES) { if (!G.FX[k]) fail(`${k} has no effect`); try { const c = G.script(k); if (c.hit > c.end) fail(`${k} lands after it ends`); } catch (e) { fail(e.message); } }
 { const n = Object.values(G.MOVES).filter((m) => m.sig).map((m) => m.n); if (new Set(n).size !== n.length) fail('two signature moves share a name'); console.log(n.length, 'signature moves,', Object.keys(G.MOVES).length, 'moves in all'); }
 
+for (const [id, c] of G.covered) if ('JLSPUZGDMKAT:b12'.includes(c) && !(c === ':')) fail(`the ${id} Roost is built over ${c}`);
+for (const i of G.PICKUPS) if (G.MAPS[i[0]].t[i[2]][i[1]].match(/[RHD]/)) fail(`pickup ${i} is under a house`);
 // A reasonable player: guards big hits, uses the best affordable move, heals when low.
 const play = (party, foes, kind, smart = 1, salves = 2) => {
   const b = new G.Battle({ party, foes, kind, smart: kind === 'warden' ? 1 : 0 });

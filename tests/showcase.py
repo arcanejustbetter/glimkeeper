@@ -26,14 +26,14 @@ with sync_playwright() as p:
     fs=[]
     def fight(m,me,foe,lvl,rank,kind,act,ms,f):
         pg.evaluate("""([m,me,foe,lvl,rank,kind])=>{const D=GK.dbg;GK.fast=false;location.hash='';D.S.party=[GK.make(me,lvl),GK.make('huskern',lvl)];D.enter(m,D.S.x,D.S.y,1);D.battle([GK.make(foe,lvl)],kind,'Warden Brannoch',false,rank);0}""",[m,me,foe,lvl,rank,kind]); pg.wait_for_timeout(1700)
-        if act: pg.evaluate("GK.dbg.B.intent={k:'guard'};GK.dbg.B.a.glow=5;0") if act!='attune' and act!='look' else None
-        if act=='attune': pg.click('[data-t=attune]')
+        if act: pg.evaluate("GK.dbg.B.intent={k:'guard'};GK.dbg.B.a.glow=5;0") if act!='lamp' and act!='look' else None
+        if act=='lamp': pg.click('[data-t=lamp]')
         elif act and act!='look': pg.evaluate("a=>GK.choose({move:a})",act)
         pg.wait_for_timeout(ms); pg.screenshot(path=f); fs.append(f)
     def fresh():
         s=pg.evaluate("JSON.stringify(GK.dbg.S)"); pg.reload(); pg.wait_for_timeout(400); pg.evaluate("s=>{GK.fast=true;GK.odds=()=>0;GK.dbg.S=JSON.parse(s);GK.dbg.begin();GK.fast=false}",s)
     fight('toll','kilnarch','drumbee',21,'','wild','look',200,out+'/b0.png'); fresh()
     fight('pass','brazern','skarnram',33,'','keeper','kilnblast',1330,out+'/b1.png'); fresh()
-    fight('wood','skytern','barkhound',26,'','wild','attune',450,out+'/b2.png'); fresh()
+    fight('wood','skytern','barkhound',26,'','wild','lamp',450,out+'/b2.png'); fresh()
     fight('marsh','octern','mirelune',30,'old','wild','look',200,out+'/b3.png')
     sheet(fs,4,out+'/Glimkeeper battles.png'); b.close()

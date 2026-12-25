@@ -14,7 +14,7 @@ BOT="""async (starter)=>{
      if(I.k==='move'&&G.MOVES[I.move].cost>=3&&!b.f.daze){c({guard:1});continue}
      if(D.S.bag.salve>0&&b.ally.hp<mx*.35){D.S.bag.salve--;c({item:'salve',target:b.ai});continue}
      if(D.S.bag.deep>0&&b.ally.hp<mx*.35){D.S.bag.deep--;c({item:'deep',target:b.ai});continue}
-     if(b.kind==='wild'&&!D.S.got[b.foe.sp]&&b.foe.hp<G.stats(b.foe).hp*.6){c({attune:true});continue}
+     if(b.kind==='wild'&&!D.S.got[b.foe.sp]&&b.foe.hp<G.stats(b.foe).hp*.6){if(!D.S.bag.lamp&&D.S.shells>=10){D.S.shells-=10;D.S.bag.lamp=1;D.spent=(D.spent||0)+10} if(D.S.bag.lamp>0){D.S.bag.lamp--;c({lamp:'lamp'});continue}}
      const mv=G.known(b.ally).filter(k=>G.MOVES[k].cost<=b.a.glow),sc=k=>{const m=G.MOVES[k];return m.heal?(b.ally.hp<mx*.4?200:0):(m.pow||0)*(m.hits||1)*G.eff(m.el,G.SPECIES[b.foe.sp].el)};
      c({move:mv.sort((x,y)=>sc(y)-sc(x))[0]});continue}
    if(!$('dlg').hidden){const o=$('dlg').querySelector('.opts button');if(o){o.click();continue}}
@@ -36,18 +36,18 @@ BOT="""async (starter)=>{
  const hop=map=>{const R={},q=[D.S.map];R[D.S.map]=null;while(q.length){const c=q.shift();for(const [k,e] of Object.entries(G.MAPS[c].exits))if(!(e[0] in R)){R[e[0]]=[c,k];q.push(e[0])}}let c=map,k=null;while(R[c]){k=R[c][1];c=R[c][0]}return k};
  const to=async map=>{for(let n=0;n<60&&D.S.map!==map;n++){const k=hop(map);if(!k){const t=['marsh','hollow','gale','saltmere','keeper','shop','roost','cottage','lamp'].includes(map)?'saltmere':'brass';D.enter(t,...G.MAPS[t].arrive);continue}const was=D.S.map,[x,y]=k.split(',').map(Number);await go(x,y);if(/roost$/.test(D.S.map)&&!/roost$/.test(map))D.S.party.forEach(m=>m.hp=G.stats(m).hp);if(D.S.map===was)throw Error('exit '+k+' on '+was+' shut, heading for '+map)}};
  const lead=()=>D.S.party[0].lvl, note=t=>console.log('BOT '+t+' | party '+D.S.party.map(m=>m.sp+m.lvl).join(' ')+' | shells '+D.S.shells+' | battle turns '+turns);
- const train=async(map,l)=>{for(let n=0;n<90&&(lead()<l);n++){await to(map);if(D.S.party[0].hp<G.stats(D.S.party[0]).hp*.5){const o=D.S.map;await to('roost');await use(5,1);continue}const m=D.motes.filter(m=>path(m.x,m.y))[0];if(!m){D.enter(map,D.S.x,D.S.y);continue}fights++;D.motes.splice(D.motes.indexOf(m),1);D.motes.push(m);D.meet(m);await settle()}};
- const person=async id=>{for(let n=0;n<8&&!D.has('k_'+id);n++){const P=G.PEOPLE.find(p=>p.id===id);await to(P.m);await use(P.x,P.y);if(!D.has('k_'+id)){losses++;await to('roost');await use(5,1);await train({tamsin:'marsh',ignace:'hollow',wren:'gale'}[id]||P.m,lead()+1)}}};
+ const train=async(map,l)=>{for(let n=0;n<90&&(lead()<l);n++){await to(map);if(D.S.party[0].hp<G.stats(D.S.party[0]).hp*.5){const o=D.S.map;await to('roost');await use(5,3);continue}const m=D.motes.filter(m=>path(m.x,m.y))[0];if(!m){D.enter(map,D.S.x,D.S.y);continue}fights++;D.motes.splice(D.motes.indexOf(m),1);D.motes.push(m);D.meet(m);await settle()}};
+ const person=async id=>{for(let n=0;n<8&&!D.has('k_'+id);n++){const P=G.PEOPLE.find(p=>p.id===id);await to(P.m);await use(P.x,P.y);if(!D.has('k_'+id)){losses++;await to('roost');await use(5,3);await train({tamsin:'marsh',ignace:'hollow',wren:'gale'}[id]||P.m,lead()+1)}}};
  const S0=D; D.begin&&0; $('bNew').click(); await settle(); note('chose starter');
  await to('shop'); await use(4,3); await to('cottage'); await use(4,4);
  await person('jory'); await train('marsh',7); note('trained'); await person('tamsin'); await use(3,6); note('marsh lit '+D.has('marsh'));
  await to('hollow'); await train('hollow',11); await person('ignace'); await use(12,1); note('hollow lit '+D.has('hollow'));
  await train('gale',15); await person('wren'); await use(5,6); note('gale lit '+D.has('gale'));
- let tries=0; while(!D.has('end')&&tries++<8){await to('roost');await use(5,1);await to('lamp');if(D.S.map==='lamp'&&!D.has('end'))await go(6,5);await settle();if(!D.has('end'))await train('gale',lead()+1)}
+ let tries=0; while(!D.has('end')&&tries++<8){await to('roost');await use(5,3);await to('lamp');if(D.S.map==='lamp'&&!D.has('end'))await go(6,5);await settle();if(!D.has('end'))await train('gale',lead()+1)}
  note('ending '+D.has('end')+' after '+tries+' tries');
  await to('keeper'); await use(4,3); for(const i of G.PICKUPS.slice(0,10)){await to(i[0]);if(!D.has('i_'+i.slice(0,3)))await use(i[1],i[2])} note('pickups all taken');
  await to('saltmere'); if(1){
- const fight1=async(id,map,lvlUp)=>{for(let n=0;n<14&&!D.has('k_'+id);n++){const P=G.PEOPLE.find(p=>p.id===id);await to(P.m);await use(P.x,P.y);if(!D.has('k_'+id)){losses++;await to(town+'_roost');await use(5,1);await train(map,lead()+1)}}}; let town='brass';
+ const fight1=async(id,map,lvlUp)=>{for(let n=0;n<14&&!D.has('k_'+id);n++){const P=G.PEOPLE.find(p=>p.id===id);await to(P.m);await use(P.x,P.y);if(!D.has('k_'+id)){losses++;await to(town+'_roost');await use(5,3);await train(map,lead()+1)}}}; let town='brass';
  const buy=()=>{while(D.S.shells>65&&(D.S.bag.deep||0)<6){D.S.shells-=65;D.S.bag.deep=(D.S.bag.deep||0)+1}};
  const team=()=>{const all=D.S.party.concat(D.S.roost).sort((a,b)=>b.lvl-a.lvl||G.SPECIES[b.sp].s[1]-G.SPECIES[a.sp].s[1]);D.S.party=all.slice(0,4);D.S.roost=all.slice(4);buy()};
  const T0=train; 
@@ -78,7 +78,7 @@ BOT="""async (starter)=>{
  for(const m of Object.keys(G.MAPS).filter(m=>G.MAPS[m].rare)){const o=G.odds;G.odds=()=>1;D.enter(m,D.S.x,D.S.y);G.odds=o;for(let n=0;n<9&&!D.S.got[G.MAPS[m].rare];n++){await roostOf();D.enter(m,D.S.x,D.S.y);const q=D.motes.find(q=>q.rare);if(!q)throw Error('old light did not stay on '+m);D.meet(q);await settle()}} note('old lights '+Object.keys(D.S.got).filter(k=>G.SPECIES[k].rank==='old').length+' of 7, kinds '+Object.keys(D.S.got).length+' of '+G.ORDER.length);
  for(const t of ['Glims','Bag','Map','Notes','Keeper','Options']){D.menu(t);await Z();if(!$('body').textContent)throw Error('empty tab '+t);D.closeSheet()}
  }
- return {log,wildTrainingFights:fights,wardenLosses:losses,turns,saved:!!localStorage.getItem('glimkeeper-save-1')}}"""
+ return {log,wildTrainingFights:fights,wardenLosses:losses,turns,spentOnLamps:D.spent||0,saved:!!localStorage.getItem('glimkeeper-save-1')}}"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); errs=0
     for st in (sys.argv[1:] or ['kilnub','belbrine','thatchet']):
