@@ -32,8 +32,8 @@ No build step and no image or sound files: all art and music is drawn and played
 | `js/data2.js` | Mainland creatures and moves, lumen element, move choice |
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
-| `js/glims.js` | The creature artist: forms that flow together, materials, eyes, mouths, flames, crystals |
-| `js/glims1.js` to `js/glims4.js` | The 71 creatures: first coast, mainland, mainland and Blankterns, rare ones |
+| `js/glims.js` | The creature artist: curved forms, inking, flat shading, eyes, jaws, flames, crystals, and the view from behind |
+| `js/glims1.js` to `js/glims4.js` | Shared anatomy and the 71 creatures: first coast, mainland, mainland and Blankterns, rare ones |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
 | `js/interiors.js` | Rooms, drawn whole by region and by trade |
 | `js/ui.js` | Pixel frames for panels and buttons, item pictures, the map |
@@ -69,7 +69,9 @@ No build step and no image or sound files: all art and music is drawn and played
 
 - Light comes from the upper left. Forms are shaded in flat steps with no dithering. Shadows drift violet, lights drift warm (`ramp` in `js/sprites.js`).
 - Outlines are a dark version of the colour they touch, lighter on the lit side.
-- A creature is one continuous drawing (`L` in `js/glims.js`): limbs melt into the body, markings are painted on the skin and lit with it, and a line appears only where something passes in front. Do not build one from separate outlined parts.
+- Creatures look like classic handheld battle sprites, but every design is ours: curved anatomy in an action pose, a dark ink line round each form, three flat tones and a highlight, no texture noise. Pages are 96 x 96, or 128 x 128 for rare ones.
+- The view from behind (`a.back`) comes from the same list of shapes, mirrored and stacked in reverse. Mark anything that belongs to the face with `f: 1` so it is left out.
+- Battle backgrounds stay pale and quiet, so the creatures are the only things with dark lines and strong colour.
 - Idle animation is worked out from each single drawing in `G.frame`: eight frames, with a way of moving set in `MOVE` (tail, flap, sway, hang, buzz, spin, or plain breathing). Fire uses four flame shapes plus climbing heat.
 - Vanehart is the mascot. The start screen and battles share one plan (`plot` in `js/title.js`), plotted fresh at each size.
 - Frames are painted in `js/ui.js` and handed to CSS as borders. `--u` is one game pixel. Red is only for things that destroy.

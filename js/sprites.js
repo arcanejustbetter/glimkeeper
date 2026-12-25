@@ -39,29 +39,6 @@
     }
     l(x1, y1, x2, y2, c, w = 1) { const k = this.k, t = Math.max(1, w * k - (k > 1 ? 1 : 0)); x1 = Math.round(x1 * k); x2 = Math.round(x2 * k); y1 = Math.round(y1 * k); y2 = Math.round(y2 * k); const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) || 1, lo = t > 2 ? ramp(c)[1] : c; if (w > 1) this.part(n * w); for (let i = 0; i <= n; i++) { const X = Math.round(x1 + (x2 - x1) * i / n), Y = Math.round(y1 + (y2 - y1) * i / n); for (let b = 0; b < t; b++) for (let a = 0; a < t; a++) this.dot(X + a, Y + b, k > 1 && a + b >= t * 2 - 3 && t > 2 ? lo : c); } this.cur = 0; }
     two(fn) { fn((x) => x); fn((x) => this.n - 1 - x); } // same drawing on both sides
-    // The inking pass: texture strokes that suit the material, then a line wherever one form sits in front of another.
-    ink(tex) {
-      if (this.k === 2) { // small details were laid down in 2 x 2 blocks; cut their corners so they sit on the same fine grid as the bodies
-        const s = this.s, a = this.g.slice(), am = this.m.slice(), near = (p, q) => p === q || (p && q && hex(p).reduce((t, v, i) => t + Math.abs(v - hex(q)[i]), 0) < 60), at = (x, y) => (x < 0 || y < 0 || x >= s || y >= s ? -1 : y * s + x);
-        for (let y = 0; y < s; y += 2) for (let x = 0; x < s; x += 2) {
-          const o = y * s + x, c = a[o]; if (!c || a[o + 1] !== c || a[o + s] !== c || a[o + s + 1] !== c) continue; const n = { u: at(x, y - 1), d: at(x, y + 2), l: at(x - 1, y), r: at(x + 2, y) }, v = (k) => (n[k] < 0 ? null : a[n[k]]);
-          for (const [i, h, w] of [[0, 'u', 'l'], [1, 'u', 'r'], [s, 'd', 'l'], [s + 1, 'd', 'r']]) { const H = v(h), V = v(w), H2 = v(h === 'u' ? 'd' : 'u'), V2 = v(w === 'l' ? 'r' : 'l'); if (n[h] < 0 || n[w] < 0 || near(H, c) || !near(H, V)) continue; if (near(H2, c) || near(V2, c)) { this.g[o + i] = H; this.m[o + i] = am[n[h]]; } }
-        }
-      }
-      const s = this.s, g = this.g.slice(), m = this.m, z = this.sizes, R = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-      const T = {
-        fur: (x, y) => { const r = Math.floor(y / 5), X = x + (r % 2) * 4, c = Math.floor(X / 7), i = X - c * 7, j = y - r * 5, a = 1 + (R(c, r) * 3 | 0); return R(c, r, 1) < 0.36 && j < 3 ? (i === a + 3 - j ? -1 : i === a + 2 - j && j < 3 ? 1 : 0) : 0; }, clay: (x, y) => (y % 9 === 4 && R(x >> 3, y) < 0.7 ? -1 : y % 9 === 5 && R(x >> 3, y - 1) < 0.5 ? 1 : R(x, y) < 0.035 ? -1 : R(x, y, 2) > 0.975 ? 1 : 0),
-        stone: (x, y) => { const c = x >> 4, r = y >> 4, i = x & 15, j = y & 15, a = 3 + (R(c, r) * 8 | 0); return R(c, r, 3) < 0.55 && j > 3 && j < 12 && i === a + (j > 7 ? 11 - j : j - 5) ? -1 : R(x, y) < 0.05 ? -1 : R(x, y, 2) > 0.95 ? 1 : 0; }, feather: (x, y) => { const r = Math.floor(y / 5), i = (x + (r % 2) * 4) % 8, j = y - r * 5; return (j === 4 && i > 1 && i < 6) || (j === 3 && (i === 1 || i === 6)) || (j === 2 && (i === 0 || i === 7)) ? -1 : j === 0 && i === 3 ? 1 : 0; },
-        bark: (x, y) => { const c = x >> 2, i = x & 3; return i === (R(c, y >> 4) * 3 | 0) && R(c, y >> 3, 1) < 0.62 ? -1 : i === ((R(c, y >> 4) * 3 | 0) + 1) % 4 && R(c, y >> 3, 2) < 0.4 ? 1 : 0; }, leaf: (x, y) => { const v = [[0, 1, 1, 0, 0], [1, -1, 0, 0, 0], [0, 0, 0, -1, 1], [0, 0, 1, 1, 0], [0, -1, 0, 0, 0]][y % 5][(x + (y / 5 | 0) * 2) % 5]; return R(x >> 2, y >> 2) < 0.5 ? v : 0; },
-        wool: (x, y) => { const r = Math.floor(y / 6), i = (x + (r % 2) * 4) % 8, j = y - r * 6; return (j === 5 && i > 1 && i < 6) || (j === 4 && (i === 1 || i === 6)) ? -1 : j === 1 && (i === 3 || i === 4) ? 1 : 0; }, metal: (x, y) => (R(x >> 1, y >> 3) < 0.05 ? 1 : (x + y) % 23 === 0 && R(x, y >> 2) < 0.6 ? 1 : R(x, y) < 0.02 ? -1 : 0), glass: (x, y) => ((x - y + 400) % 17 === 0 && y % 7 < 5 ? 1 : (x - y + 400) % 17 === 1 && y % 7 < 3 ? 1 : 0), shell: (x, y) => ((y + (Math.abs((x % 14) - 7) >> 1)) % 7 === 0 ? -1 : R(x, y) > 0.975 ? 1 : 0), murk: (x, y) => { const r = Math.floor(y / 7), i = (x + r * 5) % 11, j = y - r * 7; return R((x + r * 5) / 11 | 0, r) < 0.6 && ((j === 1 && i > 2 && i < 7) || (j === 2 && i === 7) || (j === 3 && i > 4 && i < 7)) ? -1 : 0; },
-      }[tex];
-      for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-        const o = y * s + x, v = g[o]; if (!v || !m[o]) continue; let c = v; if (T && z[m[o]] > 46) { const q = T(x, y); if (q < 0) c = mix(c, '#2a1650', 0.2); else if (q > 0) c = mix(c, '#fff0b4', 0.24); }
-        let front = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= s || Y >= s) continue; const q = Y * s + X; if (g[q] && m[q] > m[o] && z[m[q]] > front && g[q] !== v) front = z[m[q]]; }
-        if (front) c = mix(c, '#1c1038', front > 60 ? 0.5 : front > 24 ? 0.3 : 0.14); this.g[o] = c;
-      }
-      return this;
-    }
     done() {
       const s = this.s, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'), at = (i, j) => (i >= 0 && j >= 0 && i < s && j < s ? this.g[j * s + i] : null);
       for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
@@ -95,18 +72,18 @@
   const MOVE = {}; for (const [k, l] of Object.entries({
     tail: 'pennyfox guineafox barkhound kelpony kelpaladin glacetus barnaclown milestoat scuttlenut saltamander eiderdrake gullible mirelune mirazelle vanehart anvilisk rushlin pennip carillobster puddlark',
     flap: 'sootmoth quillbat scrivampire skytern epistrel coffinch', sway: 'thatchet ricklord fungrove mushamble huskern heathhog parasable matchkin lustern', hang: 'knellusa octern nocturn gloamaw', buzz: 'drumbee kettledrone', spin: 'whirligust' })) l.split(' ').forEach((q) => (MOVE[q] = k));
-  const GLINT = new Set('glassowary lustern mirazelle glacetus halitor jarling octern geodger bulbeetle knellcrab carillobster'.split(' ')), FIRE = new Set('candelabeetle skytern brazern'.split(' '));
+  const GLINT = new Set('glassowary lustern mirazelle glacetus halitor jarling octern geodger bulbeetle knellcrab carillobster'.split(' '));
   const PAD = 3, frames = {}; G.PAD = PAD; G.FLOATS = new Set(Object.keys(MOVE).filter((k) => ['flap', 'hang', 'buzz', 'spin'].includes(MOVE[k])));
   G.P = P;
   // the half-size drawing used out in the world: of each four pixels keep the one most like its neighbours, never a blend
   const half = (s, n) => { const o = new Uint8ClampedArray(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = [0, 1, n * 2, n * 2 + 1].map((d) => (y * 2 * n * 2 + x * 2 + d) * 4).filter((i) => s[i + 3]); if (q.length < 2) continue; let best = q[0], bd = 1e9; for (const a of q) { const d = q.reduce((t, b) => t + Math.abs(s[a] - s[b]) + Math.abs(s[a + 1] - s[b + 1]) + Math.abs(s[a + 2] - s[b + 2]), 0); if (d < bd) { bd = d; best = a; } } for (let i = 0; i < 4; i++) o[(y * n + x) * 4 + i] = s[best + i]; } return o; };
-  G.frame = (sp, f = 0, shut = false, open = false, k = 2) => {
-    const key = sp + f + shut + open + k; if (frames[key]) return frames[key];
-    const n0 = G.SPECIES[sp].big ? 56 : 40, n = n0 * k, pad = PAD * k; let src = G.glimArt(sp, f, shut, open).getContext('2d').getImageData(0, 0, n0 * 2, n0 * 2).data; if (k < 2) src = half(src, n0);
+  G.frame = (sp, f = 0, shut = false, open = false, k = 2, behind = false) => {
+    const key = sp + f + shut + open + k + behind; if (frames[key]) return frames[key];
+    const art = G.glimArt(sp, f, shut, open, behind), full = art.width, n0 = full >> 1, n = k > 1 ? full : n0 /* half size is only used face-on, where the page is an even number of pixels */, pad = PAD * k; let src = art.getContext('2d').getImageData(0, 0, full, full).data; if (k < 2) src = half(src, n0);
     const W = n + pad * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
-    const ph = f / 8 * Math.PI * 2, wave = Math.sin(ph), kind = MOVE[sp], amp = n / 40, hot = G.SPECIES[sp].el === 'ember' || FIRE.has(sp), sink = !G.FLOATS.has(sp) && f >= 4 ? 1 : 0;
+    const ph = f / 8 * Math.PI * 2, wave = Math.sin(ph), kind = MOVE[sp], amp = n / 48, sink = !G.FLOATS.has(sp) && f >= 4 ? 1 : 0;
     for (let Y = 0; Y < W; Y++) for (let X = 0; X < W; X++) {
-      let i = X - pad, j = Y - pad; // walk back from the moved pixel to where it was drawn
+      let i = X - pad, j = Y - pad; if (behind) i = n - 1 - i; // walk back from the moved pixel to where it was drawn
       if (kind === 'tail' && i > n * 0.6) j -= Math.round(wave * 2.6 * amp * ((i / n - 0.6) / 0.4) * Math.max(0, Math.min(1, (0.86 - j / n) / 0.2)));
       if (kind === 'flap') j += Math.round(wave * 4.4 * amp * Math.max(0, Math.abs(i - n / 2) / (n / 2) - 0.32));
       if (kind === 'sway') i -= Math.round(wave * 1.9 * amp * Math.max(0, 0.8 - j / n));
@@ -115,18 +92,17 @@
       if (kind === 'spin') i -= Math.round(Math.sin(ph + j / k * 0.45) * 2 * k);
       if (sink && j <= n * 0.58) j -= 1; // breathing: the top half settles a pixel
       if (i < 0 || j < 0 || i >= n || j >= n) continue;
-      const q = (j * n + i) * 4; if (!src[q + 3]) continue; let r = src[q], g = src[q + 1], b = src[q + 2];
-      if (hot && r > 226 && g > 96 && b < 165) { const t = ((j / k | 0) + f * 2 + (i / k >> 1)) % 8; if (t < 2) { r = 255; g += (243 - g) * 0.5; b += (190 - b) * 0.5; } else if (t > 5) { r *= 0.96; g *= 0.8; b *= 0.8; } } // heat climbs through anything alight
+      if (behind) i = n - 1 - i; const q = (j * n + i) * 4; if (!src[q + 3]) continue; let r = src[q], g = src[q + 1], b = src[q + 2];
       if (GLINT.has(sp) && r + g + b > 330) { const t = ((((i + j) / k - f * 13) % 104) + 104) % 104; if (t < 4) { r += (255 - r) * 0.6; g += (255 - g) * 0.6; b += (255 - b) * 0.6; } } // a shine crosses glass, ice and brass
       const z = (Y * W + X) * 4; o[z] = r; o[z + 1] = g; o[z + 2] = b; o[z + 3] = 255;
     }
     x.putImageData(out, 0, 0); return (frames[key] = c);
   };
   const still = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
-  G.live = (sp, t, seed = 0, k = 2) => (still ? G.frame(sp, 0, false, false, k) : G.frame(sp, Math.floor(t * 7 + seed * 3) % 8, (t + seed * 1.7) % 3.6 < 0.14, false, k)); // the drawing to show at time t
+  G.live = (sp, t, seed = 0, k = 2, behind = false) => (still ? G.frame(sp, 0, false, false, k, behind) : G.frame(sp, Math.floor(t * 7 + seed * 3) % 8, !behind && (t + seed * 1.7) % 3.6 < 0.14, false, k, behind)); // the drawing to show at time t
   const urls = {};
   G.liveURL = (sp, t) => { const c = G.live(sp, t); return (c.url ??= c.toDataURL()); };
-  G.spriteURL = (sp) => (urls[sp] ??= G.sprite(sp).toDataURL());
+  G.spriteURL = (sp) => (urls[sp] ??= G.frame(sp, 0).toDataURL());
 
   // Tiles
   const T = 16, tiles = {}, rnd = (n) => { let t = (n * 2654435761) >>> 0; t ^= t >>> 15; t = Math.imul(t, 2246822519) >>> 0; return ((t ^ (t >>> 13)) >>> 0) / 4294967296; };

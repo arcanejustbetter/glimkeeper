@@ -18,45 +18,6 @@
     logo = p.done(); logo.lamp = lamp; return logo;
   };
 
-  // ---------- Vanehart, the storm stag. The body is modelled as rounded limbs that flow into each other,
-  // shaded as one surface in five flat tones, then inked. 184 x 186, plotted once at full size.
-  const COAT = ['#2b3757', '#466082', '#7391ae', '#a2bfd0', '#dcebec'], FAR = ['#1f2946', '#2f4163', '#435a7c', '#58728f', '#58728f'], SOCK = ['#1d2440', '#2f3c5c', '#465877', '#6a7f98', '#93a8b8'], SNOW = ['#7f98b0', '#a9c0cc', '#d3e2e2', '#f0f6ee', '#ffffff'], TAN = ['#7f98b0', '#b4c6cc', '#dfe9e2', '#f6faf2', '#ffffff'];
-  // `z` scales the plan, not the picture, so the battle version is plotted fresh at its own size rather than shrunk.
-  const plot = (z, N, shut = false, f = 0) => {
-    const raw = new G.P(N, 1), S = (v) => v * z, W = (v) => Math.max(1, Math.round(v * z)), Rr = (a) => Math.round(a * z), sw = Math.round(Math.sin(f * 0.785) * 2);
-    const p = z === 1 ? raw : { ball: (x, y, a, b, c) => raw.ball(S(x), S(y), Math.max(1.2, S(a)), Math.max(1.2, S(b)), c), poly: (pts, c) => raw.poly(pts.map(([x, y]) => [S(x), S(y)]), c), l: (a, b, c, d, k, w = 1) => raw.l(S(a), S(b), S(c), S(d), k, W(w)), r: (x, y, w, h, c) => raw.r(Rr(x), Rr(y), W(w), W(h), c), p: (x, y, c) => raw.p(Rr(x), Rr(y), c) };
-    const Br = '#d9a23c', q = (pts, c) => p.poly(pts, c), R = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-    const form = (limbs, tones, pick) => { // height field from tapered limbs, lit from the upper left
-      const h = new Float32Array(N * N); for (const [x, y, a, X, Y, b] of limbs.map((l) => l.map(S))) { const dx = X - x, dy = Y - y, l = dx * dx + dy * dy || 1, m = Math.max(a, b) + 1; for (let j = Math.max(0, Math.min(y, Y) - m | 0); j <= Math.min(N - 1, Math.max(y, Y) + m); j++) for (let i = Math.max(0, Math.min(x, X) - m | 0); i <= Math.min(N - 1, Math.max(x, X) + m); i++) { const t = Math.max(0, Math.min(1, ((i - x) * dx + (j - y) * dy) / l)), r = a + (b - a) * t, d2 = (i - x - dx * t) ** 2 + (j - y - dy * t) ** 2; if (d2 < r * r) { const v = Math.sqrt(r * r - d2), o = j * N + i; h[o] = h[o] ? Math.max(h[o], v) + Math.min(h[o], v) * 0.12 : v; } } }
-      const s = new Float32Array(N * N), K2 = z < 1 ? 2 : 3; for (let j = K2; j < N - K2; j++) for (let i = K2; i < N - K2; i++) { if (!h[j * N + i]) continue; let a = 0, n = 0; for (let v = -K2; v <= K2; v++) for (let u = -K2; u <= K2; u++) { const z = h[(j + v) * N + i + u]; a += z; n++; } s[j * N + i] = a / n; }
-      raw.part(400); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i; if (!h[o]) continue; const gx = (s[o + 1] || s[o] * 0.6) - (s[o - 1] || s[o] * 0.6), gy = (s[o + N] || s[o] * 0.6) - (s[o - N] || s[o] * 0.6), L = (gx * 0.62 + gy * 0.78 + 0.5) / Math.sqrt(gx * gx + gy * gy + 1) + (R(i, j) - 0.5) * 0.12, t = L > 0.92 ? 4 : L > 0.7 ? 3 : L > 0.16 ? 2 : L > -0.36 ? 1 : 0; raw.dot(i, j, (pick?.(i / z, j / z) || tones)[t]); } raw.cur = 0;
-    };
-    const hoof = (x, y, w, lean = 0) => { q([[x - w + 1 + lean, y - 8], [x + w - 1 + lean, y - 8], [x + w + 1, y], [x - w - 2, y]], '#2c2844'); p.r(x - w + 1 + lean, y - 8, w * 2 - 2, 1, '#77749a'); p.r(x - 1, y - 6, 1, 6, '#120f26'); };
-    // far legs, tail
-    form([[120, 112, 12, 114, 134, 6], [114, 134, 5.4, 123, 150, 3.7]], FAR); form([[123, 149, 3.7, 118, 174, 2.7]], FAR); hoof(117, 182, 4); form([[94, 116, 9, 100, 144, 4]], FAR); form([[100, 143, 3.9, 97, 174, 2.7]], FAR); hoof(96, 182, 4);
-    q([[138, 88], [150, 78], [160, 76], [155, 86], [162, 92], [153, 96], [156, 106], [146, 104], [141, 110], [136, 102]], '#eef5ee');
-    // trunk, neck, shoulder and haunch in one flowing piece; pale belly and rump
-    form([[84, 104, 19, 126, 99, 16.5], [126, 98, 17.5, 131, 110, 14], [82, 98, 20, 78, 114, 13], [80, 98, 18, 66, 72, 10.5], [66, 72, 11, 59, 58, 8.5], [131, 108, 14, 127, 131, 6.8], [126, 131, 6.6, 137, 147, 4.2], [85, 114, 10, 86, 143, 4.8], [74, 114, 10, 53, 131, 5]], COAT, (i, j) => (i > 140 - (j > 100 ? (j - 100) * 0.2 : 0) && j < 116 ? SNOW : null));
-    form([[137, 146, 4.3, 133, 174, 3]], SOCK); hoof(132, 183, 5); form([[86, 142, 4.8, 85, 174, 3]], SOCK); hoof(84, 183, 5); form([[53, 130, 5, 59, 152, 3.2]], SOCK); q([[55, 150], [63, 151], [65, 160], [54, 160]], '#2c2844'); p.r(56, 150, 6, 1, '#77749a');
-    // storm markings: three pale gusts along the flank
-    for (const [x, y, w] of [[104, 92, 24], [110, 99, 20], [103, 106, 17]]) for (let k = 0; k < w; k++) { const Y = Math.round(y + Math.sin(k / w * 5) * 1.6), t = k < 3 || k > w - 4 ? 1 : 2; p.r(x + k, Y, 1, t, '#d9edf0'); } for (const [x, y] of [[128, 91], [130, 98], [120, 106]]) { p.r(x, y - 3, 3, 1, '#d9edf0'); p.r(x + 2, y - 2, 1, 3, '#d9edf0'); p.r(x - 1, y - 2, 1, 1, '#d9edf0'); }
-    // ruff: locks of long hair, back row first
-    const lock = (x, y, X, Y, w, c) => q([[x - w, y], [x + w, y - 1], [X + w * 0.35, (y + Y) / 2 + 4], [X, Y], [X - w * 0.7, (y + Y) / 2 + 3]], c);
-    for (const [a, b, c, d, w] of [[72, 78, 80, 112, 6], [76, 90, 84, 124, 6], [66, 88, 72, 132, 7], [58, 88, 60, 130, 7]]) lock(a, b, c, d, w, '#b9ced4'); for (const [a, b, c, d, w] of [[55, 74, 45, 104, 6], [61, 76, 54, 118, 7], [67, 78, 66, 124, 7], [54, 88, 47, 116, 6], [62, 94, 60, 136, 6]]) lock(a, b, c, d, w, '#eef5ee'); for (const [a, b, c, d] of [[56, 78, 49, 100], [59, 84, 55, 110], [64, 84, 62, 116], [68, 84, 68, 112], [58, 96, 53, 112], [63, 100, 61, 126]]) { p.l(a, b, c, d, '#b4c8d0', 1); p.l(a + 1, b, c + 1, d - 3, '#ffffff', 1); }
-    for (let i = 0; i < 8; i++) lock(70 + i * 2.6, 58 + i * 4.6, 82 + i * 3.4, 70 + i * 5.4, 4.6, i % 2 ? '#cfe0e2' : '#f2f7f0');
-    // head: long and fine, with a dark nose and a level stare
-    q([[62, 50], [70, 38], [84, 32], [80, 44], [68, 54]], '#7391ae'); q([[66, 49], [73, 41], [80, 36], [77, 43], [69, 50]], '#d59a98'); q([[52, 46], [47, 34], [50, 28], [57, 36], [58, 46]], '#58728f');
-    form([[60, 55, 9.5, 50, 58, 8.2], [50, 58, 8, 33, 67, 4.8]], COAT, (i, j) => (i < 37 || (i < 47 && j > 68 - (i - 37) * 0.1) ? TAN : j < 53 - (i - 52) * 0.1 && i > 44 && i < 53 ? SNOW : null));
-    q([[27, 63], [34, 61], [35, 66], [30, 69], [27, 67]], '#1d1832'); p.r(29, 62, 3, 1, '#8c8ab0'); for (let k = 0; k < 11; k++) p.p(32 + k, 70 + (k > 7 ? 0 : 0) - Math.round(k * 0.2), '#51647e');
-    if (shut) { p.l(46, 57, 57, 55, '#161028', 2); } else { q([[45, 56], [50, 52], [57, 52], [58, 56], [53, 59], [47, 59]], '#161028'); q([[48, 56], [51, 53], [56, 53], [56, 56], [52, 58]], '#ffb02e'); p.r(51, 53, 3, 5, '#161028'); p.r(50, 53, 1, 2, '#ffffff'); p.r(49, 57, 5, 1, '#ffe08a'); } p.l(43, 53, 59, 48, '#24304e', 2); for (let k = 0; k < 7; k++) p.p(42 - k, 59 + Math.round(k * 0.7), '#2f3c5c');
-    // antlers: a brass weathervane grown into tines, lanterns hanging where the wind would catch them
-    const rod = (a, b, c, d, w = 3) => { p.l(a, b, c, d, Br, w); p.l(a, b, c, d, '#ffe08a', 1); }; const tine = (x, y, X, Y, bx, by) => { let a = x, b = y; for (let k = 1; k <= 8; k++) { const t = k / 8, u = (1 - t) ** 2 * x + 2 * t * (1 - t) * bx + t * t * X, v = (1 - t) ** 2 * y + 2 * t * (1 - t) * by + t * t * Y; p.l(Math.round(a), Math.round(b), Math.round(u), Math.round(v), k > 6 ? '#f2c65e' : Br, k > 5 ? 2 : 3); a = u; b = v; } p.ball(X + 0.5, Y, 2.4, 2.4, '#ffe07a'); };
-    rod(58, 47, 61, 8, 4); rod(16, 30, 108, 30, 4); q([[20, 18], [0, 31], [20, 44], [15, 31]], '#eab84a'); q([[102, 17], [124, 14], [115, 30], [126, 47], [102, 44], [109, 30]], '#eab84a'); p.l(106, 31, 117, 31, '#a87629', 1); for (const [x, y] of [[108, 22], [112, 39]]) p.l(x, y, x + 8, y - 1, '#b07a2a', 1);
-    tine(46, 30, 27, 6, 28, 24); tine(50, 30, 42, 3, 40, 18); tine(74, 30, 82, 3, 84, 18); tine(78, 30, 97, 7, 96, 24); rod(47, 42, 76, 19, 2); p.ball(46, 43, 2.6, 2.6, '#ffe07a'); p.ball(77, 18, 2.6, 2.6, '#ffe07a'); p.ball(61.5, 5, 4.6, 4.6, '#e4503f'); p.r(59, 9, 6, 2, '#a87629'); p.ball(61, 31, 5.4, 5.4, Br); p.ball(59, 47, 5.4, 3.4, '#a87629');
-    const lamp = (x0, y) => { const x = x0 + sw; p.r(x, 33, 1, y - 32, '#8a6a2c'); p.r(x - 2, y, 5, 2, '#a87629'); q([[x - 6, y + 6], [x - 3, y + 2], [x + 3, y + 2], [x + 6, y + 6]], Br); p.r(x - 7, y + 6, 15, 2, '#ffe08a'); p.r(x - 6, y + 8, 13, 14, '#d97a28'); p.r(x - 5, y + 8, 11, 14, '#ffc04f'); p.r(x - 3, y + 10, 7, 11, '#fff0b8'); p.r(x - 1, y + 12, 3, 8, '#ffffff'); p.r(x - 7, y + 22, 15, 2, Br); p.r(x - 7, y + 22, 15, 1, '#ffe08a'); p.r(x - 4, y + 24, 9, 1, '#a87629'); }; lamp(24, 37); lamp(97, 40);
-    raw.ink(null); return raw;
-  };
-  let stag; G.mascot = () => { if (!stag) { stag = plot(1, 186).done(); stag.lamps = [[24, 52], [97, 55]]; } return stag; };
-  G.stagOn = (a) => { const s = plot(0.6, 112, a.shut, a.fr & 6); for (let y = 0; y < 112; y++) for (let x = 0; x < 104; x++) { const c = s.g[y * 112 + x]; if (c) a.dot(x + 8, y, c); } if (a.open) a.m(30, 42, '', 3, 2); };
-
+  // ---------- Vanehart, the storm stag: the same drawing as in the game, plotted larger
+  let stag; G.mascot = () => { if (!stag) { const a = new G.GlimArt(128); G.GLIM.vanehart(a); stag = a.done(186 / 128); } return stag; };
 })(globalThis.GK = globalThis.GK || {});

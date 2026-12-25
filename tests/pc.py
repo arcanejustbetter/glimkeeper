@@ -29,6 +29,7 @@ with sync_playwright() as p:
         for m,x,y,n in [('brass',18,16,'brass'),('wood',15,19,'wood'),('brass_shop',5,5,'shop'),('pass',19,34,'pass')]: pg.evaluate("([m,x,y])=>GK.dbg.enter(m,x,y,1)",[m,x,y]); shot(n)
         pg.evaluate("GK.dbg.enter('gale',10,7,1);GK.dbg.battle([GK.make('barkhound',31)],'wild');0"); W(1800); shot('fight'); foc=pg.evaluate("document.activeElement.dataset.m"); print('focused move:',foc); K('ArrowRight'); assert pg.evaluate("document.activeElement.dataset.m||'g'")!=foc,'arrows move between moves'
         pg.evaluate("GK.dbg.B.a.glow=5"); K('1'); W(300); pg.evaluate("GK.dbg.scene.cast={w:'a',move:'gyre',t:0,end:1.6,sp:1,who:'vanehart'}"); W(500); shot('cast')
+        pg.reload(); W(700); pg.evaluate(SAVE.replace("['vanehart',34,1]","['scrivampire',30,1]")); pg.evaluate("GK.dbg.enter('hollow',12,9,1);GK.dbg.battle([GK.make('kilnossus',31)],'wild');0"); W(1900); shot('cave'); pg.evaluate("GK.dbg.scene.cast={w:'f',move:'kilnblast',t:0,end:1.5,sp:1,who:'kilnossus'}"); W(420); shot('cave2')
         print(vw,vh,pg.evaluate("[document.getElementById('cv').width,document.getElementById('cv').height,document.documentElement.scrollWidth<=innerWidth]")); pg.close()
     b.close()
 im=[Image.open(f).convert('RGB') for f in fs]; w,h=im[0].size; w2,h2=768,round(768*h/w); g=10; R=-(-len(im)//2)
