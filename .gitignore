@@ -1,3 +1,8 @@
 node_modules/
 __pycache__/
 out/
+desktop/web/
+desktop/app.rc
+desktop/app.manifest
+desktop/*.syso
+desktop/go.sum
