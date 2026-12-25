@@ -189,7 +189,7 @@
   };
   // ---- each creature's own moment, played now and then while it waits. Poses only; what the limbs do is in its drawing, on p.k(...).
   // open and shut are spans of time; the rest are curves over the moment
-  const OWN = {}; `kilnub open=.15-.75 dy=0:0,.2:-2,.35:0,.5:-2,.65:0 k=0:1,.1:.95,.2:1.04,.35:.97,.5:1.04,.65:.97,.8:1
+  const OWN = {}; `kilnub dy=0:0,.2:-2,.35:0,.5:-2,.65:0 k=0:1,.1:.95,.2:1.04,.35:.97,.5:1.04,.65:.97,.8:1
 kilnarch lean=0:0,.12:4,.26:-6,.4:3,.54:-6,.7:0
 kilnossus rear=0:0,.25:16,.42:18,.52:-3,.7:0 k=.42:1,.53:.88,.7:1 open=.2-.75
 belbrine rear=0:0,.2:8,.35:3,.45:9,.58:3,.68:9,.9:0
