@@ -566,7 +566,7 @@
     cx.globalAlpha = 1; cx.drawImage(still0, 0, -yo); for (let i = 0; i < 12; i++) if (Math.sin(t * 2 + i * 2.3) > 0.55) r((i * 83 * 6) % W, (i * 41 * 6) % 84, 1, 1, '#16153a'); for (let i = 0; i < 22; i++) if ((i + Math.floor(t * 2.4)) % 3 === 0) r((i * 61 + 11) % W, SEA + 4 + (i * 17) % 46, 4 + i % 5, 1, '#ffe0a8');
     const crag = (x0) => { const x = W > 320 ? x0 - W + 300 : x0; return 195 - Math.round(Math.min(14, Math.max(0, x - 20) * 0.16)) + Math.round(Math.sin(x * 0.21) * 1.4 + Math.sin(x * 0.07) * 2); };
     for (let x = 0; x < W; x++) { const y = crag(x); r(x, y - 6, 1, 208 - y + 6, '#2c2a58'); if ((x * 7) % 5 < 3) r(x, y - 8, 1, 3, '#2c2a58'); }
-    const m = G.mascot(still ? 0 : Math.floor(t * 5) % 8); cx.drawImage(m, sx, sy + 186 - m.height);
+    const m = G.mascot(still ? 0 : Math.floor(t * 5) % 8); cx.drawImage(m, sx + 50 - (m.width >> 1), sy + 157 - m.height);
     for (let x = 0; x < W; x++) { const y = crag(x) + 5, n = (x * 37 + (x * x) % 11) % 23, h = 3 + n % 6, lean = Math.round(Math.sin(t * 1.4 + x * 0.08) * 1.2); r(x, y, 1, 208 - y, x % 9 < 2 ? '#38356c' : '#322f62'); r(x, y - 1, 1, 3, '#5a5a94'); r(x, y - h, 1, h, '#4c4c86'); if (n % 4 === 0) { r(x + lean, y - h - 2, 1, 3, '#8a7ac0'); r(x + lean, y - h - 3, 1, 1, '#e08ac0'); } if (n === 5) { r(x, y + 9, 5, 1, '#5a5a94'); r(x + 1, y + 17, 7, 1, '#46447e'); } }
     if (clock - blink > 0) for (let i = 0; i < 9; i++) { const a = t * 0.5 + i * 2.4, x = (i * 53 + Math.sin(a) * 16 + W) % W, y = 150 + (i * 29) % 44 + Math.cos(a * 1.3) * 6; if (Math.sin(t * 2.2 + i * 1.9) > -0.2) { r(x - 1, y, 3, 1, '#ffb347'); r(x, y - 1, 1, 3, '#ffb347'); r(x, y, 1, 1, '#ffffff'); } }
     const fl = Math.sin(t * 9) * 2 + Math.sin(t * 5.3) * 2;
