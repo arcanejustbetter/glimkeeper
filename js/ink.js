@@ -39,7 +39,7 @@
   const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
   const rolls = {}; let roll = 0, cross = new Float64Array(0), way, cnt, cover = new Float32Array(0), hbuf = new Float32Array(0), qbuf = hbuf;
   class Ink {
-    constructor(S, o = {}) { this.S = S; this.z = o.z || 1; this.u = this.z / 2; this.tex = o.tex || 'soft'; this.seed = 0; this.f = o.f || 0; this.shut = o.shut; this.open = o.open; this.back = o.back; this.g = new Array(S * S).fill(null); this.P = new Array(S * S).fill(null); this.T = new Int8Array(S * S); this.L = new Uint8Array(S * S); this.ox = o.ox ?? (S / this.z - 64) / 2; this.oy = S / this.z - 62; { const k = this.size = o.size || 1; this.M = [k, 0, 0, k, 32 - 32 * k, 61 - 61 * k]; } this.fuzz = o.fuzz || 0; this.flies = o.flies; this.groups = []; this.breath = 1; this.act = o.act || null; this.gait = o.gait || 'calm'; }
+    constructor(S, o = {}) { this.S = S; this.z = o.z || 1; this.u = this.z / 2; this.tex = o.tex || 'soft'; this.seed = 0; this.f = o.f || 0; this.shut = o.shut; this.open = o.open; this.back = o.back; this.g = new Array(S * S).fill(null); this.P = new Array(S * S).fill(null); this.T = new Int8Array(S * S); this.L = new Uint8Array(S * S); this.ox = o.ox ?? (S / this.z - 64) / 2; this.oy = S / this.z - 62; { const k = this.size = o.size || 1; this.M = [k, 0, 0, k, 32 - 32 * k, 61 - 61 * k]; } this.fuzz = o.fuzz || 0; this.flies = o.flies; this.hind = o.hind || 50; this.heavy = o.heavy; this.groups = []; this.breath = 1; this.act = o.act || null; this.gait = o.gait || 'calm'; }
     loop(ph = 0, n = 1) { return Math.sin((this.f / 8 * n + ph) * TAU); } // one idle loop is f from 0 to 8
     s(ph = 0, n = 1) { const a = this.act; return !a ? this.loop(ph, n) : (a.swing ? a.swing(ph) : a.sw || 0) + this.loop(ph, n) * (a.idle ? 1 : 0.25); } // what every joint swings on. In an attack the whole body swings together, thrown by the pose
     // a creature's own idle moment: k('0:0 .3:40 1:0') is a value that changes over it, and rests at the first number the rest of the time
@@ -50,23 +50,26 @@
       this.M = [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]; fn(); this.M = old;
     }
     at(x, y) { const m = this.M, X2 = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5], [a, b] = this.act ? this.bend(...(this.act.idle && this.breath ? this.rest(X2, Y) : [X2, Y])) : this.breath ? this.rest(X2, Y) : [X2, Y]; return [(a + this.ox) * this.z, (b + this.oy) * this.z]; }
-    // standing still: feet stay put and the rest of the body moves a little more the higher up it is, the head a beat behind the chest
+    // standing still: feet stay put, the body rides up and down on its legs in one piece, and the swayers rock from the ankles
     rest(X, Y) {
-      const q = this.f / 8 * TAU, h = clamp((60 - Y) / 46, 0, 1.6), up = (1 - Math.cos(q)) / 2, late = (1 - Math.cos(q - 1)) / 2;
+      const q = this.f / 8 * TAU, leg = clamp((61 - Y) / 11, 0, 1), h = clamp((60 - Y) / 46, 0, 1.6), up = (1 - Math.cos(q)) / 2;
       switch (this.gait) {
-        case 'spry': { const b = Math.abs(Math.sin(q)); return [X + (X - 32) * 0.035 * (1 - b) * Math.min(1, h * 2), Y + h * 2.4 * (1 - b)]; } // up on its toes, two bounces to the loop
-        case 'sway': return [X + 2 * Math.sin(q) * h * h, Y + h * up];
-        case 'heavy': return [X + (X - 34) * 0.022 * up * Math.min(1, h * 2), Y - Math.min(1, h * 1.6) * 1.5 * up + (X < 22 ? 1.4 * late * h : 0)]; // great slow breaths, head dipping after
-        case 'perch': return [X - (late > 0.75 && h > 0.5 ? 1.2 : 0), Y + h * 1.5 * up]; // birds: settle, then a quick look
-        default: return [X - 0.9 * late * Math.max(0, h - 0.4), Y + h * 1.5 * up];
+        case 'spry': return [X, Y + leg * 2.4 * (1 - Math.abs(Math.sin(q)))]; // up on its toes, two bounces to the loop
+        case 'sway': return [X + 2 * Math.sin(q) * h * h, Y + leg * up];
+        case 'heavy': return [X, Y - leg * 1.4 * up]; // great slow breaths
+        case 'perch': return [X - ((1 - Math.cos(q - 1)) / 2 > 0.75 ? leg : 0), Y + leg * 1.3 * up]; // birds: settle, then a quick look
+        default: return [X, Y + leg * 1.4 * up];
       }
     }
-    // mid-attack: the pose bends the skeleton and the drawing is made again around it. Facing left, so forward is -x
+    // mid-attack: the pose bends the skeleton and the drawing is made again around it. Facing left, so forward is -x.
+    // A body is solid: it tips, sinks and rises in one piece, and only the legs (the bottom eleven units) shorten, stretch or shear to follow
     bend(X, Y) {
-      const a = this.act; if (a.k) { Y = 61 - (61 - Y) * a.k; X = 32 + (X - 32) * (1 + (1 - a.k) * 0.7); }
-      if (a.rear) { const w = clamp((54 - X + Math.max(0, 22 - Y) * 0.7) / 28, 0, 1), t = a.rear * w * w * (3 - 2 * w) * Math.PI / 180, x = X - 46, y = Y - 58; X = 46 + x * Math.cos(t) - y * Math.sin(t); Y = 58 + x * Math.sin(t) + y * Math.cos(t); } // front end up, hind feet planted
-      if (a.lean) { const h = clamp((60 - Y) / 46, 0, 1.5); X += a.lean * h ** 1.2; Y += Math.abs(a.lean) * 0.1 * h; }
-      if (a.reach) { const f = clamp((38 - X) / 32, 0, 1.2) * clamp((60 - Y) / 20, 0, 1); X -= a.reach * f; Y += a.reach * (a.dip ?? 0.25) * f; } // head and shoulders thrown forward
+      const a = this.act, leg = clamp((61 - Y) / 11, 0, 1), big = this.heavy ? 0.6 : 1;
+      if (a.rear > 0) { const px = this.hind, front = clamp((px - 5 - X) / 14, 0, 1), w = Math.max(leg, front * front * (3 - 2 * front)), t = a.rear * big * w * Math.PI / 180, x = X - px, y = Y - 58, was = Y; X = px + x * Math.cos(t) - y * Math.sin(t); Y = 58 + x * Math.sin(t) + y * Math.cos(t); if (was <= 61 && Y > 61) Y = 61; } // front end up, hind feet planted
+      else if (a.rear < 0) { const t = a.rear * 0.5 * big * leg * Math.PI / 180, x = X - 38, y = Y - 54; X = 38 + x * Math.cos(t) - y * Math.sin(t); Y = Math.min(Math.max(Y, 60), 54 + x * Math.sin(t) + y * Math.cos(t)); } // head down, all four feet planted
+      if (a.k) Y += clamp((1 - a.k) * 26, -4, 5) * big * (this.flies ? 1 : leg);
+      if (a.lean) { const t = a.lean / 50 * (this.heavy ? 0.6 : 1) * (this.flies ? 1 : leg), px = this.flies ? 32 : a.lean < 0 ? 24 : this.hind, py = this.flies ? 40 : 61, x = X - px, y = Y - py, was = Y; X = px + x * Math.cos(t) - y * Math.sin(t); Y = py + x * Math.sin(t) + y * Math.cos(t); if (!this.flies && Y > 61) Y = Math.max(61, was); } // tips over its feet, whole
+if (a.reach) { X -= a.reach * leg * 0.9; Y += a.reach * (a.dip ?? 0.25) * leg; } // thrown forward over its own feet
       if (a.roll) { const c = this.flies ? 20 : 36, t = -a.roll, x = X - 32, y = Y - c; X = 32 + x * Math.cos(t) - y * Math.sin(t); Y = c + x * Math.sin(t) + y * Math.cos(t); }
       return [X + (a.dx || 0), Y + (a.dy || 0)];
     }
@@ -265,6 +268,8 @@
   const SKIN = {}; G.SKIN = SKIN; G.FURRY.forEach((k) => (SKIN[k] = 'fur')); 'puddlark pennip ocarowl eiderdrake coffinch gullible skytern epistrel brazern octern huskern pagodern lustern nocturn blanktern glassowary mirelune|surfleece skarnram sootmoth drumbee|rushlin halitor dialtoise barnaclown|anvilisk cactoad mushamble|cairnox stalagmole vanehart mirazelle kelpony kelpaladin|belbrine knellcrab carillobster saltamander slagsnail glacetus knellusa|kettledrone bulbeetle candelabeetle anchorite'.split('|').forEach((l, i) => l.split(' ').forEach((k) => (SKIN[k] = ['plume', 'fur', 'scale', 'hide', 'pelt', 'wet', 'gloss'][i])));
   G.gait = (sp) => GAIT[sp] || ['calm', 2.1];
   G.glimArt = (sp, f = 0, shut = false, open = false, behind = false, act = null) => { if (behind) shut = open = false; return G.inkCanvas(G.plotBeast(sp, { f, shut, open, back: behind, act })); };
+  // where the hindmost foot stands, read off the still drawing: what a creature turns on when it rears
+  const hinds = {}, hind = (sp) => (hinds[sp] ??= (() => { const p = G.plotBeast(sp, {}), S = p.S; let x = S - 1; const on = (x) => { for (let y = S - 5; y < S; y++) if (p.g[y * S + x]) return true; }; while (x > 0 && !on(x)) x--; return clamp(x - p.ox - 6, 44, 76); })());
   // an attack may throw a limb well outside the usual page, so those are drawn on a larger one
-  G.plotBeast = (sp, o = {}) => { const S = Math.round((G.inkSize(sp) + (o.act ? 40 : 0)) * (o.z || 1) / 2) * 2, p = new Ink(S, { gait: G.gait(sp)[0], size: G.GROWN[sp], tex: SKIN[sp], fuzz: G.FURRY.has(sp) ? 0.34 : 0, flies: G.FLOATS.has(sp), ...o }); G.BEAST[sp](p); p.ink(); return p; };
+  G.plotBeast = (sp, o = {}) => { const S = Math.round((G.inkSize(sp) + (o.act ? 40 : 0)) * (o.z || 1) / 2) * 2, p = new Ink(S, { gait: G.gait(sp)[0], size: G.GROWN[sp], tex: SKIN[sp], fuzz: G.FURRY.has(sp) ? 0.34 : 0, flies: G.FLOATS.has(sp), heavy: G.gait(sp)[0] === 'heavy' || G.GROWN[sp] > 1.1, hind: o.act ? hind(sp) : 50, ...o }); G.BEAST[sp](p); p.ink(); return p; };
 })(globalThis.GK = globalThis.GK || {});

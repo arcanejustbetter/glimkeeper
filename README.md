@@ -95,7 +95,7 @@ The look: about sixty pixels across, three hard tones to a material (lit, body, 
 
 ## How creatures move
 
-Every frame is drawn again from joints, never a turned or stretched picture. `rest` in `js/ink.js` is the idle (five body types, listed in `GAIT`); `bend` is the attack. An attack is an entry in `G.ACT` (`js/fx.js`): a pose over q from 0 to 1 whose blow always lands at 0.5. `STANCE` says which one each creature uses. `node tests/poses.cjs` draws all of them and fails on crashes, clipping or bad timing; `tests/film.py` and `tests/clip.py` show them in a real battle.
+Every frame is drawn again from joints, never a turned or stretched picture. `rest` in `js/ink.js` is the idle (five body types, listed in `GAIT`); `bend` is the attack. Bodies are solid: in every pose the torso moves, tips and sinks in one piece and only the legs shorten or shear, so `k` in a pose means a crouch (under 1) or a stretch up on the legs (over 1), never a squashed body. `tests/poses.cjs` measures it. An attack is an entry in `G.ACT` (`js/fx.js`): a pose over q from 0 to 1 whose blow always lands at 0.5. `STANCE` says which one each creature uses. `node tests/poses.cjs` draws all of them and fails on crashes, clipping or bad timing; `tests/film.py` and `tests/clip.py` show them in a real battle.
 
 Each creature also has a moment of its own, played every third idle loop: its body is a line in `OWN` (`js/fx.js`), and what its limbs do is written into its drawing with `p.k('0:0 .3:40 1:0')`, a value that changes over the moment. `p.whip` makes a tail or ear whose far end follows late. `node art/own.cjs ocarowl && python3 art/strip.py 3 8 out.png` lays one out in eight drawings.
 
