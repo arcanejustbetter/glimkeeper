@@ -13,9 +13,8 @@ with sync_playwright() as p:
     for i,(m,x,y,fl) in enumerate([('saltmere',10,10,''),('marsh',15,8,''),('marsh',4,8,'marsh'),('hollow',13,9,''),('gale',11,10,''),('lamp',6,7,'')]):
         pg.evaluate("([m,x,y,f])=>{if(f)GK.dbg.S.flags[f]=1;GK.dbg.enter(m,x,y)}",[m,x,y,fl]); pg.wait_for_timeout(500); pg.screenshot(path=f'{out}/4map{i}.png')
     pg.evaluate("GK.fast=false;GK.dbg.S.party=[GK.make('kilnarch',14),GK.make('ocarowl',14)];GK.dbg.enter('marsh',15,8);GK.dbg.battle([GK.make('rushlin',14)],'wild');0"); pg.wait_for_timeout(1900); pg.screenshot(path=out+'/5fight.png')
-    pg.click('[data-t=attune]'); pg.wait_for_timeout(500); pg.screenshot(path=out+'/6ring.png')
-    # strike all three notes on time, through the real button, in real time
-    print('ring', pg.evaluate('''async()=>{const D=GK.dbg;for(let i=0;i<3000&&D.ring&&!D.ring.over;i++){const r=D.ring;if(Math.abs(((r.a-r.z+1.5)%1)-.5)<r.w/3)document.getElementById('ring').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));await new Promise(requestAnimationFrame)}return [D.B&&D.B.over,D.ring&&D.ring.notes]}''')); pg.wait_for_timeout(3500); print('after', pg.evaluate("[GK.dbg.mode,GK.dbg.S.party.map(m=>m.sp).join()]"))
+    pg.click('[data-t=attune]'); pg.wait_for_timeout(500); pg.screenshot(path=out+'/6lantern.png')
+    pg.wait_for_function("!GK.dbg.scene?.snare",timeout=9000); print('attuned', pg.evaluate("document.getElementById('say').textContent"))
     pg.evaluate("GK.dbg.enter('marsh',5,7);0"); pg.wait_for_timeout(100)
     pg.evaluate("GK.dbg.S.dir='l';GK.dbg.act();0"); pg.wait_for_timeout(1500); pg.screenshot(path=out+'/6talk.png')
     pg.evaluate("GK.fast=true"); pg.click('#dlg'); pg.wait_for_timeout(300); pg.evaluate("GK.dbg.B&&0")

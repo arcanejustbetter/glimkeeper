@@ -6,7 +6,7 @@
   const KEY = 'glimkeeper-save-1', DIR = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), pick = (a) => a[Math.floor(Math.random() * a.length)];
   const fx = G.audio.fx;
-  let S = null, mode = 'title', busy = false, held = [], walk = null, step = 0, motes = [], clock = 0, last = 0, press = null, seenBy = null, B = null, scene = null, ring = null;
+  let S = null, mode = 'title', busy = false, held = [], walk = null, step = 0, motes = [], clock = 0, last = 0, press = null, seenBy = null, B = null, scene = null;
   const wait = (ms) => new Promise((r) => (G.fast ? r() : setTimeout(r, ms)));
   const show = (id, on = true) => { $(id).hidden = !on; };
 
@@ -105,7 +105,6 @@
   const act = async () => {
     if (pause >= 0) return choose();
     if (press) return press();
-    if (ring) return ring.hit();
     if (mode !== 'walk' || busy || walk) return;
     const [dx, dy] = DIR[S.dir]; let x = S.x + dx, y = S.y + dy;
     if (tileAt(x, y) === 'T' && folk().some((p) => p.x === x + dx && p.y === y + dy)) { x += dx; y += dy; }
@@ -208,6 +207,7 @@
         await castDone(); if (G.fast) continue; const M = G.MOVES[e.move], sc = G.script(e.move), sp = S.quick ? 1.8 : 1; if (M.sig) fx('own'); fx(M.el);
         if (M.sig) speak(`${e.text.replace(/\.$/, '')}!`); scene.cast = { w: e.w, move: e.move, t: 0, end: sc.end, sp, who: scene[e.w].sp }; await wait(sc.hit * 1000 / sp); continue;
       }
+      if (e.t === 'attune') { if (G.fast) continue; fx('send'); const sn = (scene.snare = G.snare(e.held)); press = () => { press = null; sn.t = Math.max(sn.t, sn.end - 0.3); }; let rung = 0, shut = 0; while (sn.t < sn.end && scene) { if (!shut && sn.t > 0.85) { shut = 1; fx('dim2'); } const n = sn.lit(); if (n > rung) { rung = n; fx('note'); } if (!sn.out && !sn.ok && sn.t > sn.burst) { sn.out = 1; fx('miss'); burst('f', G.SPECIES[scene.f.sp].el, 0.5); } await wait(16); } press = null; if (!sn.ok) scene.snare = null; continue; }
       if (e.t === 'hit') { side.hurt = 1; fx(e.dmg > e.s[e.w + 'max'] * 0.3 ? 'big' : 'hit'); scene.pops.push({ w: e.w, n: e.dmg, c: el(e.el).c, t: 0 }); burst(e.w, e.el, e.dmg / e.s[e.w + 'max']); await wait((e.multi ? 170 : e.text ? 700 : 450) / (S.quick ? 1.5 : 1)); continue; }
       if (e.t === 'heal' || e.t === 'gather') { fx('heal'); if (side) side.shine = 1; }
       if (e.t === 'dim') { await castDone(); side.gone = 0.01; fx('dim'); await wait(850); continue; }
@@ -227,11 +227,12 @@
       await wait(720);
     }
   };
+  const chance = () => { const q = B.odds() * 100; return q < 1 ? 'under 1%' : `${Math.round(q)}%`; };
   const controls = () => {
     crew();
     const ks = G.known(B.ally), fe = G.SPECIES[B.foe.sp].el;
     $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="${m.sig ? 'own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><kbd>${ks.indexOf(k) + 1}</kbd><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#6f86a0"><b><span>Guard</span><span>+1 ●</span></b><kbd>${ks.length + 1}</kbd><small>Take 60% less, save glow.</small></button>`;
-    $('tools').innerHTML = [['attune', 'Attune', B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Leave', B.kind !== 'wild']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
+    $('tools').innerHTML = [['attune', `Attune<i>${B.kind === 'keeper' ? '' : chance()}</i>`, B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Leave', B.kind !== 'wild']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
     if (pc) { panel = $('fight').offsetHeight || panel; document.documentElement.style.setProperty('--panel', `${panel}px`); ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)'))?.focus({ preventScroll: true }); }
   };
   const choice = () => new Promise((res) => {
@@ -245,18 +246,9 @@
       if (d.t === 'bag') return sheet('Bag', bagBody((it, i) => { closeSheet(); S.bag[it]--; done({ item: it, target: i }); }, true));
       if (d.t === 'attune') {
         if (B.kind === 'boss' && B.foe.hp > G.stats(B.foe).hp * 0.4) return speak('It cannot hear you yet. Wear it down first.');
-        $('fight').onclick = null; $('moves').innerHTML = $('tools').innerHTML = ''; done({ attune: await attune() });
+        $('fight').onclick = null; $('moves').innerHTML = $('tools').innerHTML = ''; done({ attune: true });
       }
     };
-  });
-  const attune = () => new Promise((res) => { // strike when the needle crosses the lit arc
-    const r = B.ring(); show('intent', false); show('ring'); speak('Strike as the needle crosses the lit arc.');
-    const aim = (a) => (a + 0.3 + Math.random() * 0.45) % 1;
-    const end = () => { show('ring', false); const n = ring.notes; setTimeout(() => (ring = null), 250); ring.over = true; res(n); };
-    ring = { a: 0, w: r.w, spd: r.spd, z: aim(0), notes: B.notes, t: 0, hit() {
-      if (this.over) return; const off = Math.abs(((this.a - this.z + 1.5) % 1) - 0.5);
-      if (off <= this.w / 2 + 0.012) { this.notes++; this.flash = 1; fx('note'); if (this.notes >= 3) return end(); this.z = aim(this.a); this.spd *= 1.12; this.w *= 0.9; this.t = 0; } else { fx('miss'); end(); }
-    }, end };
   });
   const battle = async (foes, kind, name, smart, rank) => {
     const back = map().mood, song = kind === 'boss' ? 'bossfight' : rank ? 'fable' : smart ? 'warden' : 'fight', keeper = kind === 'keeper' && G.PEOPLE.find((p) => p.n === name && p.m === S.map && p.look), wipe = still ? 'plain' : kind === 'boss' ? 'ink' : rank ? 'rays' : smart ? 'warden' : kind === 'keeper' ? 'keeper' : G.WIPE[back] || 'reeds', busy0 = busy;
@@ -273,7 +265,7 @@
     $('fight').classList.remove('hush');
     while (!B.over) {
       if (B.mustSwap) { const i = await new Promise((r) => { G.choose = (a) => { closeSheet(); r(a.swap); }; sheet('Who goes next?', partyBody((i) => { closeSheet(); r(i); }, (m) => m.hp > 0, 'Send in'), { lock: true }); }); await play(B.turn({ swap: i })); continue; }
-      speak(`What will ${G.SPECIES[B.ally.sp].n} do?`); await play(B.turn(await choice()));
+      speak(kind === 'wild' && Object.keys(S.got).length < 2 ? 'Wear it down, then Attune to befriend it. Do not put it out!' : `What will ${G.SPECIES[B.ally.sp].n} do?`); await play(B.turn(await choice()));
     }
     let r = B.over;
     if (r === 'friend') { const m = B.foe; if (kind === 'boss') m.hp = G.stats(m).hp; const full = S.party.length >= 4; api.join(m); speak(full ? `${G.SPECIES[m.sp].n} is waiting for you at the Roost.` : `${G.SPECIES[m.sp].n} joins your lantern.`); await wait(1300); }
@@ -503,7 +495,7 @@
     const cast = scene.cast, cd = cast?.w === 'a' ? 1 : -1; if (cast) G.drawFx(hx, cast.move, cast.t, 'back', cd, cast.who);
     for (const k of ['f', 'a']) {
       const s = scene[k]; if (op) { const go = k === 'a' ? OT.meGo : OT.manGo, who = k === 'a' ? op.me : op.man, home = k === 'a' ? [30, 95] : [88, 81]; if (who && op.t < go + 0.55) { const left = Math.max(0, op.t - go) / 0.55, im = who(op.t < go ? 0 : 1); hx.globalAlpha = 0.34; hx.fillStyle = '#1a103a'; const X = home[0] + (k === 'a' ? slide : -slide) / 2 + (k === 'a' ? -1 : 1) * Math.round(left * left * far) / 2; for (let j = -2; j <= 2; j += 0.5) { const w = Math.round(13 * Math.sqrt(1 - (j / 2.4) ** 2) * 2) / 2; hx.fillRect(X - w, home[1] - 0.5 + j, w * 2, 0.5); } hx.globalAlpha = 1; hx.drawImage(im, X - 25, home[1] - 49.5, 50, 50); } }
-      const born = op ? (k === 'a' ? OT.mine : op.man ? OT.foe : -1) : -1, grow = op && born > 0 ? Math.min(1, (op.t - born) / 0.3) : 1; if (!s.sp || grow <= 0) continue; const act0 = scene.cast?.w === k ? scene.cast.t / scene.cast.end : 0, im = act0 > 0.12 && act0 < 0.72 && k === 'f' || op && k === 'f' && op.t > OT.cry && op.t < OT.cry + 0.5 ? G.frame(s.sp, Math.floor(clock * 9) % 8, false, true) : G.live(s.sp, s.gone || s.hurt ? 0 : clock, me0(k), 2, k === 'a'), me = k === 'a', d = me ? 1 : -1, air = G.FLOATS.has(s.sp); let x = me ? (im.width > 120 ? 26 : 30) : 88, y = (me ? (im.width > 120 ? 103 : 95) : im.width > 120 ? 85 : 81) + (air ? Math.round(Math.sin(clock * 2.4 + d) * 3.2) / 2 - 3 : 0);
+      const born = op ? (k === 'a' ? OT.mine : op.man ? OT.foe : -1) : -1, sn = k === 'f' && scene.snare, grow = sn ? sn.size() : op && born > 0 ? Math.min(1, (op.t - born) / 0.3) : 1; if (!s.sp || grow <= 0) continue; const act0 = scene.cast?.w === k ? scene.cast.t / scene.cast.end : 0, im = act0 > 0.12 && act0 < 0.72 && k === 'f' || op && k === 'f' && op.t > OT.cry && op.t < OT.cry + 0.5 ? G.frame(s.sp, Math.floor(clock * 9) % 8, false, true) : G.live(s.sp, s.gone || s.hurt ? 0 : clock, me0(k), 2, k === 'a'), me = k === 'a', d = me ? 1 : -1, air = G.FLOATS.has(s.sp); let x = me ? (im.width > 120 ? 26 : 30) : 88, y = (me ? (im.width > 120 ? 103 : 95) : im.width > 120 ? 85 : 81) + (air ? Math.round(Math.sin(clock * 2.4 + d) * 3.2) / 2 - 3 : 0);
       for (const q of ['hurt', 'shine', 'in']) if (s[q] > 0) s[q] = Math.max(0, s[q] - dt * (q === 'shine' ? 1.1 : 2.6)); if (s.gone) s.gone = Math.min(1, s.gone + dt * 1.6);
       const h2 = (v) => Math.round(v * 2) / 2, C = scene.cast?.w === k ? scene.cast : null, P = C ? G.pose(s.sp, C.move, C.t / Math.max(0.7, C.end * 0.92)) : {}; if (s.shine > 0) y -= h2(Math.abs(Math.sin(s.shine * 7)) * 3); const ground = me ? (im.width > 120 ? 103 : 95) : im.width > 120 ? 85 : 81;
       if (op && k === 'f' && !op.man) x -= slide / 2; if (op && k === 'f' && op.t > OT.cry && op.t < OT.cry + 0.4 && !still) x += (Math.floor(op.t * 26) % 2) / 2;
@@ -516,23 +508,17 @@
       else if (s.hurt > 0.5 || s.shine > 0) hx.filter = s.shine > 0 ? `brightness(${1 + s.shine})` : 'brightness(2.2)';
       if (me) hx.scale(-1, 1); hx.drawImage(im, -iw / 2, -ih + 1 + G.PAD, iw, ih); hx.restore();
     }
+    if (scene.snare) { const sn = scene.snare, put = (a, b, w, h, c) => { hx.fillStyle = c; hx.fillRect(a, b, w, h); }; sn.t += dt * (S.quick ? 1.7 : 1); hx.save(); hx.scale(0.5, 0.5); sn.glow = sn.draw(put, 176, scene.f.sp && G.INKBIG.has(scene.f.sp) ? 172 : 164, clock, el(G.SPECIES[scene.f.sp].el).c, still); hx.restore(); }
     if (op) { hx.save(); hx.scale(0.5, 0.5); const put = (a, b, w, h, c) => { hx.fillStyle = c; hx.fillRect(a, b, w, h); }; op.glow = null; for (const [who, go, born, a, b] of [[op.man, OT.manGo, OT.foe, [156, 132], [176, 150]], [op.me, OT.meGo, OT.mine, [82, 160], [60, 176]]]) { if (!who) continue; const p = G.spark(put, ...a, ...b, (op.t - go) / (born - go), clock); if (p) op.glow = p; const tall = Math.min(70, scene[who === op.me ? 'a' : 'f'].sp && G.INKBIG.has(scene[who === op.me ? 'a' : 'f'].sp) ? 70 : 52); G.bloom(put, b[0], b[1] + 12, (op.t - born) / 0.55, tall); if (op.t > born && op.t < born + 0.4) op.glow = [b[0], b[1] - 16]; }
       if (op.man && op.t > 0.9 && op.t < OT.manGo + 0.2) for (let i = 0; i < 4; i++) { const n = Math.min(1, (op.t - 0.9 - i * 0.07) / 0.12); if (n <= 0) continue; const X = 112 + i * 13, Y = 78, on = i < op.team; put(X, Y + 2, 9, 11, '#1b1226'); put(X + 3, Y, 3, 2, '#1b1226'); put(X + 1, Y + 3, 7, 9, on ? '#f0a030' : '#4a4060'); if (on) { put(X + 2, Y + 4, 5, 6, '#ffd860'); put(X + 3, Y + 5, 2, 3, '#ffffff'); } } hx.restore(); }
     scene.bits = scene.bits.filter((q) => (q.t -= dt) > 0); for (const q of scene.bits) { q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; r(Math.round(q.x * 2) / 2, Math.round(q.y * 2) / 2, q.l || q.s * 0.75 + 0.25, q.l ? 0.5 : q.s * 0.75 + 0.25, q.c); }
     let quake = 0; if (cast) quake = G.drawFx(hx, cast.move, cast.t, 'front', cd, cast.who); if (still) quake = 0; hx.restore();
     cx.globalAlpha = 1; cx.drawImage(half, Math.round((Math.random() - 0.5) * quake * 2), Math.round((Math.random() - 0.5) * quake * 2));
     // the fight is lit by where you are, by your lantern, and by the moves themselves
-    { const s0 = sky(), a = s0.map((v) => Math.min(1.02, 0.66 + v * 0.36)), dim = 1.02 - Math.max(...a), Ls = [{ x: ox + 60, y: oy + 146, r: 92, k: dim * 1.3, c: G.rgb('#ffc07a') }, { x: ox + 176, y: oy + 124, r: 88, k: dim, c: G.rgb('#ffe0b0') }].filter(() => dim > 0.06); if (op?.glow) Ls.push({ x: ox + op.glow[0], y: oy + op.glow[1], r: 60, k: 0.8, c: G.rgb('#ffd890') }); if (cast) for (const q of G.fxLights(cast.move, cast.t, cd)) Ls.push({ x: ox + q.x * 2, y: oy + q.y * 2, r: q.r * 2, k: q.k, c: G.rgb(q.c) }); G.relight(cx, W, H, cast ? a.map((v) => v * 0.9) : a, Ls, light || (big && opt.light !== 'full')); }
+    { const s0 = sky(), a = s0.map((v) => Math.min(1.02, 0.66 + v * 0.36)), dim = 1.02 - Math.max(...a), Ls = [{ x: ox + 60, y: oy + 146, r: 92, k: dim * 1.3, c: G.rgb('#ffc07a') }, { x: ox + 176, y: oy + 124, r: 88, k: dim, c: G.rgb('#ffe0b0') }].filter(() => dim > 0.06); { const g = scene.snare?.glow; if (g) Ls.push({ x: ox + g[0], y: oy + g[1], r: 66, k: 0.8, c: G.rgb('#ffd890') }); } if (op?.glow) Ls.push({ x: ox + op.glow[0], y: oy + op.glow[1], r: 60, k: 0.8, c: G.rgb('#ffd890') }); if (cast) for (const q of G.fxLights(cast.move, cast.t, cd)) Ls.push({ x: ox + q.x * 2, y: oy + q.y * 2, r: q.r * 2, k: q.k, c: G.rgb(q.c) }); G.relight(cx, W, H, cast ? a.map((v) => v * 0.9) : a, Ls, light || (big && opt.light !== 'full')); }
     if (op && op.t < 0.4) { const q = ease(op.t / 0.4), k = G.wipeColour(op.wipe); cx.fillStyle = k; const n = Math.round(H / 2 * (1 - q)); cx.fillRect(0, 0, W, n); cx.fillRect(0, H - n, W, n); if (n > 0) { cx.fillStyle = '#f0b840'; cx.fillRect(0, n, W, 1); cx.fillRect(0, H - n - 1, W, 1); } }
     scene.pops = scene.pops.filter((p) => (p.t += dt) < 0.9); 
     for (const p of scene.pops) { const x = ox + (p.w === 'a' ? 60 : 176), y = Math.round(oy + (p.w === 'a' ? 112 : 92) - p.t * 26); G.text(cx, String(p.n), x, y - 14, p.c, '#1b1226', true, 2); }
-    if (ring) {
-      if (!ring.over) { ring.a = (ring.a + dt * ring.spd) % 1; ring.t += dt * ring.spd; if (ring.t > 2.2) { fx('miss'); ring.end(); } }
-      const X = ox + 176, Y = 122 + oy, Q = (c, x, y, w = 1) => { cx.fillStyle = c; cx.fillRect(Math.round(x), Math.round(y), w, w); }; // plotted, not stroked
-      for (let y = -51; y <= 51; y++) for (let x = -51; x <= 51; x++) { const d = Math.hypot(x, y); if (d < 38 || d > 50) continue; const a = (Math.atan2(y, x) / (Math.PI * 2) + 1.25) % 1, on = Math.abs(((a - ring.z + 1.5) % 1) - 0.5) < ring.w / 2; if (d < 40 || d > 48) Q('#1b1226', X + x, Y + y); else Q(on ? (d > 45 ? '#fff0b8' : d < 42 ? '#e0a02a' : '#ffd266') : d > 45 ? '#7a6296' : d < 42 ? '#4a3660' : '#5e4878', X + x, Y + y); }
-      const A = ring.a * Math.PI * 2 - Math.PI / 2; for (let k = 34; k <= 54; k++) { Q('#1b1226', X + Math.cos(A) * k - 2, Y + Math.sin(A) * k - 2, 5); } for (let k = 35; k <= 53; k++) Q('#ffffff', X + Math.cos(A) * k - 1, Y + Math.sin(A) * k - 1, 3);
-      for (let i = 0; i < 3; i++) { cx.fillStyle = '#1b1226'; cx.fillRect(X - 24 + i * 17, Y + 56, 14, 14); cx.fillStyle = i < ring.notes ? '#ffd266' : '#5a4470'; cx.fillRect(X - 22 + i * 17, Y + 58, 10, 10); cx.fillStyle = i < ring.notes ? '#fff6d0' : '#7a6296'; cx.fillRect(X - 22 + i * 17, Y + 58, 10, 2); }
-    }
   };
   // The start screen: Vanehart on the headland at dusk, the lit coast behind it, and the name across the sky.
   let still0 = null, stillW = ''; const drawTitle = () => {
@@ -590,8 +576,8 @@
     if (mode === 'title') { if (started && d) { e.preventDefault(); return nudge(d, ['bGo', 'bNew'].map($).filter((b) => !b.hidden)); } if (!started && ['Enter', ' ', 'z', 'e'].includes(k)) { e.preventDefault(); pressStart(); } return; }
     if (pause >= 0) { if (k === 'Escape' || k === 'x' || k === 'm') { e.preventDefault(); return unpause(); } if (d) { e.preventDefault(); return down(d); } if (['Enter', ' ', 'z'].includes(k)) { e.preventDefault(); if (!e.repeat) choose(); return; } }
     if (d && mode === 'walk' && !(busy && $('dlg').querySelector('.opts') && !$('dlg').hidden)) { e.preventDefault(); if (!e.repeat) down(d); return; }
-    if (d && (mode === 'battle' || !$('dlg').hidden)) { const all = [...(mode === 'battle' ? $('fight') : $('dlg')).querySelectorAll('button:not(:disabled):not([hidden])')]; if (all.length && !ring) { e.preventDefault(); return nudge(d, all); } }
-    if (['Enter', ' ', 'z', 'e'].includes(k) && !e.repeat) { if (ring || press) { e.preventDefault(); return act(); } if (document.activeElement?.tagName === 'BUTTON' && !['bA', 'bM'].includes(document.activeElement.id) && !document.activeElement.closest('#pad')) return; if (mode === 'walk') { e.preventDefault(); act(); } }
+    if (d && (mode === 'battle' || !$('dlg').hidden)) { const all = [...(mode === 'battle' ? $('fight') : $('dlg')).querySelectorAll('button:not(:disabled):not([hidden])')]; if (all.length) { e.preventDefault(); return nudge(d, all); } }
+    if (['Enter', ' ', 'z', 'e'].includes(k) && !e.repeat) { if (press) { e.preventDefault(); return act(); } if (document.activeElement?.tagName === 'BUTTON' && !['bA', 'bM'].includes(document.activeElement.id) && !document.activeElement.closest('#pad')) return; if (mode === 'walk') { e.preventDefault(); act(); } }
     if ((k === 'm' || k === 'x' || k === 'Escape') && mode === 'walk') menu();
     if (mode === 'battle' && /^[1-9]$/.test(k)) $('moves').children[k - 1]?.click();
   });
@@ -604,7 +590,7 @@
     pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); at(e); }); pad.addEventListener('pointermove', (e) => { if (cur) at(e); });
     for (const v of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(v, () => { if (cur) up(cur); cur = null; });
   }
-  hints(); $('kA').onclick = act; $('kM').onclick = () => menu(); $('bA').onclick = act; $('bM').onclick = () => menu(); $('ring').onpointerdown = (e) => { e.preventDefault(); ring?.hit(); }; $('ring').onclick = (e) => { if (e.detail === 0) ring?.hit(); };
+  hints(); $('kA').onclick = act; $('kM').onclick = () => menu(); $('bA').onclick = act; $('bM').onclick = () => menu();
   $('stage').onclick = (e) => { if (mode === 'title' && !started) return pressStart(); if (pause >= 0 && !e.target.closest('#pause')) return unpause(); if (press && !e.target.closest('button')) press(); };
 
   const pressStart = () => { if (started) return; started = true; G.audio.start(); fx('lamp'); show('bS', false); show('bNew'); show('bGo', !!load()); $('bNew').textContent = 'New game'; delete $('bNew').dataset.sure; $(load() ? 'bGo' : 'bNew').focus({ preventScroll: true }); };
@@ -627,5 +613,5 @@
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
   if (matchMedia('(pointer:coarse)').matches) $('hint').textContent = 'Made for a computer. On a phone, slide on the pad to walk and tap Act.';
   // hooks for tests/play.py
-  G.dbg = { get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get ring() { return ring; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, get pause() { return pause; }, get light() { return light; }, set light(v) { opt.light = v; }, setLight(v) { light = v; }, toTitle, spawn, has, folk, tileAt };
+  G.dbg = { get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, get pause() { return pause; }, get light() { return light; }, set light(v) { opt.light = v; }, setLight(v) { light = v; }, toTitle, spawn, has, folk, tileAt };
 }

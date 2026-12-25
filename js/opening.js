@@ -53,4 +53,26 @@
   G.spark = (r, x0, y0, x1, y1, q, clock) => { if (q <= 0 || q >= 1) return null; const at = (v) => [x0 + (x1 - x0) * v, y0 + (y1 - y0) * v - Math.sin(v * Math.PI) * 26]; for (let i = 7; i > 0; i--) { const v = q - i * 0.035; if (v <= 0) continue; const [x, y] = at(v); r(Math.round(x + Math.sin(clock * 30 + i * 2) * 1.5), Math.round(y), i < 4 ? 2 : 1, i < 4 ? 2 : 1, i < 3 ? '#fff0b0' : i < 5 ? '#f8c050' : '#d07828'); } const [x, y] = at(q).map(Math.round); r(x - 3, y - 1, 7, 3, '#f8c050'); r(x - 1, y - 3, 3, 7, '#f8c050'); r(x - 2, y - 2, 5, 5, '#fff0b0'); r(x - 1, y - 1, 3, 3, '#ffffff'); return [x, y]; };
   // and the light opening up around it
   G.bloom = (r, x, y, q, tall) => { if (q <= 0 || q >= 1) return; const R = out(q) * tall * 0.75, n = 14; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + q, k = i % 2 ? 1 : 0.7, X = Math.round(x + Math.cos(a) * R * k), Y = Math.round(y - tall * 0.42 + Math.sin(a) * R * k * 0.9), z = q < 0.5 ? 3 : q < 0.8 ? 2 : 1; r(X - 1, Y - 1, z, z, i % 3 ? '#fff0b0' : '#ffffff'); } const w = Math.round(tall * 0.5 * (1 - Math.abs(q * 2 - 0.8))); if (w > 0) { r(x - w, y - 1, w * 2, 2, '#fff0b0'); r(x - (w >> 1), y - 2, w, 1, '#ffffff'); } };
+
+  // ---------- attuning. The light crosses over, the creature steps into it, and the lantern swings: up to three times, once for each time it decides to stay
+  G.snare = (held) => {
+    const ok = held === 3, swings = ok ? 3 : held + 1, S = 0.72, begin = 1.15, last = begin + swings * S; return {
+      t: 0, ok, burst: last, end: last + (ok ? 0.9 : 0.45),
+      lit() { return Math.max(0, Math.min(held, Math.floor((this.t - begin) / S + 0.28))); },
+      size() { const t = this.t; return t < 0.5 ? 1 : t < 0.85 ? 1 - (t - 0.5) / 0.35 : ok || t < last ? 0 : Math.min(1, (t - last) / 0.25); },
+      draw(r, x, y, clock, tint, calm) {
+        const t = this.t, p = G.spark(r, 74, 158, x, y - 22, t / 0.5, clock); if (p) return p; if (t > 0.45 && t < 0.9) G.bloom(r, x, y, (t - 0.45) / 0.45, 46);
+        if (!ok && t > last + 0.08) { G.bloom(r, x, y, (t - last) / 0.45, 52); return [x, y - 20]; }
+        const k = (t - begin) / S, now = k >= 0 && k < swings ? k - Math.floor(k) : -1, tilt = calm || now < 0 || now > 0.62 ? 0 : Math.sin(now / 0.62 * Math.PI * 2) * 0.34, drop = t < 0.95 ? Math.round((0.95 - t) * 60) : 0, done = ok && t > last, B = '#1b1226', G1 = '#f0b840', G2 = '#a86820', G3 = '#fff0b0';
+        const row = (j, a, w, c) => r(Math.round(x + a + tilt * j), y - drop - j, w, 1, c); if (t < 0.62) return [x, y - 20]; r(x - 11, y - 1, 23, 3, '#00000040');
+        for (let j = 0; j < 34; j++) { // drawn a line at a time from its foot up, so it can lean
+          if (j < 5) { row(j, -10, 21, B); if (j > 0) { row(j, -9, 19, j < 2 ? G2 : G1); if (j === 4) row(j, -9, 19, G3); row(j, 5, 5, G2); } }
+          else if (j < 21) { row(j, -8, 17, B); const pulse = done || (now >= 0 && now < 0.3), c = done ? '#fff6d0' : tint; row(j, -7, 15, c); const w = Math.max(1, Math.round((8 - Math.abs(j - 12)) * (pulse ? 0.95 : 0.7 + Math.sin(clock * 9) * 0.06))); if (Math.abs(j - 12) < 8) row(j, -(w >> 1), w, '#ffffff'); row(j, -5, 1, G2); row(j, 5, 1, G2); row(j, 7, 1, B); }
+          else if (j < 26) { const w = j < 23 ? 21 : 19 - (j - 22) * 4; row(j, -(w >> 1), w, B); if (j < 25) { row(j, -(w >> 1) + 1, w - 2, j < 23 ? G1 : G2); if (j === 22) row(j, -(w >> 1) + 1, w - 2, G3); } }
+          else { const q = j - 26, w = Math.round(Math.sqrt(Math.max(0, 1 - (q / 8) ** 2)) * 6); row(j, -w - 1, 2, B); row(j, w, 2, B); if (q > 5) row(j, -w, w * 2, B); }
+        }
+        for (let i = 0; i < 3; i++) { const on = i < this.lit() || done, X = x - 17 + i * 14, Y = y - 48; if (on) { r(X + 2, Y, 3, 7, B); r(X, Y + 2, 7, 3, B); r(X + 3, Y, 1, 7, '#ffd860'); r(X, Y + 3, 7, 1, '#ffd860'); r(X + 2, Y + 2, 3, 3, '#ffffff'); } else { r(X + 2, Y + 2, 3, 3, B); } }
+        if (done) G.bloom(r, x, y - 4, (t - last) / 0.85, 64); return [x, y - 14];
+      } };
+  };
 })(globalThis.GK = globalThis.GK || {});

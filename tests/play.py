@@ -14,7 +14,7 @@ BOT="""async (starter)=>{
      if(I.k==='move'&&G.MOVES[I.move].cost>=3&&!b.f.daze){c({guard:1});continue}
      if(D.S.bag.salve>0&&b.ally.hp<mx*.35){D.S.bag.salve--;c({item:'salve',target:b.ai});continue}
      if(D.S.bag.deep>0&&b.ally.hp<mx*.35){D.S.bag.deep--;c({item:'deep',target:b.ai});continue}
-     if(b.kind==='wild'&&!D.S.got[b.foe.sp]&&b.foe.hp<G.stats(b.foe).hp*.6){c({attune:3});continue}
+     if(b.kind==='wild'&&!D.S.got[b.foe.sp]&&b.foe.hp<G.stats(b.foe).hp*.6){c({attune:true});continue}
      const mv=G.known(b.ally).filter(k=>G.MOVES[k].cost<=b.a.glow),sc=k=>{const m=G.MOVES[k];return m.heal?(b.ally.hp<mx*.4?200:0):(m.pow||0)*(m.hits||1)*G.eff(m.el,G.SPECIES[b.foe.sp].el)};
      c({move:mv.sort((x,y)=>sc(y)-sc(x))[0]});continue}
    if(!$('dlg').hidden){const o=$('dlg').querySelector('.opts button');if(o){o.click();continue}}
@@ -85,6 +85,7 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':390,'height':760}); pg.route('**/fonts.g*',lambda r:r.abort())
         pg.on('pageerror',lambda e:print('PAGE ERROR',e.stack[:500],flush=True)); pg.on('console',lambda m:m.text.startswith('BOT') and print(m.text,flush=True)); pg.goto(f'http://127.0.0.1:{srv.server_port}/'); pg.wait_for_timeout(200)
         try:
+            pg.evaluate("()=>{const o=GK.Battle.prototype.odds;GK.Battle.prototype.odds=function(){return this.rank?1:o.call(this)}}") # rare ones are certain here, to keep the run short; tests/hunt.cjs measures them
             r=pg.evaluate(BOT,st); print('\n'.join(r.pop('log'))); print(st,r)
         except Exception as e: errs=1; print(st,'FAILED',str(e)[:400])
     b.close()

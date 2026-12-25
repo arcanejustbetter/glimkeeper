@@ -6,7 +6,7 @@
 
   class Battle {
     constructor({ party, foes, kind = 'wild', smart = 0, rank = '', rng = Math.random }) {
-      Object.assign(this, { party, foes, kind, rank, smart, salves: smart, rng, ai: party.findIndex((m) => m.hp > 0), fi: 0, notes: 0, turnNo: 1, over: null, chime: 0 });
+      Object.assign(this, { party, foes, kind, rank, smart, salves: smart, rng, ai: party.findIndex((m) => m.hp > 0), fi: 0, turnNo: 1, over: null, chime: 0 });
       this.a = side(); this.f = side(kind === 'boss' ? 1 : 2);
       this.used = new Set([this.ai]);
       this.plan();
@@ -15,7 +15,7 @@
     get foe() { return this.foes[this.fi]; }
     snap() {
       const A = this.ally, F = this.foe;
-      return { ai: this.ai, fi: this.fi, asp: A.sp, alv: A.lvl, amax: G.stats(A).hp, fsp: F.sp, flv: F.lvl, fmax: G.stats(F).hp, ahp: A.hp, fhp: F.hp, a: { ...this.a }, f: { ...this.f }, notes: this.notes };
+      return { ai: this.ai, fi: this.fi, asp: A.sp, alv: A.lvl, amax: G.stats(A).hp, fsp: F.sp, flv: F.lvl, fmax: G.stats(F).hp, ahp: A.hp, fhp: F.hp, a: { ...this.a }, f: { ...this.f } };
     }
     ev(t, o = {}) { this.log.push({ t, ...o, s: this.snap() }); }
     name(w) { return G.SPECIES[(w === 'a' ? this.ally : this.foe).sp].n; }
@@ -97,7 +97,7 @@
         });
         this.used = new Set([this.ai]);
         if (this.fi < this.foes.length - 1) {
-          this.fi++; this.f = side(); this.notes = 0;
+          this.fi++; this.f = side();
           this.ev('enter', { w: 'f', text: `${this.name('f')} steps into the light.` });
           this.cut = true;
         } else { this.over = 'win'; this.ev('end', { text: '' }); return true; }
@@ -116,7 +116,7 @@
       this.ev('enter', { w: 'a', text: `Go on, ${this.name('a')}.` });
     }
 
-    // action: {move}|{guard}|{swap}|{item,target}|{flee}|{attune: notesHit}
+    // action: {move}|{guard}|{swap}|{item,target}|{flee}|{attune: true}
     turn(act) {
       this.log = []; this.cut = false;
       if (this.mustSwap) {
@@ -138,16 +138,17 @@
         if (it.heal) { const h = Math.min(it.heal, G.stats(t).hp - t.hp); t.hp += h; this.ev('heal', { w: act.target === this.ai ? 'a' : '', dmg: h, text: `${n} recovers ${h}.` }); }
         if (it.glow) { this.a.glow = Math.min(CAP, this.a.glow + it.glow); this.ev('gather', { w: 'a', text: `${this.name('a')} glows brighter.` }); }
         if (it.revive) { t.hp = Math.round(G.stats(t).hp * it.revive); this.ev('msg', { text: `${n} flickers back.` }); }
-        if (it.chime) { this.chime = 1; this.ev('msg', { text: 'The chime hangs in the air. The ring widens.' }); }
+        if (it.chime) { this.chime = 1; this.ev('msg', { text: 'The chime hangs in the air. It leans in to listen.' }); }
       }
       if (act.flee) {
         if (this.rng() < 0.65 + (G.stats(this.ally).spd - G.stats(this.foe).spd) * 0.02) { this.over = 'fled'; this.ev('end', { text: 'You step back out of the light.' }); return this.log; }
         this.ev('msg', { text: 'No way past it.' });
       }
-      if ('attune' in act) {
-        this.notes = act.attune;
-        if (this.notes >= 3) { this.over = 'friend'; this.ev('friend', { w: 'f', text: `${this.name('f')} falls into step with your lantern.` }); return this.log; }
-        this.ev('msg', { text: this.notes ? `It is listening. ${this.notes} of 3 notes held.` : 'It shies away from the light.' });
+      if (act.attune) { // three swings of the lantern, each as likely to hold as the last; all three together come to exactly the odds
+        const each = Math.cbrt(this.odds()); let held = 0; while (held < 3 && this.rng() < each) held++;
+        this.ev('attune', { w: 'f', held, text: 'You hold your lantern out.' });
+        if (held === 3) { this.over = 'friend'; this.ev('friend', { w: 'f', text: `${this.name('f')} falls into step with your lantern.` }); return this.log; }
+        this.ev('msg', { text: ['It slips straight back out.', 'It stays a moment, then slips out.', 'So close. It nearly stayed.'][held] });
       }
       const sa = G.stats(this.ally).spd * mul(this.a.spd), sf = G.stats(this.foe).spd * mul(this.f.spd);
       const fa = 'move' in act && G.MOVES[act.move].first, ff = this.intent.k === 'move' && G.MOVES[this.intent.move].first;
@@ -175,10 +176,12 @@
       this.ev('ready');
     }
 
-    ring() { // attune ring: arc width as a share of the circle, and needle speed in turns per second
-      const f = this.foe, w = G.SPECIES[f.sp].wide;
-      const hurt = 1 - f.hp / G.stats(f).hp;
-      return { w: Math.min(0.42, w * 0.75 + hurt * 0.16 + (this.f.daze ? 0.08 : 0) + (this.chime ? 0.07 : 0)), spd: 0.55 + f.lvl * 0.012 };
+    // The chance, 0 to 1, that attuning works right now. Common kinds are easy once they are worn down; the old lights and the fables never are.
+    odds() {
+      const f = this.foe, w = G.SPECIES[f.sp].wide, hurt = 1 - f.hp / G.stats(f).hp, help = (this.f.daze ? 1.25 : 1) * (this.chime ? 1.35 : 1);
+      if (this.rank) return Math.min(0.05, (0.003 + 0.03 * hurt ** 1.5) * help); // about 3% when it is nearly out, 5% with everything in your favour
+      if (this.kind === 'boss') return Math.min(0.15, 0.1 * hurt * help); // met only once, so a little kinder
+      return Math.min(0.95, w * (1.5 + 2.5 * hurt) * help);
     }
   }
   G.Battle = Battle;

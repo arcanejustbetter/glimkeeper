@@ -58,6 +58,7 @@ No build step and no image or sound files: all art and music is drawn and played
 - Extra move effects: `hits` (several blows), `first` (always goes first), `pierce` (ignores guard), `drain` (heals a share of the damage).
 - Lumen and gloam are strong against each other.
 - Old lights: each wild Glim that appears has a 0.1% chance to be the region's old light, 0.3% once every ordinary kind there is befriended. Once found it stays until befriended, and it cannot be knocked out.
+- Befriending is a roll of the dice, and the chance is shown on the Attune button. Common kinds go from about 33% at full health to 85% when nearly out; old lights and fables sit at about 3%, and never above 5%. A dazed foe or a Quiet chime helps. `node tests/odds.cjs` and `node tests/hunt.cjs` measure it.
 - Blanktern is the one creature with a choice: at level 22 or above, hold it to a lit lamp and it takes that flame for good. Kiln Hollow ember, Brasswick tide, Wexmoor moss, Highcairn stone, Galehead gale, Dunmarrow lumen, Lanternfold gloam. Set in `G.FLAMES`.
 - Fables come only from their quests, and can be retried.
 
