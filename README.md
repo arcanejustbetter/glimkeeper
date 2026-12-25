@@ -17,6 +17,8 @@ No build step and no image or sound files: all art and music is drawn and played
     python3 tests/showcase.py out/  # picture sheets of places and battles
     python3 tests/motion.py out/    # animated sheet of idle loops
     python3 tests/moves.py out/     # every move drawn in a battle, plus an animated sheet
+    python3 tests/phone.py out/     # pixel crispness and frame cost on common screens
+    python3 tests/menu.py out/      # every menu tab
     python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
@@ -52,6 +54,11 @@ No build step and no image or sound files: all art and music is drawn and played
 - Fables come only from their quests, and can be retried.
 
 ## Art rules
+
+- One game pixel is always a whole number of screen pixels (`fit` in `js/game.js`). The world, battles, effects and title all share that size.
+- 16 px tiles. Trees fill a 2 x 2 block, buildings are found in the text map and drawn whole in their region's style, people are 16 x 24. All of that is in `js/scenery.js`.
+- `js/light.js` adds up coloured light per pixel, steps it into bands and multiplies it in. The lantern throws a beam and is blocked by trees, walls and buildings. Lit regions run through day, dusk and evening; unlit ones stay at night.
+- The look is Glimkeeper's own. Keep it that way: no tiles, characters or screens taken from other games.
 
 - Light comes from the upper left. Forms are shaded in flat steps with no dithering. Shadows drift violet, lights drift warm (`ramp` in `js/sprites.js`).
 - Outlines are a dark version of the colour they touch, lighter on the lit side.

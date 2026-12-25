@@ -177,4 +177,6 @@ P.push({ id: 'f2', m: 'fold', x: 19, y: 15, dir: 'l', look: look(), n: 'Lantern-
   P.find((p) => p.id === 'orla').talk = ((old) => async (g) => g.has('vesper') ? g.say('Orla', 'I read about it. Nine thousand lamps, and every one of them open. I always said you were stubborn.') : g.has('end') && !g.has('sailed') ? (await old(g), g.say('Orla', 'And something blinked back at us from over the water. Cass has a boat. I have a feeling.')) : old(g))(P.find((p) => p.id === 'orla').talk);
   // Nobody should be standing half-hidden behind a tree
   for (const p of P) { const t = M[p.m].t, r = t[p.y + 1]; if (r && r[p.x] === '#' && p.y + 1 < t.length - 1) t[p.y + 1] = r.slice(0, p.x) + '.' + r.slice(p.x + 1); }
+  // Roofs lean out over the row behind a building, so nobody waits there
+  for (const p of P) { const t = M[p.m].t, free = (x, y) => t[y]?.[x] && !G.SOLID.has(t[y][x]) && t[y + 1]?.[x] !== 'R' && !P.some((q) => q !== p && q.m === p.m && q.x === x && q.y === y); if (t[p.y + 1]?.[p.x] !== 'R') continue; for (let d = 1; d < 9; d++) { const s = [[d, 0], [-d, 0], [0, -d], [d, -1], [-d, -1]].find(([a, b]) => free(p.x + a, p.y + b)); if (s) { p.x += s[0]; p.y += s[1]; break; } } }
 })(globalThis.GK = globalThis.GK || {});

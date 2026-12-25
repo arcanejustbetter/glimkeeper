@@ -9,7 +9,8 @@ for (const [id, m] of Object.entries(G.MAPS)) {
   while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + a) + ',' + (y + b); if (!seen.has(k) && ok(x + a, y + b)) { seen.add(k); q.push([x + a, y + b]); } } }
   for (const [k, e] of ex) { seen.has(k) || fail(`${id} exit ${k} unreachable`); const d = G.MAPS[e[0]]; const t = d.t[e[2]]?.[e[1]]; (t && !G.SOLID.has(t)) || fail(`${id} exit ${k} lands on ${t}`); }
   const near = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => seen.has((x + a) + ',' + (y + b)) || (at(x + a, y + b) === 'T' && seen.has((x + a * 2) + ',' + (y + b * 2))));
-  for (const p of who) { const c = m.t[p.y]?.[p.x]; if (!c || G.SOLID.has(c)) fail(`${id} ${p.id} stands on ${c}`); else if (!p.moved && !near(p.x, p.y)) fail(`${id} ${p.id} cannot be reached`); for (const k in m.exits) if (k === p.x + ',' + p.y) fail(`${p.id} blocks an exit`); }
+  for (const p of who) { const c = m.t[p.y]?.[p.x]; if (!c || G.SOLID.has(c)) fail(`${id} ${p.id} stands on ${c}`); else if (!p.moved && !near(p.x, p.y)) fail(`${id} ${p.id} cannot be reached`); if (m.t[p.y + 1]?.[p.x] === 'R') fail(`${id} ${p.id} is hidden behind a roof`); for (const k in m.exits) if (k === p.x + ',' + p.y) fail(`${p.id} blocks an exit`); }
+  for (const i of G.PICKUPS) if (i[0] === id && m.t[i[2] + 1]?.[i[1]] === 'R') fail(`pickup ${i} is hidden behind a roof`);
   for (const i of G.PICKUPS) if (i[0] === id && !seen.has(i[1] + ',' + i[2])) fail(`pickup ${i} on ${m.t[i[2]]?.[i[1]]}`);
   m.t.forEach((r, y) => [...r].forEach((c, x) => { if ('LJUZPS'.includes(c) && !near(x, y)) fail(`${id} ${c} at ${x},${y} cannot be used`); }));
   for (const w of m.wild || []) if (!G.SPECIES[w[0]]) fail(`${id} wild ${w[0]}`);

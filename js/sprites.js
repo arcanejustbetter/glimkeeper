@@ -7,20 +7,23 @@
   G.ramp = ramp;
 
   class P {
-    constructor(s = 40) { this.s = s; this.g = new Array(s * s).fill(null); }
-    p(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.s && y < this.s) this.g[y * this.s + x] = c; }
+    constructor(n = 40, k = 1) { this.n = n; this.k = k; this.s = n * k; this.g = new Array(this.s * this.s).fill(null); } // n: drawing units, k: pixels to a unit
+    dot(x, y, c) { if (x >= 0 && y >= 0 && x < this.s && y < this.s) this.g[y * this.s + x] = c; }
+    p(x, y, c) { const k = this.k; x = Math.round(x) * k; y = Math.round(y) * k; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) this.dot(x + i, y + j, c); }
     r(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.p(x + i, y + j, c); }
-    e(cx, cy, rx, ry, c) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) this.p(x, y, c); }
+    fit(cx, cy, rx, ry) { const k = this.k, h = (k - 1) / 2; return [cx * k + h, cy * k + h, rx * k + h, ry * k + h]; }
+    e(cx, cy, rx, ry, c) { [cx, cy, rx, ry] = this.fit(cx, cy, rx, ry); for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) this.dot(x, y, c); }
     ball(cx, cy, rx, ry, c) { // shaded ellipse in flat steps, light from the upper left
-      const R = ramp(c), big = Math.min(rx, ry) >= 5, mid = Math.min(rx, ry) >= 2.4;
+      const R = ramp(c), big = Math.min(rx, ry) >= 5, mid = Math.min(rx, ry) >= 2.4; [cx, cy, rx, ry] = this.fit(cx, cy, rx, ry);
       for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
         const u = (x - cx) / rx, v = (y - cy) / ry; if (u * u + v * v > 1) continue;
         const far = Math.hypot(u + 0.34, v + 0.4); // distance from the lit side
-        this.p(x, y, big && Math.hypot(u + 0.44, (v + 0.52) * 1.25) < 0.17 ? R[4] : far < 0.52 ? R[3] : mid && far > 1.3 ? R[0] : far > 1.02 ? R[1] : R[2]);
+        this.dot(x, y, big && Math.hypot(u + 0.44, (v + 0.52) * 1.25) < 0.17 ? R[4] : far < 0.52 ? R[3] : mid && far > 1.3 ? R[0] : far > 1.02 ? R[1] : R[2]);
       }
     }
     poly(pts, c) {
       const R = ramp(c), own = new Set(), put = [];
+      const k = this.k, h = (k - 1) / 2; if (k > 1) pts = pts.map(([x, y]) => [x * k + h, y * k + h]);
       const ys = pts.map((p) => p[1]);
       for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
         const xs = [];
@@ -28,12 +31,14 @@
         xs.sort((a, b) => a - b);
         for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.round(xs[i]); x <= Math.round(xs[i + 1]); x++) { own.add(x + ',' + y); put.push([x, y]); }
       }
-      const has = (x, y) => own.has(x + ',' + y), form = own.size > 34; // flat shapes get a lit edge and a shaded one
-      for (const [x, y] of put) this.p(x, y, !form ? c : !has(x + 1, y + 1) || !has(x, y + 1) || !has(x + 2, y + 1) ? R[1] : !has(x - 1, y - 1) || !has(x, y - 1) ? R[3] : c);
+      const has = (x, y) => own.has(x + ',' + y), form = own.size > 34 * k * k; // flat shapes get a lit edge and a shaded one
+      for (const [x, y] of put) this.dot(x, y, !form ? c : k > 1 && !has(x + 1, y + 2) ? R[0] : !has(x + k, y + k) || !has(x, y + k) || !has(x + k * 2, y + k) ? R[1] : !has(x - 1, y - 1) || !has(x, y - 1) ? R[3] : c);
     }
-    l(x1, y1, x2, y2, c, w = 1) { const n = Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))) || 1; for (let i = 0; i <= n; i++) this.r(Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), w, w, c); }
-    two(fn) { fn((x) => x); fn((x) => this.s - 1 - x); } // same drawing on both sides
-    eye(x, y, h = 4) { if (SHUT) { this.r(x, y + (h >> 1), 3, 1, '#1b1226'); return; } this.r(x, y, 3, h, '#1b1226'); this.p(x, y, '#fff'); if (h > 3) { this.p(x, y + 1, '#fff'); this.p(x + 2, y + h - 1, '#5a4a9a'); } this.p(x + 1, y + h - 1, '#8a78c0'); }
+    l(x1, y1, x2, y2, c, w = 1) { const k = this.k, t = Math.max(1, w * k - (k > 1 ? 1 : 0)); x1 = Math.round(x1 * k); x2 = Math.round(x2 * k); y1 = Math.round(y1 * k); y2 = Math.round(y2 * k); const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) || 1, lo = t > 2 ? ramp(c)[1] : c; for (let i = 0; i <= n; i++) { const X = Math.round(x1 + (x2 - x1) * i / n), Y = Math.round(y1 + (y2 - y1) * i / n); for (let b = 0; b < t; b++) for (let a = 0; a < t; a++) this.dot(X + a, Y + b, k > 1 && a + b >= t * 2 - 3 && t > 2 ? lo : c); } }
+    two(fn) { fn((x) => x); fn((x) => this.n - 1 - x); } // same drawing on both sides
+    eye(x, y, h = 4) { if (SHUT) { this.r(x, y + (h >> 1), 3, 1, '#1b1226'); return; }
+      if (this.k === 2) { const X = Math.round(x) * 2, Y = Math.round(y) * 2, w = 6, H = h * 2, box = (a, b, q, r, c) => { for (let j = 0; j < r; j++) for (let i = 0; i < q; i++) this.dot(X + a + i, Y + b + j, c); }; box(1, 0, w - 2, H, '#1b1226'); box(0, 1, w, H - 2, '#1b1226'); box(1, H - 4, w - 2, 2, '#4a3f8c'); box(2, H - 3, w - 4, 2, '#8a7ad0'); box(1, 1, 2, 3, '#ffffff'); this.dot(X + 4, Y + H - 4, '#c8bcf4'); return; }
+      this.r(x, y, 3, h, '#1b1226'); this.p(x, y, '#fff'); if (h > 3) { this.p(x, y + 1, '#fff'); this.p(x + 2, y + h - 1, '#5a4a9a'); } this.p(x + 1, y + h - 1, '#8a78c0'); }
     done() {
       const s = this.s, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'), at = (i, j) => (i >= 0 && j >= 0 && i < s && j < s ? this.g[j * s + i] : null);
       for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
@@ -193,11 +198,7 @@
     return (edges[key] = c);
   };
   const cache = {};
-  G.sprite = (sp) => {
-    if (cache[sp]) return cache[sp];
-    const p = new P(G.SPECIES[sp].big ? 56 : 40); DRAW[sp](p);
-    return (cache[sp] = p.done());
-  };
+  G.sprite = (sp) => { if (cache[sp]) return cache[sp]; const p = new P(G.SPECIES[sp].big ? 56 : 40, 2); DRAW[sp](p); return (cache[sp] = p.done()); };
   // ---- idle animation. Each Glim has a way of moving, worked out from its one drawing over eight frames
   const MOVE = {}; for (const [k, l] of Object.entries({
     tail: 'pennyfox guineafox barkhound kelpony kelpaladin glacetus barnaclown milestoat scuttlenut saltamander eiderdrake gullible mirelune mirazelle vanehart anvilisk rushlin pennip carillobster puddlark',
@@ -205,58 +206,33 @@
   const GLINT = new Set('glassowary lustern mirazelle glacetus halitor jarling octern geodger bulbeetle knellcrab carillobster'.split(' ')), FIRE = new Set('candelabeetle skytern brazern'.split(' '));
   const PAD = 3, frames = {}; G.PAD = PAD; G.FLOATS = new Set(Object.keys(MOVE).filter((k) => ['flap', 'hang', 'buzz', 'spin'].includes(MOVE[k])));
   G.P = P;
-  G.frame = (sp, f = 0, shut = false, open = false) => {
-    const key = sp + f + shut + open; if (frames[key]) return frames[key];
-    const n = G.SPECIES[sp].big ? 56 : 40, p = new P(n); FR = (f * 3) % 4; SHUT = shut; DRAW[sp](p); if (open) G.openFace(p, sp); FR = 0; SHUT = false;
-    const src = p.done().getContext('2d').getImageData(0, 0, n, n).data, W = n + PAD * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
+  G.frame = (sp, f = 0, shut = false, open = false, k = 2) => {
+    const key = sp + f + shut + open + k; if (frames[key]) return frames[key];
+    const n0 = G.SPECIES[sp].big ? 56 : 40, p = new P(n0, k), n = n0 * k, pad = PAD * k; FR = (f * 3) % 4; SHUT = shut; DRAW[sp](p); if (open) G.openFace(p, sp); FR = 0; SHUT = false;
+    const src = p.done().getContext('2d').getImageData(0, 0, n, n).data, W = n + pad * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
     const ph = f / 8 * Math.PI * 2, wave = Math.sin(ph), kind = MOVE[sp], amp = n / 40, hot = G.SPECIES[sp].el === 'ember' || FIRE.has(sp), sink = !G.FLOATS.has(sp) && f >= 4 ? 1 : 0;
     for (let Y = 0; Y < W; Y++) for (let X = 0; X < W; X++) {
-      let i = X - PAD, j = Y - PAD; // walk back from the moved pixel to where it was drawn
+      let i = X - pad, j = Y - pad; // walk back from the moved pixel to where it was drawn
       if (kind === 'tail' && i > n * 0.6) j -= Math.round(wave * 2.6 * amp * ((i / n - 0.6) / 0.4) * Math.max(0, Math.min(1, (0.86 - j / n) / 0.2)));
       if (kind === 'flap') j += Math.round(wave * 4.4 * amp * Math.max(0, Math.abs(i - n / 2) / (n / 2) - 0.32));
       if (kind === 'sway') i -= Math.round(wave * 1.9 * amp * Math.max(0, 0.8 - j / n));
-      if (kind === 'hang' && j > n * 0.58) i -= Math.round(Math.sin(ph + j * 0.4) * 2.4 * amp * (j / n - 0.58) / 0.42);
-      if (kind === 'buzz' && j < n * 0.34) j += f % 2 ? 2 : -1;
-      if (kind === 'spin') i -= Math.round(Math.sin(ph + j * 0.45) * 2);
-      if (sink && j <= n * 0.58) j -= 1; // breathing: the top half settles a pixel
+      if (kind === 'hang' && j > n * 0.58) i -= Math.round(Math.sin(ph + j / k * 0.4) * 2.4 * amp * (j / n - 0.58) / 0.42);
+      if (kind === 'buzz' && j < n * 0.34) j += (f % 2 ? 2 : -1) * k;
+      if (kind === 'spin') i -= Math.round(Math.sin(ph + j / k * 0.45) * 2 * k);
+      if (sink && j <= n * 0.58) j -= k > 1 ? 2 : 1; // breathing: the top half settles a pixel
       if (i < 0 || j < 0 || i >= n || j >= n) continue;
       const q = (j * n + i) * 4; if (!src[q + 3]) continue; let r = src[q], g = src[q + 1], b = src[q + 2];
-      if (hot && r > 226 && g > 96 && b < 165) { const t = (j + f * 2 + (i >> 1)) % 8; if (t < 2) { r = 255; g += (243 - g) * 0.5; b += (190 - b) * 0.5; } else if (t > 5) { r *= 0.96; g *= 0.8; b *= 0.8; } } // heat climbs through anything alight
-      if (GLINT.has(sp) && r + g + b > 330) { const t = (((i + j - f * 13) % 104) + 104) % 104; if (t < 4) { r += (255 - r) * 0.6; g += (255 - g) * 0.6; b += (255 - b) * 0.6; } } // a shine crosses glass, ice and brass
+      if (hot && r > 226 && g > 96 && b < 165) { const t = ((j / k | 0) + f * 2 + (i / k >> 1)) % 8; if (t < 2) { r = 255; g += (243 - g) * 0.5; b += (190 - b) * 0.5; } else if (t > 5) { r *= 0.96; g *= 0.8; b *= 0.8; } } // heat climbs through anything alight
+      if (GLINT.has(sp) && r + g + b > 330) { const t = ((((i + j) / k - f * 13) % 104) + 104) % 104; if (t < 4) { r += (255 - r) * 0.6; g += (255 - g) * 0.6; b += (255 - b) * 0.6; } } // a shine crosses glass, ice and brass
       const z = (Y * W + X) * 4; o[z] = r; o[z + 1] = g; o[z + 2] = b; o[z + 3] = 255;
     }
     x.putImageData(out, 0, 0); return (frames[key] = c);
   };
   const still = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
-  G.live = (sp, t, seed = 0) => (still ? G.frame(sp) : G.frame(sp, Math.floor(t * 7 + seed * 3) % 8, (t + seed * 1.7) % 3.6 < 0.14)); // the drawing to show at time t
+  G.live = (sp, t, seed = 0, k = 2) => (still ? G.frame(sp, 0, false, false, k) : G.frame(sp, Math.floor(t * 7 + seed * 3) % 8, (t + seed * 1.7) % 3.6 < 0.14, false, k)); // the drawing to show at time t
   const urls = {};
   G.liveURL = (sp, t) => { const c = G.live(sp, t); return (c.url ??= c.toDataURL()); };
   G.spriteURL = (sp) => (urls[sp] ??= G.sprite(sp).toDataURL());
-
-  // People: long coastal coats, four directions, frames 0 standing, 1 and 2 stepping.
-  const people = {};
-  G.person = (look, dir, step) => {
-    const k = look.join() + dir + step; if (people[k]) return people[k];
-    const [coat, hair, skin = '#e8b58c', hat] = look, p = new P(28), C = ramp(coat), Hr = ramp(hair), S = ramp(skin), boot = '#3b2a3a', trim = mix(coat, '#f8ebd0', 0.72), side = dir === 'l' || dir === 'r', K = '#1b1226';
-    const flip = dir === 'r', q = { r: (x, y, w, h, c) => p.r(flip ? 28 - x - w : x, y, w, h, c), p: (x, y, c) => p.p(flip ? 27 - x : x, y, c) }, bob = step ? 1 : 0;
-    if (side) { const a = step === 1 ? -2 : step === 2 ? 2 : 0; q.r(14 - a, 23 - (a > 0 ? 1 : 0), 3, 3, mix(boot, K, 0.35)); q.r(12 + a, 23, 3, 3, boot); q.p(11 + a, 25, boot); }
-    else { q.r(10, 23, 3, step === 1 ? 2 : 3, boot); q.r(15, 23, 3, step === 2 ? 2 : 3, boot); }
-    const y = bob; // the body rises a pixel mid-step
-    const row = (j, x, w) => { q.r(x, j - y, w, 1, C[2]); q.r(x + w - 2, j - y, 2, 1, C[1]); q.p(x, j - y, C[3]); };
-    if (side) { for (let j = 14; j < 24; j++) { const w = 7 + (j - 14 >> 2); row(j, 10 - (j > 20 ? 1 : 0), w + (j > 20 ? 1 : 0)); } q.r(12, 16 - y, 3, 5, C[1]); q.r(12, 16 - y, 1, 5, C[2]); q.r(12, 21 - y, 2, 2, S[2]); q.r(9, 23 - y, 9, 1, C[0]); }
-    else {
-      for (let j = 14; j < 24; j++) { const w = 9 + (j - 14 >> 2) * 2 - (j < 15 ? 1 : 0); row(j, 14 - (w >> 1) - 0, w); }
-      q.r(7, 15 - y, 2, 5 + (step === 1 ? 1 : 0), C[1]); q.r(19, 15 - y, 2, 5 + (step === 2 ? 1 : 0), C[0]); q.r(7, 20 - y + (step === 1 ? 1 : 0), 2, 2, S[2]); q.r(19, 20 - y + (step === 2 ? 1 : 0), 2, 2, S[1]);
-      if (dir === 'd') { q.r(13, 15 - y, 2, 9, C[1]); q.p(12, 17 - y, trim); q.p(12, 20 - y, trim); } q.r(9, 23 - y, 11, 1, C[0]);
-    }
-    q.r(side ? 10 : 9, 13 - y, side ? 7 : 10, 2, trim); q.r(side ? 14 : 16, 14 - y, 3, 1, mix(trim, K, 0.25)); // scarf
-    const hy = 8 - y; p.e(13.5, hy, 5.6, 5.2, S[2]); for (let j = 0; j < 4; j++) q.r(17 + (j > 2 ? -1 : 0), hy + j, 2, 1, S[1]);
-    const cap = (cx, cy, rx, ry) => { for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) { const u = (i - cx) / rx, v = (j - cy) / ry; if (u * u + v * v <= 1) p.p(i, j, u + v < -0.75 ? Hr[3] : u + v > 0.75 ? Hr[1] : Hr[2]); } };
-    if (dir === 'u') { cap(13.5, hy - 0.5, 6.2, 5.4); q.r(10, hy + 4, 7, 1, Hr[1]); }
-    else { cap(13.5, hy - 2.6, 6.2, 3.4); if (side) { q.r(14, hy - 2, 6, 6, Hr[2]); q.r(17, hy - 1, 3, 6, Hr[1]); q.r(9, hy - 1, 2, 2, Hr[2]); q.r(10, hy + 1, 1, 3, K); q.p(10, hy + 1, '#5a4a9a'); q.p(8, hy + 2, S[1]); } else { q.r(7, hy - 2, 2, 5, Hr[2]); q.r(19, hy - 2, 2, 5, Hr[1]); q.p(12, hy, Hr[2]); q.p(16, hy, Hr[2]); for (const e of [10, 16]) { q.r(e, hy + 1, 2, 3, K); q.p(e, hy + 1, '#fff'); q.p(e + 1, hy + 3, '#5a4a9a'); } q.p(9, hy + 4, mix(skin, '#e8604a', 0.4)); q.p(18, hy + 4, mix(skin, '#e8604a', 0.4)); } }
-    if (hat) { const Q = ramp(hat); q.r(9, hy - 7, 10, 5, Q[2]); q.r(9, hy - 7, 4, 2, Q[3]); q.r(16, hy - 7, 3, 5, Q[1]); q.r(9, hy - 4, 10, 1, Q[0]); q.r(6, hy - 3, 16, 2, Q[2]); q.r(6, hy - 3, 7, 1, Q[3]); q.r(8, hy - 1, 12, 1, Q[0]); }
-    return (people[k] = p.done());
-  };
 
   // Tiles
   const T = 16, tiles = {}, rnd = (n) => { let t = (n * 2654435761) >>> 0; t ^= t >>> 15; t = Math.imul(t, 2246822519) >>> 0; return ((t ^ (t >>> 13)) >>> 0) / 4294967296; };
