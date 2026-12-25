@@ -1,6 +1,6 @@
 // The three starter families: a bear, a seal and a lion
 (function (G) {
-  const B = G.BEAST, C = G.coat, far = G.far, { tube, oval, petal, fur, ear } = G, X = '#ffffff', INK = '#2a1828', flat = (c) => [c, c, c, c, c, c], dots = (p, r, l) => l.split(' ').forEach((q) => { const [x, y, w = 2, h = w * 0.85] = q.split(',').map(Number); p.c(r, oval(x, y, w, h), { b: 1 }); });
+  const B = G.BEAST, C = G.coat, far = G.far, as = G.as, { tube, oval, petal, fur, ear } = G, X = '#ffffff', INK = '#2a1828', flat = (c) => [c, c, c, c, c, c], dots = (p, r, l) => l.split(' ').forEach((q) => { const [x, y, w = 2, h = w * 0.85] = q.split(',').map(Number); p.c(r, oval(x, y, w, h), { b: 1 }); });
   const FUR = C('f08a42'), CR = C('ffe6b8'), SOOT = C('6a4a58');
   B.kilnub = (p) => { // a bear cub with sooty paws and a flame for a cowlick
     const t = p.s(); p.paw(far(SOOT), 39, 58, 6.5); p.a(FUR, oval(46, 50, 3.6), 0, 0);
@@ -34,11 +34,11 @@
     p.eye(21, 28, 'mad', '#ffb020').eye(7, 29, 'madf', '#ffb020');
   };
   // ---- the seals
-  const SE = C('8cc8f4'), SD = C('3f86d0'), WH = C('f4f8ff'), whisk = (p, l) => l.split('|').forEach((q) => p.line('#3a5a90', q, 1, { face: 1 }));
+  const SE = C('8cc8f4'), SD = as(C('3f86d0'), 'fin'), WH = C('f4f8ff'), whisk = (p, l) => l.split('|').forEach((q) => p.line('#3a5a90', q, 1, { face: 1 }));
   B.belbrine = (p) => { // a harbour seal pup, still mostly eyes
     const t = p.s(); p.move({ r: t * 9, at: [54, 54] }, () => p.a(far(SD), petal(53, 54, -88, 19, 6)).a(SD, petal(53, 55, -42, 21, 6)));
     p.a(SD, tube('19,48,5 12,55,5 4,60,1*')); p.a(SE, '14,42 24,36 37,38 47,44 55,50 58,55 52,60 28,61 16,57', 0, 0, { whole: 0.6 }); p.c(WH, '8,40* 22,40 28,50 38,57 46,64* 8,64*'); dots(p, SD, '40,43,2.6,2 47,49,2.8,2 38,50,2 52,54,2,1.6');
-    p.move({ r: Math.max(0, -t) * 9 - p.k('0:0 .24:34 .35:6 .46:34 .58:6 .68:30 .85:0'), at: [32, 48] }, () => p.a(SE, tube('32,47,5.5 29,55,5.4 19,61,1.5*'), 0, 0, { open: [[33, 46, 6]] }).c(SD, '10,62* 22,52* 38,58* 34,66*', { b: 1 }));
+    p.move({ r: Math.max(0, -t) * 9 - p.k('0:0 .24:34 .35:6 .46:34 .58:6 .68:30 .85:0'), at: [32, 48] }, () => p.a(SE, tube('32,47,5.5 29,55,5.4 19,61,1.5*'), 0, 0, { open: [[33, 46, 6]] }).c(SD, '10,60 18,55 26,56 32,63 20,68', { b: 1 }).line(SD, '25,56 19,60').line(SD, '28,57 23,61'));
     p.a(SE, '3,25 6,15 15,8 27,7 37,12 41,21 40,31 33,38 22,41 11,39 4,33', 0, 1, { whole: 0.6 }); dots(p, SD, '35,16,2.8,2.2 30,11,1.8 38,24,2');
     p.a(WH, oval(9, 32, 5.6, 4.8) + '|' + oval(18, 33, 7, 5), 0, 0, { face: 1, cast: 0 }); p.nose(9, 25, 5); if (p.open) p.grin(10, 34, 5); else p.px(8, 31, '...k.../k..k..k/.kk.kk.', { k: INK }); p.px(15, 32, 'k.k', { k: '#88a0c0' }); whisk(p, '25,32 32,30|25,34 32,35|3,32 -3,30|3,34 -3,36');
     p.eye(23, 17, 'big', '#2878e0').eye(6, 18, 'bigf', '#2878e0').blush(31, 27, '#ff9ab0').px(24, 13, 'kk', { k: '#3f86d0' }).px(8, 14, 'k', { k: '#3f86d0' });
@@ -47,24 +47,24 @@
     const S = C('6cb4f0'), t = p.s(); p.move({ r: t * 9, at: [61, 52] }, () => p.a(far(SD), petal(60, 53, -104, 24, 6)).a(SD, petal(60, 54, -62, 25, 6.4)));
     p.move({ r: -t * 6, at: [18, 42] }, () => p.a(SD, tube('20,41,6.5 11,51,6 -2,60,1*')));
     p.a(S, '14,20 24,14 33,19 35,29 41,37 51,43 62,49 66,54 60,59 42,61 26,60 16,54 13,43 14,31', 0, 0, { whole: 0.65 }); p.c(SD, '26,10* 40,10* 44,34* 56,40 72,48* 66,54 54,51 44,47 36,40 30,30', { b: 1 }); p.c(WH, '6,28* 21,28 26,40 32,51 44,59 40,66* 8,66*'); dots(p, WH, '46,43,1.6,1.2 54,48,1.6,1.2 39,36,1.4,1.2');
-    p.move({ r: t * 7 - p.k('0:0 .25:20 .5:-6 .75:14 1:0'), at: [32, 42] }, () => p.a(S, tube('30,42,7 40,50,6.6 53,60,1.4*'), 0, 0, { open: [[29, 41, 8]] }).c(SD, '38,46* 60,54* 58,66* 34,60*', { b: 1 }));
+    p.move({ r: t * 7 - p.k('0:0 .25:20 .5:-6 .75:14 1:0'), at: [32, 42] }, () => p.a(S, tube('30,42,7 40,50,6.6 53,60,1.4*'), 0, 0, { open: [[29, 41, 8]] }).c(SD, '43,50 52,52 62,60 52,66 42,60 38,54', { b: 1 }).line(SD, '43,52 53,59').line(SD, '41,55 49,60'));
     p.a(S, '3,19 6,10 14,4 25,3 34,8 38,17 36,25 41,30* 33,31 24,33 13,32 5,27', 0, 1); p.c(SD, '10,-2* 40,-2* 46,34* 34,28 32,18 24,11 14,9', { b: 1 });
     p.a(WH, oval(6, 25, 5.4, 4.6) + '|' + oval(15, 26, 7, 5), 0, 0, { face: 1, cast: 0 }); p.nose(4, 18, 5); if (p.open) p.px(4, 26, '.kkkkkkkkk./kwrrrrrrrwk/.krtttttrk./..kkkkkkk..', { k: INK, w: X, r: '#a83048', t: '#f87888' }); else p.px(4, 26, 'k...k....k/.kkk.kkkk./.w.....w..', { k: INK, w: X }); whisk(p, '22,25 30,22|22,27 30,28|1,25 -6,22|1,27 -6,29');
     p.eye(19, 11, 'sly', '#28a0f0').eye(6, 12, 'slyf', '#28a0f0');
   };
   B.carillobster = (p) => { // Floepard: a leopard seal, long, spotted and all jaw
-    const S = C('5c8cc8'), D = C('2c4c98'), I = C('d8ecff'), t = p.s(), sp = (l) => dots(p, D, l); p.ox -= 3;
+    const S = C('5c8cc8'), D = as(C('2c4c98'), 'fin'), I = C('d8ecff'), t = p.s(), sp = (l) => dots(p, D, l); p.ox -= 3;
     p.move({ r: t * 8, at: [66, 52] }, () => p.a(far(D), petal(65, 53, -106, 30, 7)).a(D, petal(65, 54, -64, 30, 7.4))); p.move({ r: -t * 5, at: [22, 44] }, () => p.a(D, tube('25,43,8 14,53,7 -5,61,1.4*')));
     p.a(S, '18,26 32,18 42,24 46,33 56,40 68,46 74,52 68,59 48,61 30,60 20,53 16,40', 0, 0, { whole: 0.7 }); p.c(D, '30,10* 48,20* 58,36 82,46* 74,52 60,50 48,43 40,33', { b: 1 }); p.c(I, '10,36* 25,37 32,48 42,56 54,60 44,68* 10,68*'); sp('46,47,2.6,2 54,52,2.4,1.8 40,42,2.2,1.8 60,55,2 36,50,1.6');
-    p.move({ r: t * 5, at: [38, 44] }, () => p.a(S, tube('37,43,8 48,52,7.6 64,61,1.4*'), 0, 0, { open: [[36, 42, 9]] }).c(D, '46,48* 72,56* 68,68* 42,62*', { b: 1 }));
+    p.move({ r: t * 5, at: [38, 44] }, () => p.a(S, tube('37,43,8 48,52,7.6 64,61,1.4*'), 0, 0, { open: [[36, 42, 9]] }).c(D, '52,51 62,53 74,61 62,68 50,62 45,55', { b: 1 }).line(D, '52,54 65,60').line(D, '50,58 60,62'));
     const j = p.open ? 17 : 6; p.move({ r: -j, at: [27, 28] }, () => { p.a(I, '0,28 10,30 22,29 32,26 38,31 32,38 20,40 7,37 0,33', 0, 0, { open: [[32, 30, 7]] }); p.part(['#5a1030', '#5a1030', '#a02848', '#f06888', '#ff98a8', X], '3,27 13,28 26,25 28,29 16,33 5,32', { face: 1, cast: 0 }); p.px(3, 25, 'w...w..w..w..w/ww..w..w..w..w', { w: X }); });
     p.a(S, '-5,18 2,13 11,11 19,5 29,4 38,9 43,18 42,28 47,33* 37,35 28,29 18,25 6,25 -4,24', 0, 1); p.c(D, '10,-2* 46,0* 52,36* 42,30 39,19 31,12 21,11 14,13', { b: 1 }); p.c(I, '-10,20* 4,20 18,20 28,25 30,32 -10,32*', { b: 0 }); sp('34,25,2.2,1.8 30,19,1.6');
     p.nose(-5, 15, 5).line(INK, '-3,25 6,25 18,25 27,29', 1, { face: 1 }).px(-1, 26, 'ww..w..w..w...ww/ww..w..w..w...ww/.w............w.', { w: X }).px(4, 21, 'k.k.k', { k: '#6890c0' }); p.eye(19, 12, 'mad', '#ffc030').eye(6, 14, 'madf', '#ffc030');
   };
   // ---- the lions
-  const LI = C('f4c474'), LC = C('fff2d2'), LF = C('78cc4c'), WT = C('f8c838');
-  const ring = (p, r, x, y, n, a0, a1, r0, l, w, o = {}) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1), q = a * Math.PI / 180, L = l * (i % 2 ? o.odd || 0.86 : 1) * p.k(o.flare || '0:1 .3:1.08 .7:1.08 1:1'), S = p.s(i * 0.13) * 4 + p.k('0:0 .15:14 .25:-14 .35:14 .45:-14 .55:9 .65:-5 .8:0') * (o.shake || 0); p.a(o.shade?.(i) ? far(r) : r, petal(x + Math.cos(q) * r0 * (o.sq || 1), y + Math.sin(q) * r0, a + S, L, w)); const c = Math.cos((a + S) * Math.PI / 180), d = Math.sin((a + S) * Math.PI / 180), X0 = x + Math.cos(q) * r0 * (o.sq || 1), Y0 = y + Math.sin(q) * r0; p.line(r, `${X0 + c * L * 0.25},${Y0 + d * L * 0.25} ${X0 + c * L * 0.8},${Y0 + d * L * 0.8}`); } };
-  const tail = (p, l, x, y, a, k) => { p.a(LI, p.whip(l, 16)); const [X0, Y0, A] = p.tip, b = (a + A * 1.3) * 0.01745; p.a(LF, petal(X0, Y0, a + A * 1.3, 17 * k, 6 * k), 0, 1).line(LF, `${X0 + Math.cos(b) * 3},${Y0 + Math.sin(b) * 3} ${X0 + Math.cos(b) * 14 * k},${Y0 + Math.sin(b) * 14 * k}`); };
+  const LI = C('f4c474'), LC = C('fff2d2'), LF = as(C('78cc4c'), 'leaf'), WT = as(C('f8c838'), 'leaf');
+  const ring = (p, r, x, y, n, a0, a1, r0, l, w, o = {}) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1), q = a * Math.PI / 180, L = l * (i % 2 ? o.odd || 0.86 : 1) * p.k(o.flare || '0:1 .3:1.08 .7:1.08 1:1'), S = p.s(i * 0.13) * 4 + p.k('0:0 .15:14 .25:-14 .35:14 .45:-14 .55:9 .65:-5 .8:0') * (o.shake || 0); p.a(o.shade?.(i) ? far(r) : r, petal(x + Math.cos(q) * r0 * (o.sq || 1), y + Math.sin(q) * r0, a + S, L, w)); } };
+  const tail = (p, l, x, y, a, k) => { p.a(LI, p.whip(l, 16)); const [X0, Y0, A] = p.tip; p.a(LF, petal(X0, Y0, a + A * 1.3, 17 * k, 6 * k), 0, 1); };
   B.thatchet = (p) => { // a lion cub whose first mane is coming in as leaves
     const t = p.s(); p.move({ r: t * 7, at: [44, 57] }, () => tail(p, '42,57,2.4 51,57,2.3 57,51,2.1 57,44,1.8', 57, 45, -78, 1));
     p.a(far(LI), tube('20,42,4.5 19,51,4 19,57,3.8')); p.paw(far(LI), 17.5, 58.5, 5); p.a(LI, '20,40 32,37 42,43 48,52 46,59 38,61 26,61 20,53', 0, 0, { whole: 0.6 }); p.c(LC, '14,40* 26,40 28,50 24,58 14,58*');
@@ -72,7 +72,7 @@
     if (p.back) { ring(p, LF, 24, 21, 7, -70, 238, 0.4, 14, 6); ring(p, LF, 24, 24, 10, -56, 268, 7, 13, 6); }
     ring(p, far(LF), 24, 26, 12, -70, 250, 11, 15, 5.6, { shake: 1 }); ring(p, LF, 24, 25, 12, -56, 236, 11, 13, 5.4, { shake: 1, shade: (i) => i % 2 });
     p.a(LI, oval(10, 11, 5)).a(LI, oval(37, 9, 6)).c(C('e89858'), oval(37, 9.5, 3.2)); p.a(LI, '5,24 8,14 16,8 27,7 36,11 41,20 40,29 33,36 22,38 11,35 6,30', 0, 1); p.a(LC, oval(14, 30.5, 8, 5.6), 0, 0, { face: 1, cast: 0 });
-    p.move({ r: t * 5, at: [25, 12] }, () => p.a(LF, petal(24, 13, -122, 12, 4)).a(LF, petal(27, 13, -58, 13, 4.2)).a(LF, petal(25.5, 14, -92, 15, 4.6)).line(LF, '25,11 25,2'));
+    p.move({ r: t * 5, at: [25, 12] }, () => p.a(LF, petal(24, 13, -122, 12, 4)).a(LF, petal(27, 13, -58, 13, 4.2)).a(LF, petal(25.5, 14, -92, 15, 4.6)));
     p.nose(10, 25, 5, '#7a3838', '#d08078').grin(11, 31, 5); p.eye(24, 17, 'big', '#48b030').eye(7, 17, 'bigf', '#48b030').blush(32, 27);
   };
   B.ricklord = (p) => { // lean, on the prowl, mane filling out
