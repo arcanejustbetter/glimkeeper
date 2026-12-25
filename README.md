@@ -19,7 +19,9 @@ No build step and no image or sound files: all art and music is drawn and played
     python3 tests/moves.py out/     # every move drawn in a battle, plus an animated sheet
     python3 tests/phone.py out/     # pixel crispness and frame cost, also with the processor slowed down
     python3 tests/menu.py out/      # the pop-up menu, every page behind it, and the start screen
-    python3 tests/fit.py            # every control stays on screen at 12 window sizes
+    python3 tests/fit.py            # every control stays on screen at 17 window sizes
+    python3 tests/pc.py out/        # every screen of the computer version, driven by keyboard only
+    python3 tests/speed.py          # milliseconds a frame on computer-sized windows
     python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
@@ -30,7 +32,8 @@ No build step and no image or sound files: all art and music is drawn and played
 | `js/data2.js` | Mainland creatures and moves, lumen element, move choice |
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
-| `js/sprites2.js` | Mainland creature art |
+| `js/glims.js` | The creature artist: forms that flow together, materials, eyes, mouths, flames, crystals |
+| `js/glims1.js` to `js/glims4.js` | The 71 creatures: first coast, mainland, mainland and Blankterns, rare ones |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
 | `js/interiors.js` | Rooms, drawn whole by region and by trade |
 | `js/ui.js` | Pixel frames for panels and buttons, item pictures, the map |
@@ -59,16 +62,15 @@ No build step and no image or sound files: all art and music is drawn and played
 
 ## Art rules
 
-- One game pixel is always a whole number of screen pixels (`fit` in `js/game.js`). The world, battles, effects and title all share that size.
+- The game is made for a computer. The picture fills the window, and one game pixel is always a whole number of screen pixels (`fit` in `js/game.js`), so a bigger window shows more of the world. Phones get a fallback with touch controls.
 - 16 px tiles. Trees fill a 2 x 2 block, buildings are found in the text map and drawn whole in their region's style, people are 16 x 24. All of that is in `js/scenery.js`.
 - `js/light.js` adds up coloured light per pixel, steps it into bands and multiplies it in. The lantern throws a beam and is blocked by trees, walls and buildings. Lit regions run through day, dusk and evening; unlit ones stay at night.
 - The look is Glimkeeper's own. Keep it that way: no tiles, characters or screens taken from other games.
 
 - Light comes from the upper left. Forms are shaded in flat steps with no dithering. Shadows drift violet, lights drift warm (`ramp` in `js/sprites.js`).
 - Outlines are a dark version of the colour they touch, lighter on the lit side.
-- Creatures are drawn with shapes; shading and outlines are added by `ball`, `poly` and `done`, so a style change there restyles everything.
+- A creature is one continuous drawing (`L` in `js/glims.js`): limbs melt into the body, markings are painted on the skin and lit with it, and a line appears only where something passes in front. Do not build one from separate outlined parts.
 - Idle animation is worked out from each single drawing in `G.frame`: eight frames, with a way of moving set in `MOVE` (tail, flap, sway, hang, buzz, spin, or plain breathing). Fire uses four flame shapes plus climbing heat.
-- `ink` in `js/sprites.js` finishes every creature: texture by material (`TEX`), a line wherever one part sits in front of another, and small details brought onto the same fine grid as the body.
 - Vanehart is the mascot. The start screen and battles share one plan (`plot` in `js/title.js`), plotted fresh at each size.
 - Frames are painted in `js/ui.js` and handed to CSS as borders. `--u` is one game pixel. Red is only for things that destroy.
 - Lighting drops to half detail by itself when frames run long. Options can force either.

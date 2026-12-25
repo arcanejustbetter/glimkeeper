@@ -57,6 +57,6 @@
     raw.ink(null); return raw;
   };
   let stag; G.mascot = () => { if (!stag) { stag = plot(1, 186).done(); stag.lamps = [[24, 52], [97, 55]]; } return stag; };
-  const small = {}; G.stagInto = (p, shut, f) => { const s = (small[+shut + '' + f] ??= plot(0.6, 112, shut, f)); for (let y = 0; y < 112; y++) for (let x = 0; x < 104; x++) { const c = s.g[y * 112 + x]; if (c) p.g[y * p.s + x + 8] = c; } };
+  G.stagOn = (a) => { const s = plot(0.6, 112, a.shut, a.fr & 6); for (let y = 0; y < 112; y++) for (let x = 0; x < 104; x++) { const c = s.g[y * 112 + x]; if (c) a.dot(x + 8, y, c); } if (a.open) a.m(30, 42, '', 3, 2); };
 
 })(globalThis.GK = globalThis.GK || {});

@@ -39,9 +39,6 @@
     }
     l(x1, y1, x2, y2, c, w = 1) { const k = this.k, t = Math.max(1, w * k - (k > 1 ? 1 : 0)); x1 = Math.round(x1 * k); x2 = Math.round(x2 * k); y1 = Math.round(y1 * k); y2 = Math.round(y2 * k); const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) || 1, lo = t > 2 ? ramp(c)[1] : c; if (w > 1) this.part(n * w); for (let i = 0; i <= n; i++) { const X = Math.round(x1 + (x2 - x1) * i / n), Y = Math.round(y1 + (y2 - y1) * i / n); for (let b = 0; b < t; b++) for (let a = 0; a < t; a++) this.dot(X + a, Y + b, k > 1 && a + b >= t * 2 - 3 && t > 2 ? lo : c); } this.cur = 0; }
     two(fn) { fn((x) => x); fn((x) => this.n - 1 - x); } // same drawing on both sides
-    eye(x, y, h = 4) { if (SHUT) { this.r(x, y + (h >> 1), 3, 1, '#1b1226'); return; }
-      if (this.k === 2) { const X = Math.round(x) * 2, Y = Math.round(y) * 2, w = 6, H = h * 2, box = (a, b, q, r, c) => { for (let j = 0; j < r; j++) for (let i = 0; i < q; i++) this.dot(X + a + i, Y + b + j, c); }; box(1, 0, w - 2, H, '#1b1226'); box(0, 1, w, H - 2, '#1b1226'); box(1, H - 4, w - 2, 2, '#4a3f8c'); box(2, H - 3, w - 4, 2, '#8a7ad0'); box(1, 1, 2, 3, '#ffffff'); this.dot(X + 4, Y + H - 4, '#c8bcf4'); return; }
-      this.r(x, y, 3, h, '#1b1226'); this.p(x, y, '#fff'); if (h > 3) { this.p(x, y + 1, '#fff'); this.p(x + 2, y + h - 1, '#5a4a9a'); } this.p(x + 1, y + h - 1, '#8a78c0'); }
     // The inking pass: texture strokes that suit the material, then a line wherever one form sits in front of another.
     ink(tex) {
       if (this.k === 2) { // small details were laid down in 2 x 2 blocks; cut their corners so they sit on the same fine grid as the bodies
@@ -75,137 +72,6 @@
       return c;
     }
   }
-  let FR = 0, SHUT = false; // which flicker frame is being drawn, and whether eyes are closed
-  const flame = (p, x, y, k = 1) => { // four hand-set shapes: tall, leaning, low, leaning back
-    const [h, a, b] = [[8, 0, 5], [9.4, 1, 3.6], [7, -0.6, 6], [8.6, -1.2, 4.4]][FR];
-    p.poly([[x - 3 * k, y], [x - 2 * k, y - (9 - b) * k], [x + a * k, y - h * k], [x + (1 + a * 0.4) * k, y - 4 * k], [x + 3 * k, y - b * k], [x + 3 * k, y]], '#ff7a3a');
-    p.poly([[x - 1 * k, y], [x + a * 0.5 * k, y - h * 0.52 * k], [x + 1 * k, y]], '#ffe08a');
-    if (FR % 2 && k >= 0.8) p.p(x + a * 2, y - h * k - 1, '#ffcf6b'); // a loose spark
-  };
-
-  const DRAW = {
-    kilnub(p) {
-      p.two((m) => p.ball(m(12), 35, 4, 3, '#8a4630'));
-      flame(p, 25, 9); p.r(21, 8, 8, 7, '#8a4630'); p.r(20, 8, 10, 2, '#c97a55');
-      p.ball(19.5, 24, 14, 12, '#c4694a');
-      for (const [x, y] of [[8, 22], [29, 24], [27, 16], [11, 16], [30, 30]]) p.r(x, y, 4, 1, '#8a4630');
-      p.e(19.5, 30, 7, 5, '#3a1418'); p.e(19.5, 31.5, 5, 3, '#ff7a3a'); p.e(19.5, 32.5, 3, 1.6, '#ffe08a');
-      p.eye(11, 19); p.eye(25, 19);
-    },
-    kilnarch(p) {
-      p.two((m) => { p.ball(m(11), 36, 5, 3, '#6e3527'); p.ball(m(4), 25, 4, 6, '#a8523a'); p.ball(m(3), 31, 3, 3, '#6e3527'); });
-      flame(p, 9, 8, 0.8); flame(p, 20, 6); flame(p, 31, 8, 0.8);
-      p.r(6, 8, 7, 8, '#6e3527'); p.r(28, 8, 7, 8, '#6e3527'); p.r(16, 5, 8, 8, '#6e3527'); p.r(15, 5, 10, 2, '#c97a55'); p.r(5, 8, 9, 2, '#c97a55'); p.r(27, 8, 9, 2, '#c97a55');
-      p.ball(19.5, 24, 15, 13, '#b25a3e');
-      for (let y = 14; y < 34; y += 4) for (let x = 7 + (y % 8 ? 3 : 0); x < 33; x += 7) p.r(x, y, 4, 1, '#6e3527');
-      p.e(19.5, 29, 10, 6, '#3a1418'); p.e(19.5, 31, 8, 4, '#ff7a3a'); p.e(19.5, 32.5, 5, 2, '#ffe08a');
-      for (const x of [13, 19, 25]) p.r(x, 24, 1, 10, '#3a1418');
-      p.eye(10, 17, 5); p.eye(26, 17, 5); p.l(8, 15, 13, 17, '#3a1418', 2); p.l(31, 15, 26, 17, '#3a1418', 2);
-    },
-    belbrine(p) {
-      p.two((m) => { p.l(m(10), 31, m(5), 36, '#2f7f8d', 2); p.l(m(14), 32, m(11), 37, '#2f7f8d', 2); p.ball(m(6), 28, 4, 4, '#4fb0bd'); p.poly([[m(3), 23], [m(5), 27], [m(8), 23], [m(8), 28], [m(3), 28]], '#4fb0bd'); });
-      p.r(18, 2, 4, 5, '#caa24a'); p.ball(19.5, 5, 3, 3, '#e8c46a');
-      p.poly([[15, 8], [24, 8], [27, 14], [29, 25], [32, 30], [7, 30], [10, 25], [12, 14]], '#e4583f');
-      p.poly([[13, 13], [26, 13], [28, 20], [11, 20]], '#f7ead2'); p.r(8, 27, 24, 3, '#a53a30'); p.l(14, 9, 12, 18, '#ff9b80');
-      p.ball(19.5, 32, 10, 4, '#4fb0bd'); p.eye(13, 30, 4); p.eye(24, 30, 4);
-    },
-    knellcrab(p) {
-      p.two((m) => { p.l(m(9), 31, m(2), 37, '#1f6575', 2); p.l(m(13), 33, m(9), 38, '#1f6575', 2); p.ball(m(5), 22, 5, 6, '#3e9fb0'); p.poly([[m(1), 11], [m(5), 19], [m(9), 11], [m(10), 22], [m(1), 22]], '#3e9fb0'); p.p(m(4), 20, '#c4f0ee'); });
-      p.r(17, 1, 6, 4, '#8a6a2c');
-      p.poly([[14, 5], [25, 5], [28, 11], [30, 24], [33, 29], [6, 29], [9, 24], [11, 11]], '#d9a441'); p.l(14, 6, 11, 22, '#ffe08a', 2); p.poly([[27, 11], [30, 24], [32, 28], [27, 28], [26, 20]], '#a87629');
-      p.r(9, 22, 22, 2, '#a87629'); p.r(11, 11, 18, 1, '#a87629'); p.poly([[20, 12], [23, 16], [20, 20], [17, 16]], '#e4583f');
-      p.ball(19.5, 32, 12, 5, '#3e9fb0'); p.eye(12, 29, 5); p.eye(25, 29, 5); p.r(18, 34, 4, 1, '#1b1226');
-    },
-    thatchet(p) {
-      p.two((m) => { p.l(m(14), 34, m(12), 38, '#7a5530', 2); p.l(m(8), 25, m(3), 21, '#7a5530', 2); });
-      p.poly([[19, 5], [22, 5], [30, 20], [34, 34], [5, 34], [9, 20]], '#d8b04e');
-      for (let i = 0; i < 26; i++) { const y = 8 + (i * 7) % 26, w = (y - 4) * 0.42, x = 19.5 + (((i * 11) % 9) / 4 - 1) * w; p.l(x, y, x + (x - 19) * 0.12, y + 4, i % 3 ? '#a67c2f' : '#f3d987'); }
-      for (let x = 5; x < 35; x += 3) p.r(x, 34, 2, 1 + (x % 2), '#a67c2f');
-      p.e(19.5, 23, 9, 5, '#4a3320'); p.r(12, 21, 3, 4, '#ffe9a8'); p.r(25, 21, 3, 4, '#ffe9a8'); p.r(13, 22, 1, 2, '#1b1226'); p.r(26, 22, 1, 2, '#1b1226');
-      p.l(20, 5, 24, 1, '#6fa03a', 2); p.ball(26, 2, 3, 1.6, '#9ccc55');
-    },
-    ricklord(p) {
-      p.two((m) => { p.l(m(12), 33, m(11), 38, '#6b4626', 3); p.l(m(12), 11, m(7), 3, '#6b4626', 2); p.l(m(9), 6, m(3), 5, '#6b4626'); p.ball(m(3), 5, 2, 2, '#9ccc55'); p.ball(m(7), 2, 2, 2, '#9ccc55'); });
-      p.poly([[19, 6], [21, 6], [38, 34], [1, 34]], '#c69a3a');
-      for (const [y, w] of [[14, 7], [22, 12], [30, 16]]) { for (let x = -w; x <= w; x += 2) p.l(19.5 + x, y, 19.5 + x * 1.1, y + 4, x % 4 ? '#8f6a25' : '#f0d27c'); p.r(19 - w, y + 5, w * 2 + 2, 1, '#6b4a1a'); }
-      p.ball(19.5, 21, 8, 8, '#7a5530'); p.eye(13, 18, 4); p.eye(24, 18, 4); p.l(12, 16, 16, 18, '#4a3018', 2); p.l(27, 16, 23, 18, '#4a3018', 2); p.r(17, 25, 6, 2, '#1b1226');
-    },
-    rushlin(p) {
-      p.l(29, 30, 34, 20, '#6fa03a', 3); p.l(34, 20, 32, 11, '#6fa03a', 2); p.ball(32, 7, 3, 7, '#7a4a2c'); p.l(32, 0, 32, 2, '#d8b04e');
-      p.ball(22, 30, 11, 6, '#8fbf52'); p.ball(20, 33, 8, 3, '#e6e3a0');
-      p.l(28, 34, 31, 37, '#6fa03a', 2); p.l(16, 34, 14, 37, '#6fa03a', 2);
-      p.ball(11, 24, 9, 7, '#8fbf52'); p.ball(10, 28, 6, 2.5, '#e6e3a0'); p.eye(6, 20); p.eye(14, 20); p.l(3, 17, 1, 13, '#6fa03a'); p.l(17, 17, 20, 13, '#6fa03a');
-      for (const x of [20, 24, 28]) p.r(x, 26, 2, 2, '#557f2c');
-    },
-    puddlark(p) {
-      p.e(20, 36, 17, 3, '#3a8fb5'); p.e(17, 35.5, 9, 1.5, '#a8e4f0');
-      p.l(17, 30, 17, 35, '#e8a24a'); p.l(23, 30, 23, 35, '#e8a24a');
-      p.poly([[28, 18], [38, 12], [36, 21], [29, 27]], '#2f7fa6'); p.ball(20, 22, 11, 10, '#5cb8d6'); p.ball(18, 26, 7, 5, '#e9f7f2');
-      p.poly([[17, 14], [15, 3], [20, 9], [23, 2], [24, 14]], '#5cb8d6'); p.p(16, 6, '#c9f1f6');
-      p.poly([[11, 19], [3, 21], [11, 24]], '#f0b04f'); p.eye(13, 16); p.poly([[23, 19], [32, 24], [24, 28]], '#2f7fa6');
-    },
-    pennip(p) {
-      p.poly([[12, 8], [24, 10], [30, 18], [28, 26], [22, 30], [24, 36], [33, 33], [37, 24], [34, 11], [24, 3], [12, 2]], '#f4efe0');
-      p.poly([[20, 2], [24, 3], [27, 13], [23, 10]], '#e4583f'); p.poly([[31, 8], [35, 14], [30, 19], [28, 15]], '#e4583f'); p.poly([[37, 24], [34, 31], [28, 25], [30, 20]], '#e4583f'); p.poly([[24, 36], [29, 35], [25, 28], [22, 30]], '#e4583f');
-      p.ball(11, 14, 9, 11, '#dfeee6'); p.e(7, 16, 4, 7, '#33254a'); p.e(7, 18, 2, 4, '#7a5aa0'); p.eye(11, 9, 5); p.p(18, 5, '#caa24a');
-    },
-    cobblet(p) {
-      p.ball(20, 33, 13, 5, '#8c8391'); p.ball(19, 22, 11, 7, '#b5a792'); p.ball(21, 10, 8, 6, '#9a9fb0');
-      p.two((m) => p.ball(m(4), 25, 3, 3, '#8c8391'));
-      p.eye(12, 20); p.eye(23, 20); p.r(17, 25, 4, 1, '#1b1226'); p.r(24, 6, 3, 2, '#9ccc55'); p.r(9, 31, 5, 1, '#6d6474'); p.r(16, 12, 4, 1, '#6f7488');
-    },
-    cairnox(p) {
-      for (const x of [8, 15, 25, 32]) { p.ball(x, 35, 3.5, 4, '#7b7282'); }
-      p.ball(23, 24, 15, 9, '#a3978a'); p.ball(27, 14, 9, 6, '#8c8391'); p.ball(29, 7, 5, 4, '#b5a792'); p.r(31, 3, 3, 2, '#9ccc55'); p.r(22, 17, 5, 1, '#9ccc55');
-      p.poly([[3, 14], [0, 5], [6, 11]], '#e9dcc3'); p.poly([[17, 14], [21, 5], [15, 11]], '#e9dcc3');
-      p.ball(10, 20, 9, 8, '#c0b29c'); p.eye(4, 18); p.eye(12, 18); p.ball(9, 26, 6, 3, '#8c8391'); p.p(7, 26, '#1b1226'); p.p(11, 26, '#1b1226'); p.r(26, 25, 7, 1, '#7b6e62'); p.r(20, 29, 5, 1, '#7b6e62');
-    },
-    sootmoth(p) {
-      p.two((m) => {
-        p.poly([[m(18), 18], [m(6), 3], [m(0), 8], [m(2), 22], [m(16), 26]], '#ff7a3a'); p.poly([[m(18), 18], [m(7), 6], [m(3), 9], [m(4), 20], [m(16), 24]], '#4a3b4f');
-        p.poly([[m(17), 24], [m(5), 26], [m(6), 36], [m(12), 36], [m(18), 28]], '#ff7a3a'); p.poly([[m(17), 25], [m(8), 27], [m(8), 34], [m(12), 33], [m(18), 27]], '#3a2d42');
-        p.e(m(9), 14, 3, 3, '#ffcf6b'); p.e(m(9), 14, 1.4, 1.4, '#3a2d42'); p.l(m(17), 10, m(13), 3, '#cbb8c4');
-      });
-      p.ball(19.5, 25, 4, 9, '#8d7a92'); p.ball(19.5, 14, 5.5, 5.5, '#cbb8c4'); p.eye(15, 12); p.eye(22, 12); p.r(17, 25, 6, 1, '#4a3b4f'); p.r(17, 29, 6, 1, '#4a3b4f');
-    },
-    geodger(p) {
-      for (const [x, h, c] of [[17, 9, '#7a5ac4'], [22, 14, '#a98be8'], [28, 11, '#5cc4c0'], [33, 7, '#7a5ac4']]) p.poly([[x - 3, 22], [x - 1, 22 - h], [x + 1, 21 - h], [x + 4, 22]], c);
-      p.poly([[21, 20], [21, 10], [22, 8], [23, 20]], '#e6dcff');
-      p.ball(24, 27, 13, 8, '#6b6474'); p.r(13, 33, 5, 4, '#3e3848'); p.r(28, 33, 5, 4, '#3e3848');
-      p.ball(11, 25, 9, 8, '#f1e7d6'); p.poly([[6, 18], [10, 18], [9, 30], [5, 30]], '#3e3848'); p.poly([[14, 18], [18, 19], [17, 30], [13, 30]], '#3e3848');
-      p.ball(4, 17, 2, 2, '#3e3848'); p.ball(18, 16, 2, 2, '#3e3848'); p.p(7, 23, '#fff'); p.p(15, 23, '#fff'); p.r(7, 24, 1, 2, '#c8b8ff'); p.r(15, 24, 1, 2, '#c8b8ff'); p.r(9, 29, 4, 2, '#1b1226');
-    },
-    ocarowl(p) {
-      p.two((m) => { p.poly([[m(8), 11], [m(5), 2], [m(15), 8]], '#c98a5a'); p.poly([[m(8), 18], [m(1), 24], [m(4), 33], [m(11), 30]], '#a86a40'); p.r(m(14) - 1, 36, 4, 2, '#e8b04a'); });
-      p.ball(19.5, 22, 13, 15, '#d99a68'); p.ball(19.5, 29, 8, 7, '#f0d3a8');
-      p.two((m) => { p.e(m(13.5), 16, 5, 5, '#f7ead2'); p.e(m(13.5), 16, 2.5, 3, '#1b1226'); }); p.p(12, 14, '#fff'); p.p(25, 14, '#fff');
-      p.poly([[18, 18], [22, 18], [20, 23]], '#8a4a2c');
-      for (const [x, y] of [[15, 27], [20, 26], [25, 27], [17, 31], [23, 31]]) p.e(x, y, 1.4, 1.4, '#5a2c1c');
-      p.poly([[29, 7], [38, 3], [38, 8], [31, 12]], '#c98a5a'); p.r(37, 4, 2, 4, '#5a2c1c');
-    },
-    surfleece(p) {
-      for (const x of [13, 18, 27, 32]) p.r(x, 31, 3, 7, '#274a6b');
-      for (const [x, y, r] of [[15, 25, 7], [22, 21, 8], [30, 24, 7], [24, 28, 8], [33, 18, 4], [17, 17, 5]]) p.ball(x, y, r, r * 0.9, '#d9f2f0');
-      for (const [x, y] of [[24, 18], [31, 22], [21, 27], [28, 30], [15, 27]]) { p.l(x, y, x + 3, y, '#7cc7d4'); p.p(x + 4, y - 1, '#7cc7d4'); }
-      p.ball(10, 21, 7, 7, '#2f5f86'); p.eye(5, 18); p.eye(12, 18); p.r(8, 25, 3, 1, '#a8e4f0');
-      p.ball(4, 13, 3, 3, '#5cc4e0'); p.e(4, 13, 1, 1, '#274a6b'); p.ball(16, 13, 3, 3, '#5cc4e0'); p.e(16, 13, 1, 1, '#274a6b');
-    },
-    heathhog(p) {
-      for (let i = 0; i < 15; i++) { const a = Math.PI * (0.98 + i / 14 * 1.05), x = 23 + Math.cos(a) * 16, y = 28 + Math.sin(a) * 20; p.l(23 + Math.cos(a) * 8, 28 + Math.sin(a) * 9, x, y, '#5f8a3a', 2); p.ball(x, y, 2.4, 2.4, i % 2 ? '#c56bb0' : '#e39ad0'); }
-      p.ball(23, 27, 13, 10, '#6f9a45'); for (let i = 0; i < 12; i++) p.r(14 + (i * 7) % 19, 19 + (i * 5) % 13, 2, 2, i % 2 ? '#c56bb0' : '#527a2f');
-      p.ball(10, 30, 8, 6, '#e6c79c'); p.ball(3, 31, 1.6, 1.6, '#1b1226'); p.eye(8, 26); p.eye(14, 26, 3); p.r(12, 35, 4, 3, '#b08a5e'); p.r(27, 35, 4, 3, '#b08a5e');
-    },
-    gloamaw(p) { // drawn on a larger grid
-      p.poly([[28, 4], [48, 20], [54, 50], [46, 46], [42, 54], [34, 47], [28, 55], [21, 47], [13, 54], [9, 46], [1, 50], [7, 20]], '#3a2a5e');
-      p.ball(27.5, 28, 20, 20, '#4b3778'); p.two((m) => { p.poly([[m(9), 22], [m(1), 30], [m(3), 42], [m(11), 34]], '#2c1f49'); p.l(m(3), 42, m(1), 48, '#b193f0'); p.l(m(5), 41, m(5), 47, '#b193f0'); });
-      p.e(27.5, 34, 15, 11, '#120b20');
-      for (let i = 0; i < 6; i++) { p.poly([[14 + i * 5, 25], [18 + i * 5, 25], [16 + i * 5, 31]], '#efe3ff'); p.poly([[14 + i * 5, 44], [18 + i * 5, 44], [16 + i * 5, 38]], '#c9b3f0'); }
-      p.e(27.5, 36, 4, 4, '#ffb84d'); p.e(27.5, 36, 2, 2.5, '#fff3c4');
-      p.two((m) => { p.e(m(17), 18, 5, 3, '#ffcf6b'); p.e(m(18), 18, 1.4, 3, '#120b20'); p.l(m(11), 12, m(21), 16, '#1b1226', 2); });
-      p.r(18, 7, 20, 2, '#caa24a'); for (const x of [18, 24, 30, 36]) p.r(x, 1, 2, 7, '#caa24a'); p.r(16, 0, 24, 2, '#8a6a2c');
-    },
-  };
-  G.DRAW = DRAW; G.flame = flame;
   // Edges drawn over a tile where it meets something else. kind: path, water, sand, roof. mask bits: 1 south, 2 north, 4 east, 8 west
   const edges = {};
   G.edge = (kind, mask, mood, f) => {
@@ -224,7 +90,7 @@
     return (edges[key] = c);
   };
   const cache = {};
-  G.sprite = (sp) => { if (cache[sp]) return cache[sp]; const p = new P(G.SPECIES[sp].big ? 56 : 40, 2); if (sp === 'vanehart' && p.k > 1) G.stagInto(p, false, 0); else DRAW[sp](p); p.ink(TEX[sp]); return (cache[sp] = p.done()); };
+  G.sprite = (sp) => G.glimArt(sp, 0, false, false);
   // ---- idle animation. Each Glim has a way of moving, worked out from its one drawing over eight frames
   const MOVE = {}; for (const [k, l] of Object.entries({
     tail: 'pennyfox guineafox barkhound kelpony kelpaladin glacetus barnaclown milestoat scuttlenut saltamander eiderdrake gullible mirelune mirazelle vanehart anvilisk rushlin pennip carillobster puddlark',
@@ -232,12 +98,12 @@
   const GLINT = new Set('glassowary lustern mirazelle glacetus halitor jarling octern geodger bulbeetle knellcrab carillobster'.split(' ')), FIRE = new Set('candelabeetle skytern brazern'.split(' '));
   const PAD = 3, frames = {}; G.PAD = PAD; G.FLOATS = new Set(Object.keys(MOVE).filter((k) => ['flap', 'hang', 'buzz', 'spin'].includes(MOVE[k])));
   G.P = P;
-  const TEX = {}; for (const [k, l] of Object.entries({ fur: 'geodger milestoat scuttlenut pennyfox guineafox barkhound skarnling surfleece kelpony kelpaladin mirazelle vanehart canopaw hourhare parasable stalagmole quillbat scrivampire heathhog', clay: 'kilnub kilnarch kilnossus ocarowl saltamander halitor whirligust', stone: 'cobblet cairnox pagodern anchorite anvilisk', feather: 'puddlark eiderdrake coffinch glassowary gullible brazern skytern lustern epistrel mirelune', bark: 'thatchet ricklord barnemoth', leaf: 'rushlin huskern cactoad fungrove mushamble', wool: 'skarnram mittenkin', metal: 'knellcrab carillobster knellusa kettledrone drumbee nocturn', glass: 'bulbeetle candelabeetle octern jarling glacetus', shell: 'belbrine slagsnail dialtoise barnaclown blanktern pennip', murk: 'gloamaw sootmoth matchkin' })) l.split(' ').forEach((q) => (TEX[q] = k));
-  G.TEX = TEX;
+  // the half-size drawing used out in the world: of each four pixels keep the one most like its neighbours, never a blend
+  const half = (s, n) => { const o = new Uint8ClampedArray(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = [0, 1, n * 2, n * 2 + 1].map((d) => (y * 2 * n * 2 + x * 2 + d) * 4).filter((i) => s[i + 3]); if (q.length < 2) continue; let best = q[0], bd = 1e9; for (const a of q) { const d = q.reduce((t, b) => t + Math.abs(s[a] - s[b]) + Math.abs(s[a + 1] - s[b + 1]) + Math.abs(s[a + 2] - s[b + 2]), 0); if (d < bd) { bd = d; best = a; } } for (let i = 0; i < 4; i++) o[(y * n + x) * 4 + i] = s[best + i]; } return o; };
   G.frame = (sp, f = 0, shut = false, open = false, k = 2) => {
     const key = sp + f + shut + open + k; if (frames[key]) return frames[key];
-    const n0 = G.SPECIES[sp].big ? 56 : 40, p = new P(n0, k), n = n0 * k, pad = PAD * k; FR = (f * 3) % 4; SHUT = shut; if (k > 1 && sp === 'vanehart') G.stagInto(p, shut, f & 6); else DRAW[sp](p); if (open) G.openFace(p, sp); FR = 0; SHUT = false; if (k > 1) p.ink(TEX[sp]);
-    const src = p.done().getContext('2d').getImageData(0, 0, n, n).data, W = n + pad * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
+    const n0 = G.SPECIES[sp].big ? 56 : 40, n = n0 * k, pad = PAD * k; let src = G.glimArt(sp, f, shut, open).getContext('2d').getImageData(0, 0, n0 * 2, n0 * 2).data; if (k < 2) src = half(src, n0);
+    const W = n + pad * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
     const ph = f / 8 * Math.PI * 2, wave = Math.sin(ph), kind = MOVE[sp], amp = n / 40, hot = G.SPECIES[sp].el === 'ember' || FIRE.has(sp), sink = !G.FLOATS.has(sp) && f >= 4 ? 1 : 0;
     for (let Y = 0; Y < W; Y++) for (let X = 0; X < W; X++) {
       let i = X - pad, j = Y - pad; // walk back from the moved pixel to where it was drawn
@@ -247,7 +113,7 @@
       if (kind === 'hang' && j > n * 0.58) i -= Math.round(Math.sin(ph + j / k * 0.4) * 2.4 * amp * (j / n - 0.58) / 0.42);
       if (kind === 'buzz' && j < n * 0.34) j += (f % 2 ? 2 : -1) * k;
       if (kind === 'spin') i -= Math.round(Math.sin(ph + j / k * 0.45) * 2 * k);
-      if (sink && j <= n * 0.58) j -= k > 1 ? 2 : 1; // breathing: the top half settles a pixel
+      if (sink && j <= n * 0.58) j -= 1; // breathing: the top half settles a pixel
       if (i < 0 || j < 0 || i >= n || j >= n) continue;
       const q = (j * n + i) * 4; if (!src[q + 3]) continue; let r = src[q], g = src[q + 1], b = src[q + 2];
       if (hot && r > 226 && g > 96 && b < 165) { const t = ((j / k | 0) + f * 2 + (i / k >> 1)) % 8; if (t < 2) { r = 255; g += (243 - g) * 0.5; b += (190 - b) * 0.5; } else if (t > 5) { r *= 0.96; g *= 0.8; b *= 0.8; } } // heat climbs through anything alight

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Glimkeeper</title>
-<meta name="claude:search" content="Glimkeeper is an original pixel-art creature-collecting role-playing game. You explore a large dark coastline of towns, cities, routes and caves with a lantern, befriend small creatures made of old lamplight, fight turn-based battles where the enemy shows its next move, relight beacons, solve quests and look for very rare creatures. Monster-taming RPG, monster catcher, retro handheld-style adventure with touch and keyboard controls.">
+<meta name="claude:search" content="Glimkeeper is an original pixel-art creature-collecting role-playing game. You explore a large dark coastline of towns, cities, routes and caves with a lantern, befriend small creatures made of old lamplight, fight turn-based battles where the enemy shows its next move, relight beacons, solve quests and look for very rare creatures. Monster-taming RPG, monster catcher, retro-style adventure made for PC, with keyboard and mouse controls, full screen, and a touch fallback for phones.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jersey+10&display=swap">
 <style>
@@ -21,7 +21,6 @@ h1,h2,h3{font-family:var(--px);font-weight:400;line-height:1;margin:0}
 #rig{height:100dvh;display:flex;flex-direction:column;align-items:center}
 #stage{position:relative;width:min(100vw,calc((100dvh - 250px)*240/208));background:#120c2a;flex:none;overflow:hidden;box-shadow:0 calc(var(--u)*1) 0 var(--ink),0 calc(var(--u)*3) 0 var(--brass),0 calc(var(--u)*4) 0 var(--ink)}
 @media(min-width:620px){#stage{margin-top:22px;box-shadow:0 0 0 calc(var(--u)*1) var(--ink),0 0 0 calc(var(--u)*4) var(--brass),0 0 0 calc(var(--u)*5) var(--ink)}}
-#rig.side{flex-direction:row;justify-content:center;gap:calc(var(--u)*5 + 24px)}.side #stage{margin-top:0}
 canvas{width:100%;height:auto;aspect-ratio:240/208;display:block;image-rendering:pixelated}
 #place{position:absolute;left:6px;top:8px;font:24px/1 var(--px);padding:0 6px 2px;transition:transform .3s steps(8);transform:translateX(-115%)}#place.on{transform:none}
 #dlg{position:absolute;left:4px;right:4px;bottom:4px;padding:2px 6px 4px;max-height:96%;overflow:auto}
@@ -66,12 +65,30 @@ canvas{width:100%;height:auto;aspect-ratio:240/208;display:block;image-rendering
 #moves b span{white-space:nowrap}#moves b span:first-child{overflow:hidden}
 @media(max-height:820px){#moves button{min-height:46px}#moves small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fight{gap:4px}#say{min-height:1.4em}}
 @media(max-height:640px){#tools button{min-height:40px}#pad{--s:48px}#bA{width:80px;height:84px;font-size:28px}#bM{width:84px}}
-.side #dlg,.side #tip{font-size:19px}.side #moves small{white-space:normal}#moves b span:last-child{letter-spacing:-1px;font-size:17px;align-self:center}
-.side #deck{flex:0 1 380px;width:380px;padding-top:10px}
+#moves b span:last-child{letter-spacing:-1px;font-size:17px;align-self:center}
+#moves kbd{display:none}#keys{display:none}
+@media(max-height:590px){#moves small{display:none!important}#moves button{min-height:38px}#fight{gap:3px}#moves{gap:3px}#tools button{min-height:36px}#deck:has(#fight:not([hidden])){padding-bottom:2px}}
+@media(max-height:820px){.pc #moves small{white-space:normal}}
+/* ---- on a computer: the picture is the whole window and everything else sits on top of it ---- */
+.pc#rig{display:block;position:relative;overflow:hidden;background:#0c0818}.pc #stage{position:absolute;inset:0;height:100%;margin:0;box-shadow:none}
+.pc #deck{position:absolute;inset:0;width:auto;padding:0!important;display:block;pointer-events:none}.pc #deck>*{pointer-events:auto}.pc #walk,.pc #crew{display:none!important}
+.pc #start{position:absolute;left:0;top:44%;width:var(--menu);gap:12px}.pc #start button{width:300px;font-size:36px;min-height:66px}.pc #start .line{font-size:30px;max-width:420px;text-shadow:0 2px 0 var(--ink)}.pc #start p{font-size:16px;text-shadow:0 1px 0 var(--ink),0 0 4px var(--ink)}
+.pc #place{top:24px;left:0;font-size:34px;padding:2px 14px 6px}
+.pc #dlg{left:50%;right:auto;width:min(920px,calc(100% - 40px));transform:translateX(-50%);bottom:22px;font-size:21px;padding:6px 16px 10px}.pc #dlg b{font-size:30px}.pc #dlg .opts button{font-size:20px;min-height:50px}
+.pc #list{right:28px;top:28px;bottom:auto;width:270px;max-width:none}.pc #list button{flex:none;height:54px;font-size:34px}.pc #tip{left:28px;bottom:28px;width:430px;font-size:20px;min-height:96px;padding:2px 10px}
+.pc .plate{top:22px;width:min(340px,32%);font-size:17px;padding:4px 10px 8px}.pc #pa{left:max(22px,calc(50% - 620px))}.pc #pf{right:max(22px,calc(50% - 620px))}.pc .plate h3{font-size:32px}.pc .plate .pips em{font-size:18px}.pc .mood{font-size:16px}
+.pc #intent{right:max(22px,calc(50% - 620px));top:132px;max-width:330px;font-size:18px;padding:2px 10px 4px}
+.pc #fight{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template:auto auto/1fr 190px;gap:6px 10px;padding:calc(var(--u)*4 + 8px) max(16px,calc(50% - 600px)) 14px;background:#27555f var(--planks) 0 0/calc(var(--u)*48) calc(var(--u)*32);image-rendering:pixelated;box-shadow:inset 0 calc(var(--u)*1) 0 var(--ink),inset 0 calc(var(--u)*3) 0 var(--brass),inset 0 calc(var(--u)*4) 0 var(--ink);min-height:186px;align-content:start}.pc #fight[hidden]{display:none}
+.pc #say{grid-column:1/-1;font-size:21px;text-align:left}.pc #moves{grid-template-columns:repeat(3,1fr);gap:6px;align-content:start}.pc #moves button{min-height:62px;padding-right:8px}.pc #moves b{font-size:26px}.pc #moves b span:last-child{font-size:19px}.pc #moves small{font-size:15px;display:block}
+.pc #moves kbd{display:block;position:absolute;left:0;top:50%;width:calc(var(--u)*5);text-align:center;transform:translateY(-50%);font:20px/1 var(--px);color:#1a1230}.pc #tools{grid-template-columns:1fr 1fr;align-content:start;gap:6px}.pc #tools button{min-height:62px;font-size:25px}.pc #ring{grid-column:1/-1;min-height:96px}
+.pc button:hover:not(:disabled){filter:brightness(1.08)}.pc #list button:hover{filter:none;background:#3f8a8a40}.pc #list button.on:hover{background:#3f8a8a}
+.pc #keys{display:flex;position:absolute;left:50%;transform:translateX(-50%);width:max-content;bottom:12px;gap:18px;background:#1a1230c8;box-shadow:0 0 0 var(--u) #1a1230c8;padding:7px 14px 8px;color:#fff;font-size:16px;text-shadow:0 1px 0 var(--ink),1px 0 0 var(--ink),-1px 0 0 var(--ink),0 -1px 0 var(--ink);pointer-events:none!important}.pc #keys[hidden],.front #keys,.fighting #keys{display:none!important}#keys>*{pointer-events:auto;border:0;padding:0;min-height:0;background:none;color:inherit;border-image:none}#keys kbd{display:inline-block;font:20px/1 var(--px);color:var(--ink);background:#f3dfb2;box-shadow:0 0 0 2px var(--ink),0 3px 0 2px var(--ink);padding:1px 6px 2px;margin-right:6px;text-shadow:none}
+#rig:has(#dlg:not([hidden])) #keys,#rig:has(#pause:not([hidden])) #keys{display:none!important}
 </style>
 <div id="deck">
 <div id="crew"></div>
-<div id="start"><p class="line">The lamps are out. Something is wearing the dark.</p><button id="bS">Press start</button><button id="bGo" hidden>Continue</button><button id="bNew" hidden>New game</button><p id="hint">Arrow keys or WASD to walk, Enter to act, M for menu.</p></div>
+<div id="keys"><span><kbd>WASD</kbd>Walk</span><span><kbd>Shift</kbd>Run</span><button id="kA"><kbd>Space</kbd>Talk and look</button><button id="kM"><kbd>Esc</kbd>Menu</button><span><kbd>F</kbd>Full screen</span></div>
+<div id="start"><p class="line">The lamps are out. Something is wearing the dark.</p><button id="bS">Press start</button><button id="bGo" hidden>Continue</button><button id="bNew" hidden>New game</button><p id="hint">WASD or arrows to walk, Space to act, Esc for the menu.</p></div>
 <div id="walk" hidden><div id="pad"><button data-d="u" aria-label="Up"></button><button data-d="l" aria-label="Left"></button><button data-d="r" aria-label="Right"></button><button data-d="d" aria-label="Down"></button></div>
 <div id="acts"><button id="bA">Act</button><button id="bM">Menu</button></div></div>
 <div id="fight" hidden><p id="say" aria-live="polite"></p><button id="ring" hidden>Strike the note</button><div id="moves"></div><div id="tools"></div></div>
@@ -97,7 +114,10 @@ canvas{width:100%;height:auto;aspect-ratio:240/208;display:block;image-rendering
 .kindle{display:flex;align-items:center;justify-content:center;gap:12px;background:#241f47;color:#fff;padding:20px 8px;font-size:30px}.kindle img{width:34%;max-width:180px;image-rendering:pixelated}.kindle .lit{filter:drop-shadow(0 0 14px var(--c));animation:lit 1.1s ease-out}@keyframes lit{0%{filter:brightness(6) drop-shadow(0 0 40px #fff);transform:scale(.7)}}
 #map{align-self:center;box-shadow:0 0 0 var(--u) var(--ink),0 0 0 calc(var(--u)*3) var(--brass),0 0 0 calc(var(--u)*4) var(--ink);margin:calc(var(--u)*4) 0}#map canvas{aspect-ratio:312/232;height:auto}
 .key{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;justify-content:center;font-size:14px}.key i{width:12px;height:12px;box-shadow:inset 0 0 0 2px var(--ink);margin-left:8px}
+.pc #sheet{inset:4vh max(4vw,calc(50vw - 580px));border:calc(var(--u)*4) solid transparent;border-image:var(--f-dark) 24 stretch;background-clip:padding-box;box-shadow:0 0 0 100vmax #0e0a24a8}.pc #sheet h2{font-size:42px}.pc #sx{font-size:28px;min-width:110px}
+.pc #body{width:100%;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:9px;padding:calc(var(--u)*4 + 12px) 18px 20px}.pc #body>*{grid-column:1/-1}.pc #body>.card,.pc #body>.slot,.pc #body>.move,.pc #body>.hero,.pc #body>.stats,.pc #body>.facts{grid-column:auto}
+.pc .card p,.pc .move p,.pc .hero p,.pc #body>p,.pc .note{font-size:17px}.pc .card h3,.pc .move h3{font-size:30px}.pc .part{font-size:33px}.pc .card>button{font-size:18px;min-width:84px}.pc .card img{width:112px;height:112px}.pc .thing img{width:64px;height:64px}.pc .stats,.pc .facts{font-size:19px;align-content:center;gap:10px 14px;padding:6px 14px}.pc .hero img{max-width:250px}.pc .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}.pc .grid img{width:86px;height:86px}.pc .grid button{font-size:15px}.pc .row button{font-size:27px;min-height:52px}.pc #map{justify-self:center}
 </style>
 <div id="sheet" hidden role="dialog" aria-labelledby="st"><header><h2 id="st"></h2><button id="sx">Close</button></header><div id="body"></div></div>
-<script src="js/data.js"></script><script src="js/data2.js"></script><script src="js/battle.js"></script><script src="js/maps.js"></script><script src="js/world.js"></script><script src="js/sprites.js"></script><script src="js/sprites2.js"></script><script src="js/scenery.js"></script><script src="js/light.js"></script><script src="js/interiors.js"></script><script src="js/title.js"></script><script src="js/ui.js"></script><script src="js/signature.js"></script><script src="js/fx.js"></script><script src="js/audio.js"></script><script src="js/story.js"></script><script src="js/story2.js"></script><script src="js/game.js"></script>
+<script src="js/data.js"></script><script src="js/data2.js"></script><script src="js/battle.js"></script><script src="js/maps.js"></script><script src="js/world.js"></script><script src="js/sprites.js"></script><script src="js/scenery.js"></script><script src="js/light.js"></script><script src="js/interiors.js"></script><script src="js/title.js"></script><script src="js/ui.js"></script><script src="js/glims.js"></script><script src="js/glims1.js"></script><script src="js/glims2.js"></script><script src="js/glims3.js"></script><script src="js/glims4.js"></script><script src="js/signature.js"></script><script src="js/fx.js"></script><script src="js/audio.js"></script><script src="js/story.js"></script><script src="js/story2.js"></script><script src="js/game.js"></script>
 </body></html>
