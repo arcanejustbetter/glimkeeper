@@ -284,7 +284,7 @@ G.GROWN = {}; 'rushlin 0.72|puddlark 0.74|pennip 0.66|cobblet 0.78|cairnox 0.74|
   const SKIN = {}; G.SKIN = SKIN; G.FURRY.forEach((k) => (SKIN[k] = 'fur')); 'puddlark pennip ocarowl eiderdrake coffinch gullible skytern epistrel brazern octern huskern pagodern lustern nocturn blanktern glassowary mirelune|surfleece skarnram sootmoth drumbee|rushlin halitor dialtoise barnaclown|anvilisk cactoad mushamble|cairnox stalagmole vanehart mirazelle kelpony kelpaladin|belbrine knellcrab carillobster saltamander slagsnail glacetus knellusa|kettledrone bulbeetle candelabeetle anchorite'.split('|').forEach((l, i) => l.split(' ').forEach((k) => (SKIN[k] = ['plume', 'fur', 'scale', 'hide', 'pelt', 'wet', 'gloss'][i])));
   G.gait = (sp) => GAIT[sp] || ['calm', 2.1];
   // drawn the way handhelds of 2005 did it: sixty-four pixels, four flat tones to a coat, black on the shadow side and no surface texture
-  G.EM = { has: () => true };
+  G.EM = { has: () => true }; // every creature; people are not drawn this way
   G.glimArt = (sp, f = 0, shut = false, open = false, behind = false, act = null) => { if (behind) shut = open = false; return G.inkCanvas(G.plotBeast(sp, { f, shut, open, back: behind, act })); };
   // where the hindmost foot stands, read off the still drawing: what a creature turns on when it rears
   const hinds = {}, hind = (sp) => (hinds[sp] ??= (() => { const p = G.plotBeast(sp, {}), S = p.S; let x = S - 1; const on = (x) => { for (let y = S - 5; y < S; y++) if (p.g[y * S + x]) return true; }; while (x > 0 && !on(x)) x--; return clamp(x - p.ox - 6, 44, 76); })());

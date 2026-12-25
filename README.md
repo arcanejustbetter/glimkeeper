@@ -115,8 +115,8 @@ Mainland tiles: `y` tall grass (wild), `o` paving, `N` city wall, `P` lamp post,
 2. Warden rematches and a hard mode
 3. Held charms for team building
 
-## The handheld look (being rolled out)
+## The handheld look
 
-The nine starters are drawn in a second mode of the same painter, listed in `G.EM` in `js/ink.js`: about 64 pixels to a creature, four flat tones to a coat, near-black outlines on the shadow side, no surface texture, small hand-set faces, mouths shut at rest. Coats in this mode are written out as six colours (`R('line deep shade base light shine')` in `js/beasts1.js`) rather than mixed from one. The other 62 still use the older mode until they are redrawn.
+Every creature is drawn in the handheld mode of the painter in `js/ink.js`: about 64 pixels to a creature, four flat tones to a coat, near-black outlines on the shadow side, no surface texture, small hand-set faces (`SMALL`), mouths shut at rest. `G.GROWN` holds each one's size. The starters in `js/beasts1.js` are drawn at their real size with coats written out as six colours; the rest are drawn on a larger grid and scaled by `G.GROWN`, with faces, claws and teeth stamped at real size. People still use the painter's older mode.
 
 In battle, `G.HOME` holds where the two sides stand. `js/game.js` sets it from the window's width, and moves the other side further up the field as far as its height allows (`G.tall`). Effects read it, so nothing about the distance is written into a move.
