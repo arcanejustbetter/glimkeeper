@@ -1,4 +1,4 @@
-const {Pen}=require('./pen.js');const p=new Pen(76,104,7,3),K='#101018';
+const {Pen}=require('./pen.cjs');const p=new Pen(76,104,7,3),K='#101018';
 const c={n:'#203860',d:'#28487c',s:'#4878b0',b:'#70a8d8',l:'#a8d8f0',w1:'#7888b0',w2:'#a8b8d8',w4:'#f8f8ff',g0:'#603008',g1:'#b87018',g3:'#f8c840',g4:'#fff0a0'};
 const B=[K,c.d,c.s,c.b,c.l,c.l],F=[K,c.n,c.d,c.s,c.s,c.s],W=[c.d,c.w1,c.w2,c.w4,c.w4,c.w4],G=[c.g0,'#905010',c.g1,c.g3,c.g4,c.g4],H=[K,K,c.n,c.d,c.s,c.s];
 // tail, a short brush caught by the wind
