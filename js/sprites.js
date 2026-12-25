@@ -88,8 +88,11 @@
   G.span = (sp) => (G.gait(sp)[1] < 1.6 ? 2 : 1); // how many loops its own moment lasts
   G.live = (sp, t, seed = 0, k = 2, behind = false) => { if (still) return G.frame(sp, 0, false, false, k, behind); const n = k > 1 ? 16 : 8, u = t / G.gait(sp)[1] + seed * 0.37, c = Math.floor(u); if (k > 1 && !G.fast) { const long = G.span(sp), w = Math.floor(u / long); if (w % 3 === 2) return G.actFrame(sp, 'own', u / long - w, behind); } return G.frame(sp, Math.floor((u - c) * n) * 8 / n, !behind && (t + seed * 1.7) % 3.6 < 0.14, false, k, behind); };
   const urls = {};
-  G.liveURL = (sp, t) => { const c = G.live(sp, t), n = G.inkSize(sp) + PAD * 4; if (c.url) return c.url; if (c.width <= n) return (c.url = c.toDataURL()); const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').drawImage(c, (n - c.width) >> 1, n - c.height); return (c.url = o.toDataURL()); }; // its own moment is drawn on a larger page, so the menus take the middle of it
-  G.spriteURL = (sp) => (urls[sp] ??= G.frame(sp, 0).toDataURL());
+  // menu portraits: the middle of the page, cut close, and always the same cut so a moving one does not jump about
+  const mids = {}, mid = (sp) => (mids[sp] ??= (() => { const p = G.plotBeast(sp, {}), S = p.S; let a = S, b = 0; p.g.forEach((v, i) => { if (v) { const x = i % S; if (x < a) a = x; if (x > b) b = x; } }); return Math.round((a + b + 1 - S) / 2); })());
+  const cut = (sp, c) => { const small = G.EM.has(sp), n = small ? 80 : G.inkSize(sp) + PAD * 4; if (c.width <= n) return c.toDataURL(); const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').drawImage(c, ((n - c.width) >> 1) - (small ? mid(sp) : 0), n - c.height); return o.toDataURL(); };
+  G.liveURL = (sp, t) => { const c = G.live(sp, t); return (c.url ??= cut(sp, c)); };
+  G.spriteURL = (sp) => (urls[sp] ??= cut(sp, G.frame(sp, 0)));
 
   // Tiles
   const T = 16, tiles = {}, rnd = (n) => { let t = (n * 2654435761) >>> 0; t ^= t >>> 15; t = Math.imul(t, 2246822519) >>> 0; return ((t ^ (t >>> 13)) >>> 0) / 4294967296; };

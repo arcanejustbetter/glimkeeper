@@ -39,7 +39,7 @@
   const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
   const rolls = {}; let roll = 0, cross = new Float64Array(0), way, cnt, cover = new Float32Array(0), hbuf = new Float32Array(0), qbuf = hbuf;
   class Ink {
-    constructor(S, o = {}) { this.S = S; this.z = o.z || 1; this.u = this.z / 2; this.tex = o.tex || 'soft'; this.seed = 0; this.f = o.f || 0; this.shut = o.shut; this.open = o.open; this.back = o.back; this.g = new Array(S * S).fill(null); this.P = new Array(S * S).fill(null); this.T = new Int8Array(S * S); this.L = new Uint8Array(S * S); this.ox = o.ox ?? (S / this.z - 64) / 2; this.oy = S / this.z - 62; { const k = this.size = o.size || 1; this.M = [k, 0, 0, k, 32 - 32 * k, 61 - 61 * k]; } this.fuzz = o.fuzz || 0; this.flies = o.flies; this.hind = o.hind || 50; this.heavy = o.heavy; this.groups = []; this.breath = 1; this.act = o.act || null; this.gait = o.gait || 'calm'; }
+    constructor(S, o = {}) { this.S = S; this.em = o.em; this.z = o.z || 1; this.u = this.z / 2; this.tex = o.tex || 'soft'; this.seed = 0; this.f = o.f || 0; this.shut = o.shut; this.open = o.open; this.back = o.back; this.g = new Array(S * S).fill(null); this.P = new Array(S * S).fill(null); this.T = new Int8Array(S * S); this.L = new Uint8Array(S * S); this.ox = o.ox ?? (S / this.z - 64) / 2; this.oy = S / this.z - 62; { const k = this.size = o.size || 1; this.lg = this.em ? 8 : 11; this.M = [k, 0, 0, k, 32 - 32 * k, 61 - 61 * k]; } this.fuzz = o.fuzz || 0; this.flies = o.flies; this.hind = o.hind || 50; this.heavy = o.heavy; this.groups = []; this.breath = 1; this.act = o.act || null; this.gait = o.gait || 'calm'; }
     loop(ph = 0, n = 1) { return Math.sin((this.f / 8 * n + ph) * TAU); } // one idle loop is f from 0 to 8
     s(ph = 0, n = 1) { const a = this.act; return !a ? this.loop(ph, n) : (a.swing ? a.swing(ph) : a.sw || 0) + this.loop(ph, n) * (a.idle ? 1 : 0.25); } // what every joint swings on. In an attack the whole body swings together, thrown by the pose
     // a creature's own idle moment: k('0:0 .3:40 1:0') is a value that changes over it, and rests at the first number the rest of the time
@@ -52,7 +52,7 @@
     at(x, y) { const m = this.M, X2 = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5], [a, b] = this.act ? this.bend(...(this.act.idle && this.breath ? this.rest(X2, Y) : [X2, Y])) : this.breath ? this.rest(X2, Y) : [X2, Y]; return [(a + this.ox) * this.z, (b + this.oy) * this.z]; }
     // standing still: feet stay put, the body rides up and down on its legs in one piece, and the swayers rock from the ankles
     rest(X, Y) {
-      const q = this.f / 8 * TAU, leg = clamp((61 - Y) / 11, 0, 1), h = clamp((60 - Y) / 46, 0, 1.6), up = (1 - Math.cos(q)) / 2;
+      const q = this.f / 8 * TAU, leg = clamp((61 - Y) / this.lg, 0, 1), h = clamp((60 - Y) / 46, 0, 1.6), up = (1 - Math.cos(q)) / 2;
       switch (this.gait) {
         case 'spry': return [X, Y + leg * 2.4 * (1 - Math.abs(Math.sin(q)))]; // up on its toes, two bounces to the loop
         case 'sway': return [X + 2 * Math.sin(q) * h * h, Y + leg * up];
@@ -64,10 +64,10 @@
     // mid-attack: the pose bends the skeleton and the drawing is made again around it. Facing left, so forward is -x.
     // A body is solid: it tips, sinks and rises in one piece, and only the legs (the bottom eleven units) shorten, stretch or shear to follow
     bend(X, Y) {
-      const a = this.act, leg = clamp((61 - Y) / 11, 0, 1), big = this.heavy ? 0.6 : 1;
+      const a = this.act, leg = clamp((61 - Y) / this.lg, 0, 1), big = this.heavy ? 0.6 : 1;
       if (a.rear > 0) { const px = this.hind, front = clamp((px - 5 - X) / 14, 0, 1), w = Math.max(leg, front * front * (3 - 2 * front)), t = a.rear * big * w * Math.PI / 180, x = X - px, y = Y - 58, was = Y; X = px + x * Math.cos(t) - y * Math.sin(t); Y = 58 + x * Math.sin(t) + y * Math.cos(t); if (was <= 61 && Y > 61) Y = 61; } // front end up, hind feet planted
       else if (a.rear < 0) { const t = a.rear * 0.5 * big * leg * Math.PI / 180, x = X - 38, y = Y - 54; X = 38 + x * Math.cos(t) - y * Math.sin(t); Y = Math.min(Math.max(Y, 60), 54 + x * Math.sin(t) + y * Math.cos(t)); } // head down, all four feet planted
-      if (a.k) Y += clamp((1 - a.k) * 26, -4, 5) * big * (this.flies ? 1 : leg);
+      if (a.k) Y += clamp((1 - a.k) * 26, -4, 5) * big * (this.em ? 0.65 : 1) * (this.flies ? 1 : leg);
       if (a.lean) { const t = a.lean / 50 * (this.heavy ? 0.6 : 1) * (this.flies ? 1 : leg), px = this.flies ? 32 : a.lean < 0 ? 24 : this.hind, py = this.flies ? 40 : 61, x = X - px, y = Y - py, was = Y; X = px + x * Math.cos(t) - y * Math.sin(t); Y = py + x * Math.sin(t) + y * Math.cos(t); if (!this.flies && Y > 61) Y = Math.max(61, was); } // tips over its feet, whole
 if (a.reach) { X -= a.reach * leg * 0.9; Y += a.reach * (a.dip ?? 0.25) * leg; } // thrown forward over its own feet
       if (a.roll) { const c = this.flies ? 20 : 36, t = -a.roll, x = X - 32, y = Y - c; X = 32 + x * Math.cos(t) - y * Math.sin(t); Y = c + x * Math.sin(t) + y * Math.cos(t); }
@@ -105,7 +105,7 @@ if (a.reach) { X -= a.reach * leg * 0.9; Y += a.reach * (a.dip ?? 0.25) * leg; }
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const i = y * S + x; if (!m[i]) continue; P[i] = r; g[i] = null; L[i] = 0; this.dark[i] = 0;
           const a = x - X, b = y - Y, gx = h[b * W + Math.min(W - 1, a + 1)] - h[b * W + Math.max(0, a - 1)], gy = h[Math.min(H - 1, b + 1) * W + a] - h[Math.max(0, b - 1) * W + a], v = (gx * 0.5 + gy * 0.86) * (R + 0.6) * 1.05 - (((x - cx) / rx) * 0.42 + ((y - cy) / ry) * 0.8) * whole + (fz && z < 2 ? tuft(x - x0, y - y0) * fz : 0);
-          T[i] = clamp((v > 0.5 ? 8 : v > -0.34 ? 6 : v > -1.3 ? 4 : 2) + t * 2, 2, 10); if (o.shine && v > 1.12) T[i] = 10;
+          T[i] = clamp((this.em ? (v > 0.62 ? 8 : v > -0.42 ? 6 : v > -1.5 ? 4 : 2) : v > 0.5 ? 8 : v > -0.34 ? 6 : v > -1.3 ? 4 : 2) + t * 2, 2, 10); if (o.shine && v > 1.12) T[i] = 10;
           if (o.noline || on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1) || J.some(([c, d, e]) => Math.hypot(x - c, y - d) < e)) continue;
           let nx = 0, ny = 0; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) if (!on(x + k, y + j)) { nx += k; ny += j; } L[i] = (-nx * 0.45 - ny * 0.9) / (Math.hypot(nx, ny) || 1) > 0.25 ? 1 : 2;
         }
@@ -133,8 +133,8 @@ if (a.reach) { X -= a.reach * leg * 0.9; Y += a.reach * (a.dip ?? 0.25) * leg; }
       const N = S * S, full = new Uint8Array(N), out = new Array(N).fill(null), rim = new Uint8Array(N); for (let i = 0; i < N; i++) if (P[i] || g[i]) full[i] = 1;
       for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) if (full[i] && (x === 0 || y === 0 || x === S - 1 || y === S - 1 || !full[i - 1] || !full[i + 1] || !full[i - S] || !full[i + S])) rim[i] = 1; // the outside edge
       const low = (57 + this.oy) * this.z, thrown = (i) => rim[i] && L[i] === 2 && !g[i];
-      for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { if (!full[i]) continue; if (g[i]) { out[i] = g[i]; continue; } const r = P[i]; if (L[i]) { out[i] = rim[i] ? (L[i] === 1 ? r.rim ||= mix(r[0], r[1], 0.45) : r[0]) : L[i] === 1 ? r[2] : r.seam ||= mix(r[0], r[1], 0.6); continue; }
-        const k = Math.max(2, T[i] - this.dark[i] * 2); out[i] = k < 5 && y < low && x < S - 1 && (thrown(i + 1) || y < S - 1 && thrown(i + S + 1)) ? r.bounce ||= mix(r[2], '#b8c8ff', 0.34) : tone(r, k); } // light thrown back off the ground and sky catches the dark side
+      for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { if (!full[i]) continue; if (g[i]) { out[i] = g[i]; continue; } const r = P[i]; if (L[i] && this.em) { out[i] = rim[i] ? (L[i] === 1 ? r.lit ||= mix(r[0], r[1], 0.35) : K) : L[i] === 1 ? r[2] : r[0]; continue; } if (L[i]) { out[i] = rim[i] ? (L[i] === 1 ? r.rim ||= mix(r[0], r[1], 0.45) : r[0]) : L[i] === 1 ? r[2] : r.seam ||= mix(r[0], r[1], 0.6); continue; }
+        const k = Math.max(2, T[i] - this.dark[i] * 2); if (this.em) { out[i] = r[Math.min(5, k >> 1)]; continue; } out[i] = k < 5 && y < low && x < S - 1 && (thrown(i + 1) || y < S - 1 && thrown(i + S + 1)) ? r.bounce ||= mix(r[2], '#b8c8ff', 0.34) : tone(r, k); } // light thrown back off the ground and sky catches the dark side
       for (let i = 0; i < N; i++) g[i] = out[i];
       // then close any pinholes between the shapes: whatever is empty and cannot be reached from the edge of the page
       const st = new Int32Array(N); let n = 0; const go = (i) => { if (!full[i]) { full[i] = 2; st[n++] = i; } }; for (let i = 0; i < S; i++) { go(i); go(N - 1 - i); go(i * S); go(i * S + S - 1); } while (n) { const i = st[--n], x = i % S; if (x > 0) go(i - 1); if (x < S - 1) go(i + 1); if (i >= S) go(i - S); if (i < N - S) go(i + S); }
@@ -254,7 +254,7 @@ if (a.reach) { X -= a.reach * leg * 0.9; Y += a.reach * (a.dip ?? 0.25) * leg; }
   };
   G.Ink = Ink; G.BEAST = {}; G.INKBIG = new Set();
   // grown creatures are drawn larger, on a larger page
-  G.GROWN = {}; 'kilnarch 1.06|kilnossus 1.24|knellcrab 1.06|carillobster 1.22|ricklord 1.11|barnemoth 1.2|cairnox 1.18|kettledrone 1.14|guineafox 1.14|fungrove 1.2|scrivampire 1.16|candelabeetle 1.16|skarnram 1.18|halitor 1.16|glassowary 1.12|kelpaladin 1.18|brazern 1.14|octern 1.12|huskern 1.12|pagodern 1.16|skytern 1.12|lustern 1.16|nocturn 1.14|anchorite 1.12|gloamaw 1.06|anvilisk 1.06|canopaw 1.08|glacetus 1.04'.split('|').forEach((l) => { const [k, v] = l.split(' '); G.GROWN[k] = +v; if (v > 1.1) G.INKBIG.add(k); });
+  G.GROWN = {}; 'cairnox 1.18|kettledrone 1.14|guineafox 1.14|fungrove 1.2|scrivampire 1.16|candelabeetle 1.16|skarnram 1.18|halitor 1.16|glassowary 1.12|kelpaladin 1.18|brazern 1.14|octern 1.12|huskern 1.12|pagodern 1.16|skytern 1.12|lustern 1.16|nocturn 1.14|anchorite 1.12|gloamaw 1.06|anvilisk 1.06|canopaw 1.08|glacetus 1.04'.split('|').forEach((l) => { const [k, v] = l.split(' '); G.GROWN[k] = +v; if (v > 1.1) G.INKBIG.add(k); });
   G.inkSize = (sp) => (G.INKBIG.has(sp) ? 146 : 114);
   G.FLOATS = new Set('pennip sootmoth drumbee kettledrone quillbat scrivampire bulbeetle barnaclown skytern epistrel glacetus knellusa'.split(' '));
   G.inkCanvas = (p) => {
@@ -267,9 +267,12 @@ if (a.reach) { X -= a.reach * leg * 0.9; Y += a.reach * (a.dip ?? 0.25) * leg; }
   // what each one is covered in, unless a coat says otherwise
   const SKIN = {}; G.SKIN = SKIN; G.FURRY.forEach((k) => (SKIN[k] = 'fur')); 'puddlark pennip ocarowl eiderdrake coffinch gullible skytern epistrel brazern octern huskern pagodern lustern nocturn blanktern glassowary mirelune|surfleece skarnram sootmoth drumbee|rushlin halitor dialtoise barnaclown|anvilisk cactoad mushamble|cairnox stalagmole vanehart mirazelle kelpony kelpaladin|belbrine knellcrab carillobster saltamander slagsnail glacetus knellusa|kettledrone bulbeetle candelabeetle anchorite'.split('|').forEach((l, i) => l.split(' ').forEach((k) => (SKIN[k] = ['plume', 'fur', 'scale', 'hide', 'pelt', 'wet', 'gloss'][i])));
   G.gait = (sp) => GAIT[sp] || ['calm', 2.1];
+  // drawn the way handhelds of 2005 did it: sixty-four pixels, four flat tones to a coat, black on the shadow side and no surface texture
+  G.EM = new Set('kilnub kilnarch kilnossus belbrine knellcrab carillobster thatchet ricklord barnemoth'.split(' '));
   G.glimArt = (sp, f = 0, shut = false, open = false, behind = false, act = null) => { if (behind) shut = open = false; return G.inkCanvas(G.plotBeast(sp, { f, shut, open, back: behind, act })); };
   // where the hindmost foot stands, read off the still drawing: what a creature turns on when it rears
   const hinds = {}, hind = (sp) => (hinds[sp] ??= (() => { const p = G.plotBeast(sp, {}), S = p.S; let x = S - 1; const on = (x) => { for (let y = S - 5; y < S; y++) if (p.g[y * S + x]) return true; }; while (x > 0 && !on(x)) x--; return clamp(x - p.ox - 6, 44, 76); })());
+  const talls = {}; G.tall = (sp) => (talls[sp] ??= (() => { const p = G.plotBeast(sp, {}), S = p.S, i = p.g.findIndex(Boolean); return S - Math.floor(i / S); })()); // how many pixels high it stands
   // an attack may throw a limb well outside the usual page, so those are drawn on a larger one
-  G.plotBeast = (sp, o = {}) => { const S = Math.round((G.inkSize(sp) + (o.act ? 40 : 0)) * (o.z || 1) / 2) * 2, p = new Ink(S, { gait: G.gait(sp)[0], size: G.GROWN[sp], tex: SKIN[sp], fuzz: G.FURRY.has(sp) ? 0.34 : 0, flies: G.FLOATS.has(sp), heavy: G.gait(sp)[0] === 'heavy' || G.GROWN[sp] > 1.1, hind: o.act ? hind(sp) : 50, ...o }); G.BEAST[sp](p); p.ink(); return p; };
+  G.plotBeast = (sp, o = {}) => { const S = Math.round((G.inkSize(sp) + (o.act ? 40 : 0)) * (o.z || 1) / 2) * 2, p = new Ink(S, { gait: G.gait(sp)[0], size: G.GROWN[sp], em: G.EM.has(sp), tex: G.EM.has(sp) ? 'none' : SKIN[sp], fuzz: G.FURRY.has(sp) && !G.EM.has(sp) ? 0.34 : 0, flies: G.FLOATS.has(sp), heavy: G.gait(sp)[0] === 'heavy' || G.GROWN[sp] > 1.1, hind: o.act ? hind(sp) : 50, ...o }); G.BEAST[sp](p); p.ink(); return p; };
 })(globalThis.GK = globalThis.GK || {});

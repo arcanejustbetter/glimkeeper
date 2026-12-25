@@ -114,3 +114,9 @@ Mainland tiles: `y` tall grass (wild), `o` paving, `N` city wall, `P` lamp post,
 1. The Keepers' Circuit in Vesper: eight wardens with stronger teams, then a champion
 2. Warden rematches and a hard mode
 3. Held charms for team building
+
+## The handheld look (being rolled out)
+
+The nine starters are drawn in a second mode of the same painter, listed in `G.EM` in `js/ink.js`: about 64 pixels to a creature, four flat tones to a coat, near-black outlines on the shadow side, no surface texture, small hand-set faces, mouths shut at rest. Coats in this mode are written out as six colours (`R('line deep shade base light shine')` in `js/beasts1.js`) rather than mixed from one. The other 62 still use the older mode until they are redrawn.
+
+In battle, `G.HOME` holds where the two sides stand. `js/game.js` sets it from the window's width, and moves the other side further up the field as far as its height allows (`G.tall`). Effects read it, so nothing about the distance is written into a move.
