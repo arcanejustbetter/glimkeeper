@@ -42,7 +42,8 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 | `js/theme.js` | The title theme, written out bar by bar. `python3 tests/music.py out/` renders it to a sound file and checks every note |
 | `js/opening.js` | How a battle begins: the wipes, the keepers drawn large, and the lantern light creatures step out of |
 | `js/beasts1.js` to `js/beasts5.js` | The first 71 creatures: starters, first coast and Tollroad, Hollowwood and mountains, saltpans to the Drowned Mile, then Blankterns, boss, old lights and fables |
-| `js/beasts6.js` to `js/beasts9b.js` | The second wave, 100 more, drawn one unit to one pixel. The rares of the first five places are in `beasts8.js` |
+| `js/kit.js` | The second wave's drawing kit: sculpted shading, scales, fur, horns, dragon wings, claws, flowers, lips |
+| `js/beasts_<place>.js` | The second wave, 100 more, one file to a place, drawn one unit to one pixel |
 | `js/data3.js` | Everything else about the second wave, one line each: element, build, where it lives, attack and idle, description, own move. Add a creature by drawing `B.name` and adding a line here |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
 | `js/interiors.js` | Rooms, drawn whole by region and by trade |
