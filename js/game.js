@@ -46,6 +46,18 @@
     fit(); if (!quiet && old !== m) { $('place').textContent = map().n; $('place').classList.add('on'); clearTimeout(enter.t); enter.t = setTimeout(() => $('place').classList.remove('on'), 1700); }
     save();
   };
+  // Going somewhere: cover what you are leaving, change over out of sight, then show what you have come to.
+  let shift = null; const passTo = async (m, x, y, how) => {
+    if (G.fast || S.map === m && !how) return enter(m, x, y);
+    const to = G.MAPS[m], was = busy, kind = still ? 'fade' : how || (to.inside || map().inside ? 'door' : 'road'), T0 = kind === 'door' ? [0.3, 0.06, 0.34] : kind === 'fade' ? [0.2, to.inside ? 0.05 : 0.6, 0.25] : [0.45, 0.52, 0.48], k = S.quick ? 0.6 : 1, until = async (p) => { while (shift.p < p) await wait(16); };
+    busy = true; $('place').classList.remove('on'); shift = { kind, p: 0, T: T0.map((v) => v * k), dir: S.dir, mood: to.mood, name: kind === 'door' ? '' : to.n, t: 0 }; fx(kind === 'door' ? 'door' : 'pass');
+    await until(1); enter(m, x, y, !!shift.name); await until(3); shift = null; busy = was;
+  };
+  const drawShift = (dt) => {
+    const Q = shift, i = Math.min(2, Math.floor(Q.p)); Q.t += dt; if (Q.p < 3) Q.p = Math.min(i + 1, Q.p + dt / Q.T[i]); const into = Math.min(1, Q.p), held = Math.max(0, Math.min(1, Q.p - 1)), away = Math.max(0, Q.p - 2), sign = into < 1 ? 0 : away > 0 ? 1 - Math.min(1, away * 3) : Math.min(1, held * 3.2);
+    if (Q.kind === 'fade') { cx.globalAlpha = away > 0 ? 1 - away : into; cx.fillStyle = '#0c0818'; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1; } else if (Q.kind === 'road' || Q.kind === 'sail') G.sweep(cx, W, H, into, away, Q.kind === 'sail' && !away ? 'sea' : Q.mood, Q.kind === 'sail' ? 'r' : Q.dir, Q.t); else { const v = away > 0 ? away : 1 - into; G.iris(cx, W, H, away > 0 ? v * v : 1 - (1 - v) ** 2, eye[0], eye[1], Q.kind === 'light'); }
+    if (Q.name && sign > 0) { if (Q.kind === 'light') { cx.fillStyle = '#2a1440'; cx.fillRect(0, (H >> 1) - 22, W, 40); } G.placard(cx, W, H, Q.name, sign, Q.kind === 'sail' && !away ? 'sea' : Q.mood); }
+  };
   const isLit = () => map().lit && has(map().lit);
 
   // ---------- talking ----------
@@ -73,7 +85,7 @@
     join: (sp, lvl) => { const m = typeof sp === 'string' ? G.make(sp, lvl) : sp; m.hp = Math.max(1, m.hp); S.got[m.sp] = S.seen[m.sp] = 1; (S.party.length < 4 ? S.party : S.roost).push(m); return m; },
     fight: (team, kind, name, smart) => battle(team.map(([s, l]) => G.make(s, l)), kind, name, smart),
     fable: async (sp, lvl) => { fx('omen'); await wait(900); const r = await battle([G.make(sp, lvl)], 'wild', '', false, 'fable'); if (r === 'friend') { S.flags['m_' + sp] = 1; save(); await say('', `${G.SPECIES[sp].n} is a fable. It is also, now, a friend.`); } else if (r !== 'lose') await say('', 'It is gone, for now. Do the same thing again, and it will come back.'); return r; },
-    travel: async (m, x, y) => { S.home = m === 'saltmere' ? 'roost' : m + '_roost'; $('place').classList.remove('on'); enter(m, x, y); await wait(300); },
+    travel: async (m, x, y) => { S.home = m === 'saltmere' ? 'roost' : m + '_roost'; $('place').classList.remove('on'); show('dlg', false); await passTo(m, x, y, 'sail'); await wait(150); },
     glory: async () => { fx('lamp'); healAll(); await wait(1800); },
     credits: (t, text) => sheet(t, (b) => { b.innerHTML = `<div class="note"><p>${text}</p><p>Befriended ${Object.keys(S.got).length} of ${G.ORDER.length} kinds.</p></div>${S.party.map((m) => card(m.sp, `<p>Level ${m.lvl}</p>`)).join('')}`; }),
     rest: async (who) => { // each lamp is set down on the counter and comes back to life in turn
@@ -164,7 +176,7 @@
       busy = true;
       if (S.map === 'keeper' && !has('starter')) { S.y--; S.dir = 'u'; await say('Orla', 'Not without a Glim, you do not.'); }
       else if (ex[3] && !has(ex[3])) { S.y++; await say('', ex[4]); }
-      else enter(ex[0], ex[1], ex[2]);
+      else await passTo(ex[0], ex[1], ex[2]);
       busy = false; return;
     }
     const m = motes.find((q) => q.x === S.x && q.y === S.y); if (m) return meet(m);
@@ -275,7 +287,7 @@
     if (r === 'friend') { const m = B.foe; if (kind === 'boss') m.hp = G.stats(m).hp; const full = S.party.length >= 4; api.join(m); speak(full ? `${G.SPECIES[m.sp].n} is waiting for you at the Roost.` : `${G.SPECIES[m.sp].n} joins your lantern.`); await wait(1300); }
     if (r === 'win' && kind === 'wild') { S.shells += 5 + Math.round(foes[0].lvl / 2); }
     show('fight', false); show('pa', false); show('pf', false); show('intent', false); show('walk'); mode = 'walk'; B = scene = null; held = []; $('rig').classList.remove('fighting'); fit();
-    if (r === 'lose') { const loss = Math.floor(S.shells * 0.2); S.shells -= loss; healAll(); enter(S.home, 5, 5); await say('', 'You wake up at the Roost. Someone carried your lantern in, and you with it.', loss ? `You dropped ${loss} shells on the way.` : 'Nothing lost but pride.'); }
+    if (r === 'lose') { const loss = Math.floor(S.shells * 0.2); S.shells -= loss; healAll(); await passTo(S.home, 5, 5, 'door'); await say('', 'You wake up at the Roost. Someone carried your lantern in, and you with it.', loss ? `You dropped ${loss} shells on the way.` : 'Nothing lost but pride.'); }
     else G.audio.play(back);
     save(); return r;
   };
@@ -331,7 +343,7 @@
       + (go && towns.length ? '<h3 class="part">Travel by lamplight</h3><div class="row">' + towns.map((m) => `<button data-k="${m}">${MP[m].n}</button>`).join('') + '</div>' : '')
       + (has('end') ? '<h3 class="part">Fables</h3>' + G.QUESTS.map((q) => `<div class="card"><div><h3>${has(q.on) ? q.n : 'Untold'}</h3><p>${has(q.done) ? 'Finished.' : has(q.on) ? q.t(has, api) : `Starts with ${q.who}.`}</p></div></div>`).join('') : '');
     const c = G.chart({ act2, here, been, next, lit: (m) => (MP[m].lit ? has(MP[m].lit) : m === 'saltmere' && has('end')) }), d = devicePixelRatio || 1; c.style.width = `${Math.max(1, Math.floor(Math.min($('body').clientWidth - 40, (innerHeight - 250) * 1.34, 1000) * d / 312)) * 312 / d}px`; $('map').append(c);
-    onpick(b, (k) => { closeSheet(true); fx('lamp'); S.home = k === 'saltmere' ? 'roost' : k + '_roost'; enter(k, ...MP[k].arrive); });
+    onpick(b, (k) => { closeSheet(true); fx('lamp'); S.home = k === 'saltmere' ? 'roost' : k + '_roost'; passTo(k, ...MP[k].arrive, 'light'); });
   };
   const time = () => { const s = Math.floor(S.secs || 0), h = Math.floor(s / 3600); return `${h ? h + ' h ' : ''}${Math.floor(s / 60) % 60} min`; }, named = () => S.name || 'Keeper';
   const PAGES = {
@@ -563,7 +575,7 @@
       m.fx += (m.x - m.fx) * Math.min(1, dt * 4); m.fy += (m.y - m.fy) * Math.min(1, dt * 4); m.t -= dt;
       if (m.t < 0) { m.t = 1.2 + Math.random() * 2; const [dx, dy] = DIR[pick('udlr')]; if (G.GRASS.has(tileAt(m.x + dx, m.y + dy)) && !motes.some((o) => o.x === m.x + dx && o.y === m.y + dy) && !(m.x + dx === S.x && m.y + dy === S.y)) { m.x += dx; m.y += dy; } }
     }
-    drawWorld(dt); if (cut) drawCut(dt);
+    drawWorld(dt); if (cut) drawCut(dt); if (shift) drawShift(dt);
   };
   const loop = (t) => { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.paused) { const a = performance.now(); tick(dt); pace(performance.now() - a, dt); } requestAnimationFrame(loop); };
   const pace = (ms, dt) => { const want = opt.light || 'auto'; if (want !== 'auto') { light = want === 'light'; return; } if (dt < 0.05) slow += ((ms > 9 ? 1 : 0) - slow) * 0.03; if (!light && slow > 0.6) light = true; }; // once it has dropped, it stays dropped until you say otherwise
@@ -619,5 +631,5 @@
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
   if (matchMedia('(pointer:coarse)').matches) $('hint').textContent = 'Made for a computer. On a phone, slide on the pad to walk and tap Act.';
   // hooks for tests/play.py
-  G.dbg = { get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, get pause() { return pause; }, get light() { return light; }, set light(v) { opt.light = v; }, setLight(v) { light = v; }, toTitle, spawn, has, folk, tileAt };
+  G.dbg = { get shift() { return shift; }, get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, get pause() { return pause; }, get light() { return light; }, set light(v) { opt.light = v; }, setLight(v) { light = v; }, toTitle, spawn, has, folk, tileAt };
 }
