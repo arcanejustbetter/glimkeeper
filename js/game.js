@@ -248,7 +248,7 @@
     crew();
     const ks = G.known(B.ally), fe = G.SPECIES[B.foe.sp].el;
     $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="${m.sig ? 'own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><kbd>${ks.indexOf(k) + 1}</kbd><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#6f86a0"><b><span>Guard</span><span>+1 ●</span></b><kbd>${ks.length + 1}</kbd><small>Take 60% less, save glow.</small></button>`;
-    $('tools').innerHTML = [['lamp', `Lamp<i>${B.kind === 'keeper' ? '' : `× ${lamps().reduce((n, k) => n + S.bag[k], 0)}`}</i>`, B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Leave', B.kind !== 'wild']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
+    $('tools').innerHTML = [['lamp', `Lamp<i>${B.kind === 'keeper' ? '' : `× ${lamps().reduce((n, k) => n + S.bag[k], 0)}`}</i>`, B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Run', B.kind === 'keeper']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
     if (pc) { panel = $('fight').offsetHeight || panel; document.documentElement.style.setProperty('--panel', `${panel}px`); ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)'))?.focus({ preventScroll: true }); }
   };
   const choice = () => new Promise((res) => {
@@ -280,7 +280,7 @@
     } else { show('pa'); show('pf'); speak(first); }
     $('fight').classList.remove('hush');
     while (!B.over) {
-      if (B.mustSwap) { const i = await new Promise((r) => { G.choose = (a) => { closeSheet(); r(a.swap); }; sheet('Who goes next?', partyBody((i) => { closeSheet(); r(i); }, (m) => m.hp > 0, 'Send in'), { lock: true }); }); await play(B.turn({ swap: i })); continue; }
+      if (B.mustSwap) { const a = await new Promise((r) => { G.choose = (a) => { closeSheet(); r(a); }; sheet('Who goes next?', (b) => { partyBody((i) => { closeSheet(); r({ swap: i }); }, (m) => m.hp > 0, 'Send in')(b); if (kind === 'keeper') return; b.insertAdjacentHTML('beforeend', '<div class="card"><div><h3>Run</h3><p>Get everyone out of here.</p></div><button data-k="run">Run</button></div>'); const pick = b.onclick; b.onclick = (e) => { if (e.target.closest('[data-k="run"]')) { fx('tap'); closeSheet(); return r({ flee: 1 }); } pick?.call(b, e); }; }, { lock: true }); }); await play(B.turn(a)); continue; }
       speak(kind === 'wild' && Object.keys(S.got).length < 2 ? 'Wear it down, then throw a Lamp to catch it. Do not knock it out!' : `What will ${G.SPECIES[B.ally.sp].n} do?`); await play(B.turn(await choice()));
     }
     let r = B.over;

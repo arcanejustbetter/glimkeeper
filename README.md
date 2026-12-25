@@ -71,6 +71,7 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 
 - Elements: ember > moss > stone > gale > tide > ember. Strong is x1.6, weak is x0.6.
 - Moves cost glow. You gain 1 a turn, up to 5. Guarding takes 60% off damage and gains 1 more.
+- You can always run from a wild Glim, old lights, fables and Gloamaw included, even while choosing who goes next. Only other keepers hold you to a fight. `python3 tests/run.py` checks it.
 - The foe always shows its next action. Heavy hits are meant to be guarded or dazed.
 
 - Every creature learns one move nothing else can learn, at the level set in `js/signature.js`. Forms it grows into keep it.

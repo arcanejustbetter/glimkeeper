@@ -119,6 +119,10 @@
     // action: {move}|{guard}|{swap}|{item,target}|{flee}|{lamp: which}
     turn(act) {
       this.log = []; this.cut = false;
+      if (act.flee) { // you can always walk away from a wild Glim, whatever it is and whatever state you are in. Only other keepers hold you to a fight
+        if (this.kind === 'keeper') { this.ev('msg', { text: 'You cannot walk out on another keeper.' }); return this.log; }
+        this.mustSwap = false; this.over = 'fled'; this.ev('end', { text: 'You get away safely.' }); return this.log;
+      }
       if (this.mustSwap) {
         this.mustSwap = false; this.swapTo(act.swap); this.endTurn(false);
         return this.log;
@@ -140,10 +144,6 @@
         if (it.revive) { t.hp = Math.round(G.stats(t).hp * it.revive); this.ev('msg', { text: `${n} flickers back.` }); }
         if (it.cure) { const c = it.cure, a = this.a; if (c !== 'daze') { a.burn = 0; a.cool = 1; } if (c !== 'burn') { a.daze = 0; a.calm = 99; } if (c === 'all') for (const q of ['atk', 'def', 'spd']) a[q] = Math.max(0, a[q]); this.ev('heal', { w: 'a', dmg: 0, text: `${this.name('a')} ${c === 'burn' ? 'cools down. No more burning.' : c === 'daze' ? 'shakes its head clear.' : 'feels like itself again.'}` }); }
         if (it.chime) { this.chime = 1; this.ev('msg', { text: 'The chime hangs in the air. It leans in to listen.' }); }
-      }
-      if (act.flee) {
-        if (this.rng() < 0.65 + (G.stats(this.ally).spd - G.stats(this.foe).spd) * 0.02) { this.over = 'fled'; this.ev('end', { text: 'You step back out of the light.' }); return this.log; }
-        this.ev('msg', { text: 'No way past it.' });
       }
       if (act.lamp) { // three swings of the lantern, each as likely to hold as the last; all three together come to exactly the odds
         const each = Math.cbrt(this.odds(act.lamp)); let held = 0; while (held < 3 && this.rng() < each) held++;
