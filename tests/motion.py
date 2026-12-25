@@ -1,16 +1,17 @@
-# An animated sheet of idle loops. Run: python3 tests/motion.py out/
+# Two sheets of every creature: a still one, and one with the idle loops running. Run: python3 tests/motion.py out/
 import sys, os, io, base64
 from playwright.sync_api import sync_playwright
 from PIL import Image
-out=sys.argv[1]; PICK='kilnub brazern candelabeetle matchkin slagsnail sootmoth pennyfox octern lustern knellusa quillbat glacetus'.split()
-open('m.html','w').write('<script src="js/data.js"></script><script src="js/data2.js"></script><script src="js/sprites.js"></script><script src="js/scenery.js"></script><script src="js/light.js"></script><script src="js/title.js"></script><script src="js/glims.js"></script><script src="js/glims1.js"></script><script src="js/glims2.js"></script><script src="js/glims3.js"></script><script src="js/glims4.js"></script><script src="js/signature.js"></script><script src="js/fx.js"></script>')
+out=sys.argv[1]; Z=2; C=10; J='data data2 sprites scenery light title ink beasts1 beasts2 beasts3 beasts4 beasts5 signature fx'.split()
+open('m.html','w').write('<body>'+''.join(f'<script src="js/{j}.js"></script>' for j in J))
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=b.new_page(); pg.on('pageerror',lambda e:print('ERR',e)); pg.goto('file://'+os.getcwd()+'/m.html')
-    r=pg.evaluate("""(P)=>{const out=[];for(let f=0;f<16;f++){const c=document.createElement('canvas');c.width=4*66;c.height=3*66;const x=c.getContext('2d');x.fillStyle='#7ba58c';x.fillRect(0,0,c.width,c.height);P.forEach((k,i)=>{x.fillStyle='#6b957c';x.beginPath();x.ellipse((i%4)*66+33,(i/4|0)*66+60,22,4,0,0,7);x.fill();const s=GK.frame(k,f%8,f===(i*5)%16);x.drawImage(s,(i%4)*66+33-s.width/2|0,(i/4|0)*66+62-s.height+3)});out.push(c.toDataURL())}
-      const t0=performance.now();for(const k of GK.ORDER)for(let f=0;f<8;f++)GK.frame(k,f);out.push((performance.now()-t0)/GK.ORDER.length/8);return out}""",PICK)
+    r=pg.evaluate("""([C])=>{const G=GK,P=G.ORDER,small=P.filter(k=>!G.INKBIG.has(k)),big=P.filter(k=>G.INKBIG.has(k)),A=88,B=126,W=C*A,R=Math.ceil(small.length/C),R2=Math.ceil(big.length/7),out=[];
+      const t0=performance.now();for(const k of P)for(let f=0;f<8;f++)G.frame(k,f);const ms=(performance.now()-t0)/P.length/8;
+      for(let f=0;f<16;f++){const c=document.createElement('canvas');c.width=W;c.height=R*92+R2*132+6;const x=c.getContext('2d');x.fillStyle='#f4f0e4';x.fillRect(0,0,c.width,c.height);
+        const put=(k,cx,gy,i)=>{x.fillStyle='#dcd6c4';x.beginPath();x.ellipse(cx,gy-1,G.INKBIG.has(k)?40:27,4,0,0,7);x.fill();const s=G.frame(k,(f+i*3)%8,f===(i*5)%16);x.drawImage(s,cx-s.width/2|0,gy-s.height+6);x.fillStyle='#3a3048';x.font='7px sans-serif';x.textAlign='center';x.fillText(G.SPECIES[k].n,cx,gy+10)};
+        small.forEach((k,i)=>put(k,(i%C)*A+A/2,(i/C|0)*92+80,i));big.forEach((k,i)=>put(k,(i%7)*(W/7)+W/14,R*92+(i/7|0)*132+122,i));out.push(c.toDataURL())}out.push(ms);return out}""",[C])
     print('ms per frame',round(r.pop(),2)); b.close()
 os.remove('m.html')
-im=[Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB').resize((264*3,198*3),0) for u in r]
-pal=im[0].quantize(255); im=[i.quantize(palette=pal,dither=0) for i in im]
-im[0].save(out+'/Glimkeeper idle animations.gif',save_all=True,append_images=im[1:],duration=140,loop=0)
-s=Image.new('RGB',(792*3,594)); [s.paste(im[k].convert('RGB'),(n*792,0)) for n,k in enumerate((0,2,6))]; s.save(out+'/frames.png')
+F=[Image.open(io.BytesIO(base64.b64decode(q.split(',')[1]))).convert('RGB') for q in r]; F[0].resize((F[0].width*Z,F[0].height*Z),0).save(out+'/Glimkeeper creatures.png')
+F=[f.resize((f.width*Z,f.height*Z),0) for f in F]; q=F[0].quantize(255,dither=0); F=[f.quantize(palette=q,dither=0) for f in F]; F[0].save(out+'/Glimkeeper animations.gif',save_all=True,append_images=F[1:],duration=140,loop=0,disposal=1); print(F[0].size,os.path.getsize(out+'/Glimkeeper animations.gif')//1024,'KB')

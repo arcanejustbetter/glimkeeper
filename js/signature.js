@@ -17,26 +17,26 @@
     snuff: 'shot .15 .5 star n3 r; cloud .2 .6 gloam n4 @v', dread: 'tint 0 .9 gloam; eyes .1 .8 gloam n5; ring .4 .4 gloam n2 @v', hush: 'cloud .1 .8 gloam n8 @v; ring .3 .5 gloam n2 @v', nightfall: 'tint 0 1.1 gloam; rain .1 .8 dark n14; slash .5 .4 gloam n3', swallow: 'tint 0 1.5 gloam; vortex .1 1 lumen n34 @u; bite .7 .5 gloam; shake .75 .4 w4; hit .95',
   };
 
-  S('kilnub', 10, 'Open oven', 2, 66, { burn: 2 }, 'Flings its door open right in your face.', 'cloud 0 .3 smoke n3 @u; beam .2 .5 fire w9; shot .3 .5 bun n3 a8; burst .55 .4 fire n14 @v');
-  S('kilnarch', 20, 'Triple stack', 3, 38, { hits: 3 }, 'One blast from each chimney. Hits three times.', 'shot 0 .5 fireball n1 a26; shot .18 .5 fireball n1 a32; shot .36 .5 fireball n1 a38; rise .5 .5 flame n6; shake .45 .5 w3; hit .48');
-  S('kilnossus', 36, 'Foundry heart', 4, 138, { burn: 3 }, 'Pours itself out. Burns for three turns.', 'tint 0 1.7 fire; big 0 .8 cog fire @u; rain .3 .8 molten n14; wave .6 .9 fire w30; shake .8 .6 w4; hit 1');
-  S('belbrine', 10, 'Nervous ring', 2, 60, down(1), 'Panics at you, loudly. Lowers attack.', 'ring 0 .3 gold n2 @u; ring .15 .4 gold n3 @u; ring .35 .5 tide n4 @u; shot .3 .4 note n4 a8');
-  S('knellcrab', 20, 'True bearing', 3, 100, { pierce: 1 }, 'Never wrong. Goes straight through a guard.', 'big 0 .5 compass gold @u; ring .2 .3 gold n1 @v; beam .5 .5 gold w5; slash .75 .3 tide n2; hit .75');
-  S('carillobster', 36, "Seven o'clock", 4, 22, { hits: 7 }, 'Seven bells, seven blows.', 'tint 0 1.9 tide; bells .1 1.5 gold n7; ring .3 .4 gold n2 @v; ring .7 .4 gold n2 @v; ring 1.1 .5 gold n3 @v; shake .3 1.2 w2; hit .5');
+  S('kilnub', 10, 'Hot breath', 2, 66, { burn: 2 }, 'Breathes on you. You did not know a cub could do that.', 'cloud 0 .3 smoke n3 @u; beam .2 .5 fire w9; shot .3 .5 flame n3 a8; burst .55 .4 fire n14 @v');
+  S('kilnarch', 20, 'One, two, three', 3, 38, { hits: 3 }, 'Left, right, left. Hits three times.', 'shot 0 .5 fireball n1 a26; shot .18 .5 fireball n1 a32; shot .36 .5 fireball n1 a38; rise .5 .5 flame n6; shake .45 .5 w3; hit .48');
+  S('kilnossus', 36, 'Wildfire mane', 4, 138, { burn: 3 }, 'Shakes out its whole mane. Burns for three turns.', 'tint 0 1.7 fire; rain .3 .8 molten n14; wave .6 .9 fire w30; shake .8 .6 w4; hit 1');
+  S('belbrine', 10, 'Nervous bark', 2, 60, down(1), 'Panics at you, loudly. Lowers attack.', 'ring 0 .3 gold n2 @u; ring .15 .4 gold n3 @u; ring .35 .5 tide n4 @u; shot .3 .4 note n4 a8');
+  S('knellcrab', 20, 'Straight through', 3, 100, { pierce: 1 }, 'One clean line through the water, and through a guard.', 'lines 0 .5 tide n12; ring .2 .3 tide n1 @v; beam .5 .5 tide w7; slash .75 .3 tide n2; hit .75');
+  S('carillobster', 36, 'Seven bites', 4, 22, { hits: 7 }, 'It is not being greedy. It has a lot of teeth.', 'tint 0 1.9 tide; bite .1 .3 ice; bite .4 .3 ice; bite .7 .3 ice; bite 1 .4 ice; cloud .3 1 foam n10 @v; ring 1.1 .5 tide n3 @v; shake .3 1.2 w3; hit .4');
   S('thatchet', 10, 'Shed season', 2, 62, { heal: 0.15 }, 'Moults all over you, and feels much better.', 'cloud 0 .4 straw n3 @u; shot .1 .7 straw n14 a18; burst .5 .4 straw n12 @v');
-  S('ricklord', 20, 'Rent day', 3, 88, { drain: 0.5 }, 'The birds come to collect. Heals half the damage.', 'shot 0 .6 bird n6 a22; slash .5 .3 moss n3; shot .75 .5 coin n5 r a14; hit .55');
-  S('barnemoth', 36, 'Raise the roof', 4, 135, up(0, 1), 'It puts the roof back down on you.', 'tint 0 1.6 moss; big 0 .5 barn straw @u; drop .4 1 barn; burst .85 .5 straw n24 @v; cloud .85 .6 dust n8 @v; shake .85 .5 w5; hit .95');
+  S('ricklord', 20, 'Out of the hedge', 3, 88, { drain: 0.5 }, 'You thought it was a hedge. Heals half the damage.', 'shot 0 .6 leaf n8 a16; slash .5 .3 moss n3; shot .75 .5 star n5 r a14; hit .55');
+  S('barnemoth', 36, 'Harvest home', 4, 135, up(0, 1), 'A year of sun, brought in all at once.', 'tint 0 1.6 moss; ring .1 .5 gold n4 @u; wave .4 .8 straw w34; burst .85 .5 straw n24 @v; cloud .85 .6 dust n8 @v; shake .85 .5 w5; hit .95');
   S('rushlin', 11, 'Still as reeds', 1, 0, { heal: 0.15, ...up(0, 1, 1) }, 'Vanishes among bulrushes that were not there a moment ago.', 'rise 0 1 reed n9 @u; lift .3 .6 leaf n5 @u');
   S('puddlark', 11, 'Puddle jump', 2, 62, { first: 1 }, 'Out of its puddle, into yours. Always goes first.', 'cloud 0 .3 foam n4 @u; drop .1 .6 puddle; burst .4 .4 tide n18 @v; ring .45 .4 tide n3 @v; hit .42');
   S('pennip', 13, 'Wind change', 2, 60, down(1), 'Swings round, and the weather follows. Lowers attack.', 'lines 0 .4 gale n8 r; lines .35 .5 gale n12; vortex .4 .5 rose n14; hit .6');
-  S('cobblet', 12, 'Stubborn stack', 2, 60, up(0, 1), 'Falls over on purpose, then restacks itself, smug.', 'drop 0 .45 boulder; drop .16 .45 boulder; drop .32 .45 boulder; cloud .5 .4 dust n5 @v; orbit .5 .4 stone n3 @u; hit .45');
+  S('cobblet', 12, 'Stubborn stop', 2, 60, up(0, 1), 'Stands on a loose bit of road until it comes down on you.', 'drop 0 .45 boulder; drop .16 .45 boulder; drop .32 .45 boulder; cloud .5 .4 dust n5 @v; orbit .5 .4 stone n3 @u; hit .45');
   S('cairnox', 22, 'Every traveller', 3, 29, { hits: 4 }, 'Returns the stones, one traveller at a time.', 'steps 0 .5 stone n6; shot .2 .5 stone n1 a30; shot .35 .5 stone n1 a24; shot .5 .5 stone n1 a18; shot .65 .5 boulder n1 a12; shake .6 .6 w3; hit .6');
   S('sootmoth', 14, 'Chimney dust', 2, 58, { burn: 3 }, 'Shakes out ninety winters of soot, still warm.', 'cloud 0 .7 smoke n12 @v; rain .2 .7 ember n16; burst .6 .3 fire n8 @v');
   S('geodger', 14, 'Show off', 2, 62, up(1), 'Look at them. LOOK at them. Raises attack.', 'orbit 0 .5 gem n6 @u; tint .1 .5 lumen; shot .35 .4 gem n6; burst .65 .3 rainbow n14 @v; hit .65');
-  S('ocarowl', 18, 'Low note', 3, 92, down(0, 1), 'The one you feel in your teeth. Lowers defence.', 'big 0 .6 ocarina plain @u; ring .1 .9 gale n7 @u; shot .2 .7 note n7 a10; shake .4 .6 w2; hit .65');
+  S('ocarowl', 18, 'Low note', 3, 92, down(0, 1), 'The one you feel in your teeth. Lowers defence.', 'ring .1 .9 gale n7 @u; shot .2 .7 note n7 a10; shake .4 .6 w2; hit .65');
   S('surfleece', 18, 'Foam bed', 2, 0, { heal: 0.35, ...up(0, 1) }, 'Fluffs itself up into an entire mattress.', 'cloud 0 .9 foam n12 @u; lift .3 .6 bubble n8 @u');
   S('heathhog', 18, 'Fortnight bloom', 3, 113, {}, 'Two weeks of flowers, all this second.', 'burst 0 .5 petal n20 @u; shot .2 .6 thorn n9 a6; rise .5 .6 bloom n8; hit .6');
-  S('milestoat', 24, 'Last mile', 3, 95, { first: 1 }, 'Already there. Always goes first.', 'steps 0 .3 dust n8; lines 0 .4 straw n10; drop .2 .5 milestone; cloud .45 .4 dust n6 @v; shake .45 .3 w3; hit .48');
+  S('milestoat', 24, 'Last mile', 3, 95, { first: 1 }, 'Already there. Always goes first.', 'steps 0 .3 dust n8; lines 0 .4 straw n10; drop .2 .5 boulder; cloud .45 .4 dust n6 @v; shake .45 .3 w3; hit .48');
   S('drumbee', 23, 'Drumroll', 2, 15, { hits: 5 }, 'Five beats, no rests.', 'ring 0 .25 gold n1 @v; ring .15 .25 gold n1 @v; ring .3 .25 gold n1 @v; ring .45 .25 gold n1 @v; ring .6 .4 rose n2 @v; shot 0 .7 note n6 a12; shake .1 .7 w1; hit .25');
   S('kettledrone', 31, 'Downbeat', 3, 88, down(1, 0, 1), 'Lowers attack, speed, and most windows.', 'big 0 .5 drum gold @u; ring .35 .7 gold n6 @u; rise .45 .5 slab n5; shake .4 .5 w5; hit .5');
   S('scuttlenut', 24, 'Forgotten stash', 2, 0, { heal: 0.25, ...up(1) }, 'Finds one! Heals, and raises attack out of sheer joy.', 'cloud 0 .4 dust n5 @u; lift .2 .7 nut n8 @u; big .3 .6 nut straw @u');
@@ -53,7 +53,7 @@
   S('eiderdrake', 32, 'Feather bed', 3, 88, { heal: 0.2 }, 'Buries you in down, then sits on it.', 'rain 0 .9 feather n20; cloud .4 .5 snow n8 @v; lift .6 .5 feather n6 @u; hit .65');
   S('skarnling', 30, 'Stand on you', 2, 64, down(1), 'You are tall and narrow. That is all it takes.', 'hooves .1 .8 stone n5; cloud .5 .3 dust n4 @v; hit .4');
   S('skarnram', 35, 'Map of the pass', 3, 106, { pierce: 1 }, 'Knows the way through. Goes straight past a guard.', 'route 0 .6 gold n9; lines .4 .4 snow n10; burst .65 .4 stone n18 @v; shake .65 .4 w5; hit .7');
-  S('coffinch', 34, 'Lid shut', 3, 0, { heal: 0.3, ...up(0, 2) }, 'Goes in. Pulls the lid over. Is not available.', 'lid 0 1 wood; lift .5 .5 star n5 @u; tint 0 .9 gloam');
+  S('coffinch', 34, 'Lights out', 3, 0, { heal: 0.3, ...up(0, 2) }, 'Puffs up, closes both eyes and is not available.', 'cloud 0 .9 gloam n9 @u; lift .5 .5 star n5 @u; tint 0 .9 gloam');
   S('stalagmole', 35, 'Four hundred years', 4, 150, {}, 'Drip. Drip. Drip.', 'tint 0 1.8 ice; rain 0 .3 drop n1; rain .3 .3 drop n1; rain .6 .3 drop n1; rise .85 .8 spike n9; shake .85 .6 w5; hit 1');
   S('saltamander', 32, 'Science lick', 2, 60, down(0, 1), 'Writes the result down. Lowers defence.', 'tongue 0 .7 rose; burst .4 .4 salt n10 @v; hit .45');
   S('halitor', 39, 'Pillar of salt', 4, 138, down(0, 1), 'Do not look back.', 'tint 0 1.6 salt; tongue 0 .5 rose; pillar .5 1 salt; burst 1.1 .4 salt n26 @v; shake .6 .7 w3; hit .95');
@@ -62,7 +62,7 @@
   S('dialtoise', 35, 'On the dot', 3, 101, { pierce: 1 }, 'Precisely when it meant to. Goes through a guard.', 'big 0 .8 sundial gold @u; sweep .1 .7 lumen; beam .7 .3 lumen w5 @sky; burst .75 .4 gold n16 @v; hit .78');
   S('glassowary', 37, 'Stained glass kick', 3, 118, {}, 'Seven colours, one foot.', 'lines 0 .3 rainbow n12; slash .3 .3 rainbow n5; burst .45 .6 shard n24 @v; shake .4 .3 w4; hit .48');
   S('slagsnail', 38, 'Window pane', 3, 91, up(0, 1), 'Blows a pane, hides behind it, then does not.', 'pane 0 .7 fire; burst .6 .5 shard n18 @v; wave .5 .6 fire w14; hit .68');
-  S('jarling', 38, 'Put a lid on it', 3, 90, { steal: 1, ...down(1) }, 'See how YOU like it. Steals a glow, lowers attack.', 'drop 0 1 jar; vortex .5 .5 gloam n12; shot .8 .4 star n3 r; ring .5 .4 gloam n2 @v; hit .6');
+  S('jarling', 38, 'Staring contest', 3, 90, { steal: 1, ...down(1) }, 'You blinked. Steals a glow, lowers attack.', 'eyes 0 1 lumen n9; vortex .5 .5 gloam n12; shot .8 .4 star n3 r; ring .5 .4 gloam n2 @v; hit .6');
   S('anchorite', 39, 'Vow of staying', 3, 0, { heal: 0.2, ...up(1, 2) }, 'No.', 'drop 0 .8 anchor @u; ring .45 .5 stone n3 @u; cloud .4 .4 dust n5 @u; shake .42 .2 w3');
   S('barnaclown', 39, 'The one trick', 3, 50, { daze: 1 }, 'It is a very good trick. Dazes.', 'juggle 0 .7 rainbow n5; shot .5 .4 pie n1 a16; burst .85 .4 foam n16 @v; ring .85 .4 rainbow n4 @v; hit .85');
   S('kelpony', 39, 'Offer a ride', 3, 92, { drain: 0.4 }, 'Do NOT get on. Heals 40% of the damage.', 'rise 0 .9 kelp n8; wave .4 .8 tide w28; shot .85 .4 bubble n6 r; hit .8');
@@ -73,7 +73,7 @@
   S('blanktern', 24, 'Undecided', 2, 74, { heal: 0.1 }, 'Tries a bit of everything. One of them works.', 'shot 0 .4 flame n1 a10; shot .12 .4 drop n1 a16; shot .24 .4 leaf n1 a6; shot .36 .4 star n1 a12; burst .7 .4 rainbow n16 @v; hit .72');
   S('brazern', 36, 'Sunset crow', 4, 138, up(0, 0, 1), 'The day ends when it says so.', 'tint 0 1.6 fire; big 0 1.1 sun fire @sky; ring .4 .7 fire n6 @u; rain .6 .7 feather2 n14; rise .8 .6 flame n8; shake .8 .4 w3; hit .95');
   S('octern', 36, 'Net profit', 3, 95, { drain: 0.4 }, 'Hauls it in. Keeps 40% of the damage.', 'net 0 1 straw; wave .3 .7 tide w16; shot .7 .5 fish n4 r a14; hit .62');
-  S('huskern', 36, 'Looking back', 3, 93, { heal: 0.2 }, 'Turns its lamp round. Oh. THERE you are.', 'sweep 0 .6 bloom; big .1 .5 lantern fire @u; beam .5 .5 lumen w8; burst .75 .4 leaf n12 @v; hit .72');
+  S('huskern', 36, 'Ripe at last', 3, 93, { heal: 0.2 }, 'Opens the husk, and all the summer comes out.', 'sweep 0 .6 bloom; beam .5 .5 lumen w8; burst .75 .4 leaf n12 @v; hit .72');
   S('pagodern', 36, 'Nine generations', 3, 82, { heal: 0.15, ...up(0, 1) }, 'They all walked past. It counted.', 'steps 0 .9 stone n9; rise .3 .7 lamp n5; ring .7 .4 gold n3 @v; hit .75');
   S('skytern', 36, 'Festival night', 3, 19, { hits: 6 }, 'Everyone lets go at the same time.', 'tint 0 1.5 gloam; lift 0 1 lantern n12 @v; lift .2 1 lantern n10 @u; burst .5 .4 fire n14 @v; burst .8 .4 rose n14 @v; burst 1.1 .4 gold n16 @v; hit .6');
   S('lustern', 37, 'Pick a colour', 3, 16, { hits: 7 }, 'Whichever one you liked, that was the wrong one.', 'prism 0 1.1 rainbow n7; burst .6 .5 rainbow n28 @v; orbit 0 .5 gem n7 @u; hit .42');
@@ -89,7 +89,7 @@
   S('matchkin', 38, 'First spark', 4, 150, { burn: 2 }, 'In the rain, on the fifth try.', 'tint 0 2 gloam; rain 0 .9 drop n18; strike .15 .2 fire; strike .45 .2 fire; strike .8 .4 fire; tint .95 .5 fire; burst .95 .7 fire n34 @v; rise 1 .8 flame n11; shake 1 .5 w5; hit 1.05');
   S('epistrel', 41, 'All the letters', 3, 15, { hits: 8 }, 'Every one of them has your name on it.', 'letters 0 1.4 paper n26; vortex .5 .7 paper n16; burst 1.1 .4 rose n12 @v; hit .45');
   S('hourhare', 41, 'It is now', 3, 106, { first: 1 }, 'Always goes first. It checked.', 'big 0 .8 clock gold @sky; freeze 0 .5 lumen; slash .5 .25 gold n5; ring .55 .4 gold n4 @v; burst .6 .4 lumen n16 @v; hit .6');
-  S('parasable', 42, 'Walk you home', 3, 0, { heal: 0.45, ...up(0, 1) }, 'It is raining. Then, over you, it is not.', 'tint 0 1.4 gloam; rain 0 1.2 drop n20; brolly .2 1.1 gloam; lift .5 .8 star n8 @u');
+  S('parasable', 42, 'Walk you home', 3, 0, { heal: 0.45, ...up(0, 1) }, 'It is raining. Then, under its tail, it is not.', 'tint 0 1.4 gloam; rain 0 1.2 drop n20; ring .2 .8 gloam n3 @u; lift .5 .8 star n8 @u');
 
   // An evolved Glim keeps the signature of the form it grew from. Lists are kept in level order.
   const sp = G.SPECIES; for (const k in sp) if (sp[k].sig) sp[k].m.push([...sp[k].sig]);

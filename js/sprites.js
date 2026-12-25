@@ -68,12 +68,7 @@
   };
   const cache = {};
   G.sprite = (sp) => G.glimArt(sp, 0, false, false);
-  // ---- idle animation. Each Glim has a way of moving, worked out from its one drawing over eight frames
-  const MOVE = {}; for (const [k, l] of Object.entries({
-    tail: 'pennyfox guineafox barkhound kelpony kelpaladin glacetus barnaclown milestoat scuttlenut saltamander eiderdrake gullible mirelune mirazelle vanehart anvilisk rushlin pennip carillobster puddlark',
-    flap: 'sootmoth quillbat scrivampire skytern epistrel coffinch', sway: 'thatchet ricklord fungrove mushamble huskern heathhog parasable matchkin lustern', hang: 'knellusa octern nocturn gloamaw', buzz: 'drumbee kettledrone', spin: 'whirligust' })) l.split(' ').forEach((q) => (MOVE[q] = k));
-  const GLINT = new Set('glassowary lustern mirazelle glacetus halitor jarling octern geodger bulbeetle knellcrab carillobster'.split(' '));
-  const PAD = 3, frames = {}; G.PAD = PAD; G.FLOATS = new Set(Object.keys(MOVE).filter((k) => ['flap', 'hang', 'buzz', 'spin'].includes(MOVE[k])));
+  const PAD = 3, frames = {}; G.PAD = PAD; // every pose is drawn fresh in js/ink.js; this only frames it and makes the small version for the world map
   G.P = P;
   // the half-size drawing used out in the world: of each four pixels keep the one most like its neighbours, never a blend
   const half = (s, n) => { const o = new Uint8ClampedArray(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = [0, 1, n * 2, n * 2 + 1].map((d) => (y * 2 * n * 2 + x * 2 + d) * 4).filter((i) => s[i + 3]); if (q.length < 2) continue; let best = q[0], bd = 1e9; for (const a of q) { const d = q.reduce((t, b) => t + Math.abs(s[a] - s[b]) + Math.abs(s[a + 1] - s[b + 1]) + Math.abs(s[a + 2] - s[b + 2]), 0); if (d < bd) { bd = d; best = a; } } for (let i = 0; i < 4; i++) o[(y * n + x) * 4 + i] = s[best + i]; } return o; };
@@ -81,21 +76,7 @@
     const key = sp + f + shut + open + k + behind; if (frames[key]) return frames[key];
     const art = G.glimArt(sp, f, shut, open, behind), full = art.width, n0 = full >> 1, n = k > 1 ? full : n0 /* half size is only used face-on, where the page is an even number of pixels */, pad = PAD * k; let src = art.getContext('2d').getImageData(0, 0, full, full).data; if (k < 2) src = half(src, n0);
     const W = n + pad * 2, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'), out = x.createImageData(W, W), o = out.data;
-    const ph = f / 8 * Math.PI * 2, wave = Math.sin(ph), kind = MOVE[sp], amp = n / 48, sink = !G.FLOATS.has(sp) && f >= 4 ? 1 : 0;
-    for (let Y = 0; Y < W; Y++) for (let X = 0; X < W; X++) {
-      let i = X - pad, j = Y - pad; if (behind) i = n - 1 - i; // walk back from the moved pixel to where it was drawn
-      if (kind === 'tail' && i > n * 0.6) j -= Math.round(wave * 2.6 * amp * ((i / n - 0.6) / 0.4) * Math.max(0, Math.min(1, (0.86 - j / n) / 0.2)));
-      if (kind === 'flap') j += Math.round(wave * 4.4 * amp * Math.max(0, Math.abs(i - n / 2) / (n / 2) - 0.32));
-      if (kind === 'sway') i -= Math.round(wave * 1.9 * amp * Math.max(0, 0.8 - j / n));
-      if (kind === 'hang' && j > n * 0.58) i -= Math.round(Math.sin(ph + j / k * 0.4) * 2.4 * amp * (j / n - 0.58) / 0.42);
-      if (kind === 'buzz' && j < n * 0.34) j += (f % 2 ? 2 : -1) * k;
-      if (kind === 'spin') i -= Math.round(Math.sin(ph + j / k * 0.45) * 2 * k);
-      if (sink && j <= n * 0.58) j -= 1; // breathing: the top half settles a pixel
-      if (i < 0 || j < 0 || i >= n || j >= n) continue;
-      if (behind) i = n - 1 - i; const q = (j * n + i) * 4; if (!src[q + 3]) continue; let r = src[q], g = src[q + 1], b = src[q + 2];
-      if (GLINT.has(sp) && r + g + b > 330) { const t = ((((i + j) / k - f * 13) % 104) + 104) % 104; if (t < 4) { r += (255 - r) * 0.6; g += (255 - g) * 0.6; b += (255 - b) * 0.6; } } // a shine crosses glass, ice and brass
-      const z = (Y * W + X) * 4; o[z] = r; o[z + 1] = g; o[z + 2] = b; o[z + 3] = 255;
-    }
+    for (let Y = 0; Y < n; Y++) for (let X = 0; X < n; X++) { const q = (Y * n + X) * 4, z = ((Y + pad) * W + (behind ? n - 1 - X : X) + pad) * 4; if (src[q + 3]) { o[z] = src[q]; o[z + 1] = src[q + 1]; o[z + 2] = src[q + 2]; o[z + 3] = 255; } }
     x.putImageData(out, 0, 0); return (frames[key] = c);
   };
   const still = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;

@@ -32,8 +32,8 @@ No build step and no image or sound files: all art and music is drawn and played
 | `js/data2.js` | Mainland creatures and moves, lumen element, move choice |
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
-| `js/glims.js` | The creature artist: curved forms, inking, flat shading, eyes, jaws, flames, crystals, and the view from behind |
-| `js/glims1.js` to `js/glims4.js` | Shared anatomy and the 71 creatures: first coast, mainland, mainland and Blankterns, rare ones |
+| `js/ink.js` | The drawing kit: flat shapes on joints, hand-placed shade, coloured lines on the lit side, flames, eyes, and the view from behind. Each animation frame is drawn fresh from its pose |
+| `js/beasts1.js` to `js/beasts5.js` | The 71 creatures: starters, first coast and Tollroad, Hollowwood and mountains, saltpans to the Drowned Mile, then Blankterns, boss, old lights and fables |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
 | `js/interiors.js` | Rooms, drawn whole by region and by trade |
 | `js/ui.js` | Pixel frames for panels and buttons, item pictures, the map |

@@ -18,6 +18,6 @@
     logo = p.done(); logo.lamp = lamp; return logo;
   };
 
-  // ---------- Vanehart, the storm stag: the same drawing as in the game, plotted larger
-  let stag; G.mascot = () => { if (!stag) { const a = new G.GlimArt(128); G.GLIM.vanehart(a); stag = a.done(186 / 128); } return stag; };
+  // ---------- Vanehart, the storm stag: the same drawing as in the game, plotted half as large again
+  const stag = []; G.mascot = (f = 0) => (stag[f] ??= (() => { const p = G.plotBeast('vanehart', { z: 1.5, f }), c = document.createElement('canvas'); c.width = c.height = p.S; const x = c.getContext('2d'); p.g.forEach((v, i) => { if (v) { x.fillStyle = v; x.fillRect(i % p.S, i / p.S | 0, 1, 1); } }); return c; })());
 })(globalThis.GK = globalThis.GK || {});
