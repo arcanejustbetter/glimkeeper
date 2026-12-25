@@ -1,6 +1,6 @@
 // Small synth: original tunes composed from a seed over a chord loop, plus sound effects.
 (function (G) {
-  let ac, out, timer, song = null, step = 0, next = 0; const A = (G.audio = { on: true });
+  let ac, out, timer, song = null, step = 0, next = 0, bus = null; const A = (G.audio = { on: true });
   const SONGS = {
     town: { bpm: 84, root: 57, scale: [0, 3, 5, 7, 10], ch: [0, 5, 3, 7], seed: 11, wave: 'triangle', busy: 0.5 },
     marsh: { bpm: 96, root: 55, scale: [0, 2, 3, 7, 9], ch: [0, 3, 5, 3], seed: 23, wave: 'triangle', busy: 0.55 },
@@ -22,6 +22,10 @@
   const tone = (f, t, d, v, w, to) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = w; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); };
   const tick = () => {
     if (!song || !ac || ac.state !== 'running') return;
+    if (song === 'title') { // the theme keeps its own time, a bar at once
+      if (!bus) { const g = ac.createGain(); g.gain.value = 1; g.connect(out); bus = G.theme.room(ac, g); bus.end = g; next = ac.currentTime + 0.12; step = 0; }
+      if (next < ac.currentTime) next = ac.currentTime + 0.1; while (next < ac.currentTime + 0.9) { G.theme.play(ac, bus, step++, next); next += G.theme.bar; } return;
+    }
     const s = SONGS[song], len = 60 / s.bpm / 2; s.bars ??= compose(s);
     if (next < ac.currentTime) next = ac.currentTime + 0.05;
     while (next < ac.currentTime + 0.25) {
@@ -33,7 +37,9 @@
     }
   };
   A.start = () => { if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = A.on ? 1 : 0; out.connect(ac.destination); timer = setInterval(tick, 80); } catch (e) { ac = null; } };
-  A.play = (id) => { if (song !== id) { song = id; step = 0; } };
+  A.play = (id) => { if (song === id) return; if (bus) { const b = bus, g = b.end.gain, t = ac.currentTime; bus = null; g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + 1.2); setTimeout(() => b.end.disconnect(), 1500); next = t + 0.9; } song = id; step = 0; };
+  globalThis.document?.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); }); // quiet while you are in another tab
+  A.state = () => ({ song, on: A.on, running: ac?.state || 'not started', theme: !!bus, bar: step });
   A.toggle = () => { A.on = !A.on; if (out) out.gain.value = A.on ? 1 : 0; return A.on; };
   A.fx = (k) => {
     if (!ac || ac.state !== 'running' || !A.on) return; const t = ac.currentTime;

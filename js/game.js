@@ -612,8 +612,8 @@
   $('stage').onclick = (e) => { if (mode === 'title' && !started) return pressStart(); if (pause >= 0 && !e.target.closest('#pause')) return unpause(); if (press && !e.target.closest('button')) press(); };
 
   const pressStart = () => { if (started) return; started = true; G.audio.start(); fx('lamp'); show('bS', false); show('bNew'); show('bGo', !!load()); $('bNew').textContent = 'New game'; delete $('bNew').dataset.sure; $(load() ? 'bGo' : 'bNew').focus({ preventScroll: true }); };
-  const toTitle = () => { save(); mode = 'title'; started = false; unpause(); show('walk', false); show('cover'); show('start'); show('bS'); show('bGo', false); show('bNew', false); $('place').classList.remove('on'); $('rig').classList.add('front'); fit(); };
-  $('bS').onclick = pressStart;
+  const toTitle = () => { save(); mode = 'title'; G.audio.play('title'); started = false; unpause(); show('walk', false); show('cover'); show('start'); show('bS'); show('bGo', false); show('bNew', false); $('place').classList.remove('on'); $('rig').classList.add('front'); fit(); };
+  G.audio.play('title'); $('bS').onclick = pressStart; // browsers only let sound begin once you have pressed something, so it starts with your first key or click
   const begin = async (cont) => {
     unpause(); $('rig').classList.remove('front', 'fighting');
     show('cover', false); show('start', false); show('walk'); show('dlg', false); mode = 'walk'; busy = false; held = [];

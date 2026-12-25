@@ -33,6 +33,7 @@ No build step and no image or sound files: all art and music is drawn and played
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
 | `js/ink.js` | The drawing kit: flat shapes on joints, hand-placed shade, coloured lines on the lit side, flames, eyes, and the view from behind. Each animation frame is drawn fresh from its pose |
+| `js/theme.js` | The title theme, written out bar by bar. `python3 tests/music.py out/` renders it to a sound file and checks every note |
 | `js/opening.js` | How a battle begins: the wipes, the keepers drawn large, and the lantern light creatures step out of |
 | `js/beasts1.js` to `js/beasts5.js` | The 71 creatures: starters, first coast and Tollroad, Hollowwood and mountains, saltpans to the Drowned Mile, then Blankterns, boss, old lights and fables |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
