@@ -2,7 +2,7 @@
 import sys, os, io, base64
 from playwright.sync_api import sync_playwright
 from PIL import Image
-out=sys.argv[1]; Z=2; C=10; J='data data2 battle sprites scenery light title ink beasts1 beasts2 beasts3 beasts4 beasts5 signature fx'.split()
+out=sys.argv[1]; Z=2; C=10; J='data data2 data3 battle sprites scenery light title ink beasts1 beasts2 beasts3 beasts4 beasts5 beasts6 beasts7 beasts8 beasts9 beasts9b signature fx'.split()
 open('m.html','w').write('<body>'+''.join(f'<script src="js/{j}.js"></script>' for j in J))
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=b.new_page(); pg.on('pageerror',lambda e:print('ERR',e)); pg.goto('file://'+os.getcwd()+'/m.html')

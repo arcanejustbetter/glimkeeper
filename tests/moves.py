@@ -18,7 +18,7 @@ with sync_playwright() as p:
         for i,(me,foe,mv) in enumerate(jobs):
             im=PNG(pg.evaluate(JS,[me,foe,mv,['hit'],MOOD[i%8]])[0][0]); x,y=(i%cols)*246+3,(i//cols)*228+3; s.paste(im,(x,y)); d.text((x+3,y+209),f'{me}: {names[mv]}',fill='#ffe27a')
         s.save(name)
-    sheet([(k,'cobblet' if k!='cobblet' else 'rushlin','sig_'+k) for k in sp[:36]],6,out+'/own1.png'); sheet([(k,'cobblet','sig_'+k) for k in sp[36:]],6,out+'/own2.png'); sheet([(['pennyfox','octern','huskern','pagodern','skytern','lustern'][i%6],'cobblet',k) for i,k in enumerate(shared)],8,out+'/shared.png')
+    [sheet([(k,'cobblet' if k!='cobblet' else 'rushlin','sig_'+k) for k in sp[i:i+36]],6,out+f'/own{i//36+1}.png') for i in range(0,len(sp),36)]; sheet([(['pennyfox','octern','huskern','pagodern','skytern','lustern'][i%6],'cobblet',k) for i,k in enumerate(shared)],8,out+'/shared.png')
     N=30; clips=[]
     for i,(a,z) in enumerate(SHOW): clips.append([PNG(u) for u in pg.evaluate(JS,[a,z,'sig_'+a,[k/N for k in range(N)],['town','meadow','cave','vesper','wood','marsh','city','cliff','salt'][i]])[0]])
     fr=[]

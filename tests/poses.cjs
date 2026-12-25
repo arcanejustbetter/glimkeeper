@@ -1,5 +1,5 @@
 // Draws every creature in every idle frame and every attack pose it can take, front and back: node tests/poses.cjs. Fails if anything crashes, vanishes, runs off its page or has its body squashed.
-const vm=require('vm'),fs=require('fs'),J=__dirname+'/../js/';for(const f of ['data','data2','battle','ink','beasts1','beasts2','beasts3','beasts4','beasts5','sprites','fx','signature'])vm.runInThisContext(fs.readFileSync(J+f+'.js','utf8'),f);
+const vm=require('vm'),fs=require('fs'),J=__dirname+'/../js/';for(const f of ['data','data2','data3','battle','ink','beasts1','beasts2','beasts3','beasts4','beasts5','beasts6','beasts7','beasts8','beasts9','beasts9b','sprites','fx','signature'])vm.runInThisContext(fs.readFileSync(J+f+'.js','utf8'),f);
 const G=GK,bad={};let n=0,slow=[0,''];const t0=Date.now();
 const look=(sp,o,tag)=>{const a=performance.now();let p;try{p=G.plotBeast(sp,o)}catch(e){(bad[sp]??=[]).push(tag+' '+e.message);return}const ms=performance.now()-a;if(ms>slow[0]&&n>400)slow=[ms,sp+' '+tag];n++;let c=0,edge=0;p.g.forEach((v,i)=>{if(!v)return;c++;const x=i%p.S;if(x===0||x===p.S-1||i<p.S)edge++});if(c<400)(bad[sp]??=[]).push(tag+' nearly empty '+c);if(edge>3)(bad[sp]??=[]).push(tag+' edge '+edge);solid(sp,p,tag)};
 // a body must not be squashed or stretched: a box over the torso has to come out of the pose the same size, whatever the legs are doing

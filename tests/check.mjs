@@ -1,5 +1,5 @@
 // Map integrity plus a battle simulation for balance. Run: node tests/check.mjs
-import '../js/data.js'; import '../js/data2.js'; import '../js/signature.js'; import '../js/fx.js'; import '../js/battle.js'; import '../js/maps.js'; import '../js/world.js'; import '../js/story.js'; import '../js/story2.js'; import '../js/roost.js';
+import '../js/data.js'; import '../js/data2.js'; import '../js/battle.js'; import '../js/maps.js'; import '../js/world.js'; import '../js/data3.js'; import '../js/signature.js'; import '../js/fx.js'; import '../js/story.js'; import '../js/story2.js'; import '../js/roost.js';
 const G = globalThis.GK; let bad = 0; const fail = (m) => { bad++; console.log('FAIL', m); };
 for (const [id, m] of Object.entries(G.MAPS)) {
   m.t.forEach((r, i) => r.length === m.t[0].length || fail(`${id} row ${i} is ${r.length}, want ${m.t[0].length}`));

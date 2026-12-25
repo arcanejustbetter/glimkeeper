@@ -91,6 +91,8 @@
   S('hourhare', 41, 'It is now', 3, 106, { first: 1 }, 'Always goes first. It checked.', 'big 0 .8 clock gold @sky; freeze 0 .5 lumen; slash .5 .25 gold n5; ring .55 .4 gold n4 @v; burst .6 .4 lumen n16 @v; hit .6');
   S('parasable', 42, 'Walk you home', 3, 0, { heal: 0.45, ...up(0, 1) }, 'It is raining. Then, under its tail, it is not.', 'tint 0 1.4 gloam; rain 0 1.2 drop n20; ring .2 .8 gloam n3 @u; lift .5 .8 star n8 @u');
 
+  for (const [k, { sig: [lvl, n, cost, pow, x, d, fx] }] of Object.entries(G.NEW || {})) S(k, lvl, n, cost, pow, x, d, fx);
+
   // An evolved Glim keeps the signature of the form it grew from. Lists are kept in level order.
   const sp = G.SPECIES; for (const k in sp) if (sp[k].sig) sp[k].m.push([...sp[k].sig]);
   for (const k in sp) if (sp[k].grow) { const to = sp[k].grow[0]; for (const e of sp[k].m.filter((x) => x[1].startsWith('sig_'))) if (!sp[to].m.some((x) => x[1] === e[1])) sp[to].m.push([...e]); }
