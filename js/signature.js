@@ -19,7 +19,7 @@
 
   S('kilnub', 10, 'Hot breath', 2, 66, { burn: 2 }, 'Breathes on you. You did not know a cub could do that.', 'cloud 0 .3 smoke n3 @u; beam .2 .5 fire w9; shot .3 .5 flame n3 a8; burst .55 .4 fire n14 @v');
   S('kilnarch', 20, 'One, two, three', 3, 38, { hits: 3 }, 'Left, right, left. Hits three times.', 'shot 0 .5 fireball n1 a26; shot .18 .5 fireball n1 a32; shot .36 .5 fireball n1 a38; rise .5 .5 flame n6; shake .45 .5 w3; hit .48');
-  S('kilnossus', 36, 'Wildfire mane', 4, 138, { burn: 3 }, 'Shakes out its whole mane. Burns for three turns.', 'tint 0 1.7 fire; rain .3 .8 molten n14; wave .6 .9 fire w30; shake .8 .6 w4; hit 1');
+  S('kilnossus', 36, 'Main event', 4, 138, { burn: 3 }, 'One punch, saved up all night. Burns for three turns.', 'tint 0 1.7 fire; rise 0 .7 flame @u n7; shot .5 .45 fireball n1 a10; ring .95 .5 fire n3 @v; burst 1 .6 fire n16; rain 1 .7 molten n12; shake .95 .6 w5; hit 1');
   S('belbrine', 10, 'Nervous bark', 2, 60, down(1), 'Panics at you, loudly. Lowers attack.', 'ring 0 .3 gold n2 @u; ring .15 .4 gold n3 @u; ring .35 .5 tide n4 @u; shot .3 .4 note n4 a8');
   S('knellcrab', 20, 'Straight through', 3, 100, { pierce: 1 }, 'One clean line through the water, and through a guard.', 'lines 0 .5 tide n12; ring .2 .3 tide n1 @v; beam .5 .5 tide w7; slash .75 .3 tide n2; hit .75');
   S('carillobster', 36, 'Seven bites', 4, 22, { hits: 7 }, 'It is not being greedy. It has a lot of teeth.', 'tint 0 1.9 tide; bite .1 .3 ice; bite .4 .3 ice; bite .7 .3 ice; bite 1 .4 ice; cloud .3 1 foam n10 @v; ring 1.1 .5 tide n3 @v; shake .3 1.2 w3; hit .4');

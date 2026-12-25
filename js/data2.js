@@ -22,8 +22,8 @@
   for (const [k, w] of Object.entries({ kilnub: 'Given by Orla', belbrine: 'Given by Orla', thatchet: 'Given by Orla', rushlin: 'Reedmarsh', puddlark: 'Reedmarsh', pennip: 'Reedmarsh', cobblet: 'Kiln Hollow', sootmoth: 'Kiln Hollow', geodger: 'Kiln Hollow', ocarowl: 'Galehead', surfleece: 'Galehead', heathhog: 'Galehead', gloamaw: 'The lamp room' })) sp[k].where = w;
   for (const [k, m] of Object.entries({ rushlin: '22coil 34overrun', puddlark: '22sluice 34spring', pennip: '22slip 34gyre', cairnox: '24bulwark 36scree', sootmoth: '22flare 34cinder', geodger: '24bulwark 36scree', ocarowl: '22slip 36gyre', surfleece: '22sluice 36spring', heathhog: '22coil 36overrun' })) sp[k].m.push(...m.split(' ').map((t) => [+t.slice(0, 2), t.slice(2)]));
 
-  add('kilnossus', 'Kilnossus', 'ember', [31, 34, 29, 22], 0.1, '1spark 7stoke 9smoulder 13kilnblast 22flare 38cinder', '', 'When it lies down for the winter, people build a town around it for the heat.');
-  add('carillobster', 'Floepard', 'tide', [35, 29, 34, 18], 0.1, '1splash 7mend 9toll 13undertow 22sluice 38spring', '', 'A leopard seal the length of a rowing boat. The ice goes quiet when it surfaces.');
+  add('kilnossus', 'Kilnossus', 'ember', [31, 34, 29, 22], 0.1, '1spark 7stoke 9smoulder 13kilnblast 22flare 38cinder', '', 'Undefeated, and very polite about it. It has to warm down for a week before anyone can shake its hand.');
+  add('carillobster', 'Floepard', 'tide', [35, 29, 34, 18], 0.1, '1splash 7mend 9toll 13undertow 22sluice 38spring', '', 'A leopard seal the length of a rowing boat. It hauls itself out by its tusks, and the ice goes quiet.');
   add('barnemoth', 'Reapride', 'moss', [34, 32, 28, 23], 0.1, '1whip 7regrow 9bramble 13haymaker 22coil 38overrun', '', 'Its mane ripens once a year. Nobody has been brave enough to harvest it.');
 
   add('milestoat', 'Milestoat', 'stone', [22, 23, 22, 23], 0.17, '1pebble 1brace 20rockslip 26landfall 34scree', 'The Tollroad', 'Stands up to see how far it is. It is always further than it hoped.');

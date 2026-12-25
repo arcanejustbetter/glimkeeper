@@ -37,22 +37,29 @@
       eye(p, 23, 11, 'glare', '#f87020'); eye(p, 11, 11, 'glaref', '#f87020'); });
     p.move({ r: t * 7, at: [38, 33], x: jab * 0.4 }, () => { p.fire(29, 34, 12, 16, { ph: 0.6 }); p.a(FUR, tube('39,32,5 44,39,4.6 36,40,4'), 0, 0, { open: [[38, 31, 5]] }).a(SOOT, oval(30, 38, 5.6, 5.2)).px(26, 37, 'o.o.o', { o: '#201018' }); });
   };
-  const HIDE = R('181020 302438 483850 685470 9080a0 c0b0c8'), MUZ = R('281828 584050 806870 a89098 c8b0b0 e8d8d0'), HOT = R('982010 d84010 f07018 f8a828 f8e078 f8f0b0');
-  B.kilnossus = (p) => { // an old volcano that got up on its feet
-    const t = p.s(), crack = (q) => p.line('#d84010', q, 2).line('#f8b030', q);
-    p.a(HIDE, '19,48 21,30 30,19 42,15 53,21 60,33 62,47 58,57 44,60 24,58', 0, 0, { whole: 0.9 }); crack('49,22 53,29 50,36 54,43'); crack('57,34 56,41 59,47'); p.a(far(HIDE), oval(55, 57, 7, 4)); toes(p, '49,58 53,59 57,58');
-    for (const [x, y, w, h, a, k] of [[11, 20, 10, 13, -26, 0.1], [20, 14, 12, 19, -8, 0.4], [31, 13, 13, 21, 12, 0.7], [41, 16, 12, 17, 32, 0], [49, 21, 10, 13, 50, 0.3]]) p.move({ r: a, at: [x, y] }, () => p.fire(x, y + 7, w, (h + 3) * p.k('0:1 .25:.8 .45:1.4 .75:1.3 1:1'), { ph: k }));
-    p.move({ r: t * 3, at: [14, 38] }, () => { p.a(far(HIDE), tube('16,38,7 8,46,6.4 5,54,5'), 0, 0, { open: [[16, 38, 7]] }).a(far(HIDE), oval(5, 57, 6.6, 3.8)); toes(p, '-1,58 3,59 7,58'); });
-    p.a(HIDE, tube('44,34,9 49,45,7.2 47,54,6'), 0, 0, { open: [[43, 33, 9]] }); crack('46,38 50,44 47,50'); p.a(HIDE, oval(44, 57, 8.4, 4.2)); toes(p, '36,58 40,59 44,59 48,58');
-    p.move({ y: p.s(0.2) * 0.8, r: p.k('0:0 .2:-5 .35:6 .8:4 1:0'), k: 0.92, at: [24, 40] }, () => { const big = p.open || p.k('0:0 .3:0 .38:1 .78:1 .86:0') > 0.5;
-      p.a(far(HIDE), oval(8, 20, 4.4)).a(HIDE, oval(38, 18, 5.6)).c(R('601810 a03018 d05020 f08030 f8a050 f8c080'), oval(38, 18.6, 2.8));
-      p.a(HIDE, '3,31 6,23 14,18 27,16 38,20 44,28 45,37 49,41* 43,43 41,48* 34,48 22,50 10,46 3,39', 0, 1, { whole: 0.7 }); p.c(HOT, '15,14* 30,14* 25,24 21,30* 17,24', { b: 1 }); p.a(MUZ, '4,35 7,30 14,28 24,29 32,32 35,36 32,40 20,39 7,40', 0, 0, { face: 1, cast: 0 });
-      if (big) p.px(4, 35, 'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk/kwwrrwrrrrwrrrrwrrrrrwrrrwwrrk./.kwrrrrrooooooooooorrrrrwwrrk./.krrrroooyyyyyyyooorrrrrwrk../..krrrooyyyyyyyyoorrrrrrrk.../...kwrrooooooooorrrrrwrk..../....kkrrrwrrrrrwrrrkkk....../......kkkkkkkkkkkk.........', { k: K, w: X, r: '#601010', o: '#e85010', y: '#f8b830' });
-      else { p.line('#d84010', '4,40 12,42 21,40 31,42 40,38', 2, { face: 1 }).line('#f8b030', '4,40 12,42 21,40 31,42 40,38', 1, { face: 1 }); p.px(8, 36, '.w./.w./ww./www', { w: X }).px(29, 36, '.w./.w./.ww/www', { w: X }); }
-      p.px(9, 29, 'kwwkkkk/kkkkkkk/.kkkkk.', { k: K, w: '#a890a0' }); p.line(HIDE[1], '26,24 31,20 38,20', 1, { face: 1 }).line(HIDE[1], '7,21 12,24', 1, { face: 1 }); eye(p, 27, 22, 'glare', '#f89820'); eye(p, 10, 22, 'glaref', '#f89820'); });
+  const HIDE = R('181020 302438 483850 685470 9080a0 c0b0c8');
+  const COAL = R('401010 802010 b84018 e06828 f09850 f8d098'); // the cub's orange, burnt down a shade
+  B.kilnossus = (p) => { // the boxer, all grown up: a heavyweight with a furnace for each fist, one out in front and one cocked behind its ear
+    const t = p.s(), hit = p.act && !p.act.idle ? 1 : 0, flare = p.k('0:1 .2:.85 .4:1.5 .7:1.4 1:1'), lift = p.k('0:0 .2:-2 .4:5 .7:4 1:0'), crack = (q) => p.line('#d84010', q, 2, { face: 1 }).line('#f8b030', q, 1, { face: 1 });
+    const fist = (r, x, y, near) => { p.a(r, oval(x, y, 7.8, 7.2), 0, 0, { whole: 0.7 }); crack(`${x - 5.6},${y - 1} ${x - 2},${y + 0.6} ${x + 2},${y - 1} ${x + 5.4},${y + 0.6}`); if (near) p.line(r[0], `${x - 1.6},${y + 1.6} ${x - 1.6},${y + 4}`).line(r[0], `${x + 2.4},${y + 1.6} ${x + 2.4},${y + 4}`); };
+    // the legs, wide apart
+    p.a(far(COAL), tube('22,45,6.6 15,50,5.8 13,56,4.8')).a(far(HIDE), oval(10, 58, 7, 3.4)); toes(p, '3,58 7,59 11,59');
+    // the far fist, out in front
+    { const u = hit ? Math.max(-1, Math.min(1, t / 2.4)) : 0, x = 3 + (u > 0 ? u * 11 : u * 5), y = 41 - lift + (u > 0 ? u * 3 : 0); p.fire(x, y + 1, 17, 27 * flare, { ph: 0.3 }); p.a(far(COAL), tube(`19,28,6 11,34,5.4 ${x + 5},${y - 1},4.8`)).a(far(HIDE), tube(`${(11 + x) / 2 + 3},${(34 + y) / 2 - 1},5.2 ${x + 2},${y},5`)); fist(far(HIDE), x, y); }
+    p.a(COAL, '12,27 19,20 30,17 42,18 50,25 50,35 44,46 32,52 21,49 14,39', 0, 0, { whole: 0.8 }); p.c(CR, '14,30* 24,28 31,33 32,42 27,50 14,50*');
+    p.a(COAL, tube('38,46,7.6 44,51,6.4 42,56,5'), 0, 0, { open: [[38, 42, 7]] }).a(HIDE, oval(39, 57.8, 7.8, 3.8)); toes(p, '31,58 35,59 39,59');
+    p.fire(26, 17, 20, 25 * flare, { lean: 0.22, ph: 0.5 });
+    p.move({ y: t * 0.6 * (1 - hit), k: 0.86, at: [21, 33] }, () => {
+      p.a(COAL, oval(14, 11, 3.2)).a(COAL, oval(36, 10, 4)).c(PINK, oval(36, 10.4, 2));
+      p.a(COAL, '9,17 12,11 19,8 29,8 36,12 39,18 38,25 41,30* 35,29 33,34* 27,31 17,31 11,27', 0, 1, { whole: 0.6 }); p.a(CR, '4,22 7,18 14,16 20,19 22,24 18,29 10,30 5,27', 0, 0, { face: 1, cast: 0 });
+      p.px(5, 18, 'kwkkk/kkkkk/.kkk.', { k: K, w: '#a08890' }); if (p.open) p.px(6, 23, 'kkkkkkkkkkkk/kwrrrrrrwrrk/krrrrrrrrrk./.kwrrrrwk../..kkkkkk...', { k: K, w: X, r: '#d03030' }); else p.px(6, 25, '.w.......w..k/kkkkkkkkkkkk.', { k: '#401010', w: X });
+      eye(p, 23, 15, 'glare', '#f8a020', '#f8d060'); eye(p, 12, 15, 'glaref', '#f8a020', '#f8d060'); });
+    // the near fist, cocked by its ear. In a swing it comes round over the elbow
+    { const u = hit ? Math.max(-0.35, Math.min(1, t / 2.4)) : 0, a = (hit ? -u * 98 : t * 3 - lift) * Math.PI / 180, go = Math.max(0, u), ex = 54 - go * 32, ey = 32 + go * 5, far2 = 15 + go * 4, x = ex + Math.sin(a) * far2, y = ey - Math.cos(a) * far2; p.fire(x, y + 1, 17, 27 * flare, { ph: 0.7 });
+      p.a(COAL, tube(`42,28,7.6 ${(42 + ex) / 2},${ey - 0.6},7 ${ex},${ey},6`), 0, 0, { open: [[41, 28, 7]] }).a(HIDE, tube(`${ex + Math.sin(a) * 2},${ey - Math.cos(a) * 2},6.2 ${x},${y},5.8`), 0, 0, {}); crack(`${ex + Math.sin(a) * 1 + 2},${ey - Math.cos(a) * 1} ${ex + Math.sin(a) * 5 - 1},${ey - Math.cos(a) * 5} ${ex + Math.sin(a) * 8 + 1},${ey - Math.cos(a) * 8}`); fist(HIDE, x, y, 1); }
   };
   // ---- the seals
-  const PUP = R('183058 2850a0 5090d8 88c8f0 b8e8f8 f8f8f8'), WAVE = R('102050 1840a0 2870d0 48a8f0 90d8f8 e0f8f8'), DEEP = R('101838 203068 3858a0 5888c8 90b8e0 d0e8f8'), FIN = R('101838 183078 2850b0 4078d0 70a8e8 b0d8f8'), WH = R('485078 8898c0 c0d0e8 f0f8f8 f8f8f8 f8f8f8'), DROP = R('1858a0 3090d8 58c0f0 98e8f8 d8f8f8 f8f8f8');
+  const PUP = R('183058 2850a0 5090d8 88c8f0 b8e8f8 f8f8f8'), WAVE = R('102050 1840a0 2870d0 48a8f0 90d8f8 e0f8f8'), DEEP = R('101838 203068 3858a0 5888c8 90b8e0 d0e8f8'), FIN = R('101838 183078 2850b0 4078d0 70a8e8 b0d8f8'), WH = R('485078 8898c0 c0d0e8 f0f8f8 f8f8f8 f8f8f8'), IV = { k: K, d: '#887880', m: '#d8c8b8', l: '#f8f4e0' }, DROP = R('1858a0 3090d8 58c0f0 98e8f8 d8f8f8 f8f8f8');
   B.belbrine = (p) => { // a harbour seal pup in the shape seals make when they are happiest
     const t = p.s(), up = p.k('0:0 .2:-10 .35:4 .5:-10 .65:4 .85:0');
     p.move({ r: t * 8 + up, at: [48, 52] }, () => { p.a(far(FIN), petal(55, 43, -128, 13, 5)); p.a(PUP, tube('41,55,6.4 50,51,5.4 55,44,3.6')); p.a(FIN, petal(55, 44, -40, 13, 5)); });
@@ -75,16 +82,16 @@
       if (p.open) p.px(6, 20, 'kkkkkkkkkk/kwrrrrrwrk/.krrpprrk./..kkkkk..', { k: K, w: X, r: '#a02838', p: '#f07888' }); else p.px(4, 20, 'k..........kk/.kkk....kkk../....kkkk.....', { k: K });
       p.px(18, 22, 'kkkk/..../kkk.', { k: '#1840a0' }); eye(p, 21.5, 11.6, 'cool', '#68c8f8'); eye(p, 11.8, 11.6, 'coolf', '#68c8f8'); });
   };
-  B.carillobster = (p) => { // Floepard: a leopard seal, spotted, reared up, and all jaw
+  B.carillobster = (p) => { // Floepard: a leopard seal, spotted, reared up, with a pair of tusks it is very proud of
     const t = p.s();
     p.move({ r: t * 7, at: [54, 55] }, () => p.a(far(FIN), petal(55, 55, -100, 17, 5.4)).a(FIN, petal(55, 56, -46, 17, 5.6)));
     p.move({ r: -t * 7 - 3, at: [20, 40] }, () => p.a(far(FIN), tube('21,40,6 11,48,5.8 1,58,1.4*')));
     p.a(DEEP, '18,28 27,20 38,20 45,28 48,38 55,47 61,54 58,59 48,61 25,61 18,53 15,40', 0, 0, { whole: 0.8 }); p.c(WH, '6,30* 21,30 25,42 32,52 40,60 36,68* 6,68*'); for (const q of ['17,40 22,41 26,40', '18,46 24,48 29,47', '20,52 27,55 33,54']) p.line('#8898c0', q); spots(p, FIN, '40,30,2.4 44,38,2.4 37,36,1.8 49,47,2.4 42,44,1.6 53,53,1.8');
     p.move({ r: t * 8 + p.k('0:0 .25:-16 .45:8 .6:0'), at: [33, 42] }, () => p.a(FIN, tube('33,42,6.6 42,51,6.2 54,59,1.4*'), 0, 0, { open: [[32, 41, 6]] }));
     const j = p.open ? 24 : p.k('0:0 .38:0 .46:28 .54:0 .62:28 .7:0'); p.move({ r: 2, k: 0.94, at: [32, 26] }, () => {
-      p.move({ r: -j, at: [31, 22] }, () => { p.a(WH, '1,18 12,19 24,21 34,22 37,27 32,32 21,32 10,28 3,24', 0, 0, { t: -0.5 }); if (j > 6) p.a(R('301020 581828 802838 a03848 a03848 a03848'), '8,19 16,20 26,22 33,20 32,26 20,27 10,24', 0, 0, { face: 1, cast: 0 }).px(8, 17, 'w..w..w..w/ww.ww.ww.ww', { w: X }); });
+      p.move({ r: -j, at: [31, 22] }, () => { p.a(WH, '1,17 12,17 24,17 34,19 37,26 32,32 21,32 10,28 3,24', 0, 0, { t: -0.5 }); if (j > 6) p.a(R('301020 581828 802838 a03848 a03848 a03848'), '8,19 9,6* 28,8* 33,20 32,26 20,27 10,24', 0, 0, { cast: 0 }).px(8, 17, 'w..w..w..w/ww.ww.ww.ww', { w: X }); });
       p.a(DEEP, '-3,15 0,10 9,9 16,4 26,1 36,5 42,13 42,24 46,31* 38,31 32,27 27,21 17,19 3,20', 0, 1, { whole: 0.7 }); p.c(WH, '-8,16* 6,15 17,16 26,19 30,25 26,30* -8,24*'); p.c(FIN, '22,-4* 48,0* 50,34* 38,27 34,14 28,6', { b: 1 }); spots(p, FIN, '28,18,1.6 25,4,1.4');
-      p.line(K, '0,19 9,19 19,20 28,25', 1, { face: 1 }); p.px(2, 20, 'w...w...w...w..../w...w...w...w...w/................w', { w: X }); p.px(-1, 11, 'kwkkk/kkkkk/.kkk.', { k: K, w: '#8088a8' }); p.px(8, 15, 'k.k.k', { k: '#8898c0' });
+      p.px(1, 19, 'dmmk/dmmk/dmmk/dmmk/dmmk/dmk./.dmk/.dmk/.dk./..k.', IV, 1).px(10, 19, 'dlllmk/dlllmk/dlllmk/dlllmk/dlllmk/dlllmk/.dllmk/.dllmk/.dllmk/.dllk./..dlk./..dk../..k...', IV, 1); p.px(-1, 11, 'kwkkk/kkkkk/.kkk.', { k: K, w: '#8088a8' }); p.px(8, 15, 'k.k.k', { k: '#8898c0' });
       eye(p, 20, 8, 'glare', '#f8c030', '#f8e078'); eye(p, 9, 8, 'glaref', '#f8c030', '#f8e078'); });
   };
   // ---- the lions
