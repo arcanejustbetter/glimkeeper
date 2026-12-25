@@ -42,7 +42,7 @@
   };
   const enter = (m, x, y, quiet) => {
     const old = S.map; Object.assign(S, { map: m, x, y }); if (!G.MAPS[m].inside) S.been[m] = 1; walk = null; motes = []; spawn(map().motes || 0); G.PEOPLE.forEach((p) => delete p.face);
-    amb = sky().slice(); beam = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 }[S.dir]; G.audio.play(map().mood);
+    amb = sky().slice(); beam = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 }[S.dir]; G.audio.place(m);
     fit(); if (!quiet && old !== m) { $('place').textContent = map().n; $('place').classList.add('on'); clearTimeout(enter.t); enter.t = setTimeout(() => $('place').classList.remove('on'), 1700); }
     save();
   };
@@ -100,7 +100,7 @@
       if (how === 'friend') await say('', 'It does not go out. It simply stops being afraid.', 'Gloamaw lowers its crown of brass until the great lamp sits in its cradle again, then curls up in the place where a shadow ought to be.');
       else await say('', 'The crown rings on the floor. What is left is small, and blinking, and only a shadow after all.', 'You set the great lamp back in its cradle. The shadow shuffles round behind it, to the place where it belongs.');
       S.flags.end = 1; healAll(); fx('lamp'); await wait(1600); save();
-      await say('', 'Down the coast, one window lights. Then another. Then all of Saltmere.');
+      G.audio.play('title'); await say('', 'Down the coast, one window lights. Then another. Then all of Saltmere.');
       sheet('Glimkeeper', (b) => { b.innerHTML = `<div class="note"><h3>The lamp is lit</h3><p>You befriended ${Object.keys(S.got).length} of ${G.ORDER.length} kinds of Glim${how === 'friend' ? ', including the one nobody thought to ask' : ''}.</p></div>${S.party.map((m) => card(m.sp, `<p>Level ${m.lvl}</p>`)).join('')}<p>Something is blinking back from across the water. Talk to Cass at the Saltmere dock.</p>`; });
     },
   };
@@ -226,9 +226,9 @@
       if (e.t === 'heal' || e.t === 'gather') { fx('heal'); if (side) side.shine = 1; }
       if (e.t === 'dim') { await castDone(); side.gone = 0.01; fx('dim'); await wait(850); continue; }
       if (e.t === 'enter') { side.gone = 0; side.in = 1; }
-      if (e.t === 'friend') { side.shine = 1; fx('win'); await wait(500); }
+      if (e.t === 'friend') { side.shine = 1; G.audio.play('won'); await wait(500); }
       if (e.t === 'xp') {
-        await wait(620);
+        if (B.over === 'win') G.audio.play('won'); await wait(620);
         for (const r of e.res) {
           const m = B.party[e.i], nm = G.SPECIES[m.sp].n;
           if (r.t === 'lvl') { fx('win'); speak(`${r.lvl}! Level up.`); }
@@ -267,8 +267,8 @@
     };
   });
   const battle = async (foes, kind, name, smart, rank) => {
-    const back = map().mood, song = kind === 'boss' ? 'bossfight' : rank ? 'fable' : smart ? 'warden' : 'fight', keeper = kind === 'keeper' && G.PEOPLE.find((p) => p.n === name && p.m === S.map && p.look), wipe = still ? 'plain' : kind === 'boss' ? 'ink' : rank ? 'rays' : smart ? 'warden' : kind === 'keeper' ? 'keeper' : G.WIPE[back] || 'reeds', busy0 = busy;
-    busy = true; $('place').classList.remove('on'); show('dlg', false); show('walk', false); show('keys', false); G.audio.play(song); fx('meet'); await cutaway(wipe); hints(); cut = null; busy = busy0;
+    const back = map().mood, song = kind === 'boss' ? 'bossfight' : rank ? 'fable' : /Ashby/.test(name) ? 'ashby' : smart ? 'warden' : name === 'Collector' ? 'collector' : kind === 'keeper' ? 'keeper' : 'fight', keeper = kind === 'keeper' && G.PEOPLE.find((p) => p.n === name && p.m === S.map && p.look), wipe = still ? 'plain' : kind === 'boss' ? 'ink' : rank ? 'rays' : smart ? 'warden' : kind === 'keeper' ? 'keeper' : G.WIPE[back] || 'reeds', busy0 = busy;
+    busy = true; $('place').classList.remove('on'); show('dlg', false); show('walk', false); show('keys', false); G.audio.play(song, 0.56); fx('meet'); await cutaway(wipe); hints(); cut = null; busy = busy0;
     mode = 'battle'; B = new G.Battle({ party: S.party, foes, kind, smart: smart ? 1 : 0, rank });
     scene = { mood: back, a: { in: G.fast ? 1 : 0 }, f: { in: G.fast ? 1 : 0 }, pops: [], bits: [], hits: [], rank }; G.tidy(foes[0]?.sp, B?.a?.sp); foes.forEach((f) => (S.seen[f.sp] = 1));
     show('intent', false); show('walk', false); show('fight'); plates(B.snap()); $('rig').classList.add('fighting'); fit(); controls(); $('fight').classList.add('hush'); // the buttons keep their place, unseen, until it is your turn
@@ -288,7 +288,7 @@
     if (r === 'win' && kind === 'wild') { S.shells += 5 + Math.round(foes[0].lvl / 2); }
     show('fight', false); show('pa', false); show('pf', false); show('intent', false); show('walk'); mode = 'walk'; B = scene = null; held = []; $('rig').classList.remove('fighting'); fit();
     if (r === 'lose') { const loss = Math.floor(S.shells * 0.2); S.shells -= loss; healAll(); await passTo(S.home, 5, 5, 'door'); await say('', 'You wake up at the Roost. Someone carried your lantern in, and you with it.', loss ? `You dropped ${loss} shells on the way.` : 'Nothing lost but pride.'); }
-    else G.audio.play(back);
+    else G.audio.place(S.map);
     save(); return r;
   };
 

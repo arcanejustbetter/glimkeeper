@@ -28,6 +28,11 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
     python3 tests/fit.py            # every control stays on screen at 17 window sizes
     python3 tests/pc.py out/        # every screen of the computer version, driven by keyboard only
     python3 tests/speed.py          # milliseconds a frame on computer-sized windows
+    node tests/scores.cjs           # proofreads every score: bars that do not add up, notes that grind
+    node tests/tuning.cjs           # is every instrument in tune
+    python3 tests/balance.py        # how far each tune stands above its band
+    python3 tests/band.py out/      # every score as a sound file, measured against the title theme
+    python3 tests/jukebox.py        # the music as the game plays it, live
     python3 tests/tour.py out/      # mainland screenshots, rare-spawn odds, loading an old save
 
 ## Where things are
@@ -56,7 +61,10 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 | `js/maps.js` | Maps as text grids, exits, wild Glims |
 | `js/story.js` | People, dialogue, signs, pickups, objectives |
 | `js/sprites.js` | Creatures, people and tiles, drawn in code |
-| `js/audio.js` | Music generator and sound effects |
+| `js/band.js` | The band: 35 instruments and a drum kit worked out in code, the score reader, the room they play in |
+| `js/scores.js`, `js/scores2.js`, `js/scores3.js` | The scores, written out by hand: towns and shops, wild places, battles |
+| `js/mix.js` | The mixing desk, written by `tests/balance.py write` and `tests/band.py out/ write` |
+| `js/audio.js` | Which music plays when, and sound effects |
 | `js/game.js` | Walking, lighting, battle screen, menus, saving, input |
 
 ## Rules in brief
