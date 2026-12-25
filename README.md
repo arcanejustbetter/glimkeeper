@@ -87,6 +87,10 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 - Lighting drops to half detail by itself when frames run long. Options can force either.
 - Terrain edges are drawn by `G.edge` wherever two kinds of ground meet.
 
+## How creatures are painted
+
+`js/ink.js` lights every shape from the upper left as if it were solid, softens the seams inside a creature, drops a little shadow where one part lies over another, and keeps the dark tinted line for the outside edge. `G.coat('#f08a42')` makes a whole coat from one colour. Draw with `tube` (limbs, necks, tails), `oval`, `petal` (leaves, feathers), `ear` and `fur`; add markings with `p.c`, eyes with `p.eye`. `node art/look.cjs kilnub && python3 art/look.py 4 1` renders one to `/tmp/one/look.png`.
+
 ## How creatures move
 
 Every frame is drawn again from joints, never a turned or stretched picture. `rest` in `js/ink.js` is the idle (five body types, listed in `GAIT`); `bend` is the attack. An attack is an entry in `G.ACT` (`js/fx.js`): a pose over q from 0 to 1 whose blow always lands at 0.5. `STANCE` says which one each creature uses. `node tests/poses.cjs` draws all of them and fails on crashes, clipping or bad timing; `tests/film.py` and `tests/clip.py` show them in a real battle.
