@@ -4,6 +4,7 @@ name: Send out an update
 on:
   push:
     branches: [main, master]
+    paths-ignore: ['**.md', 'art/**', 'tests/**'] # none of these change the game, so nobody has to restart for them
   workflow_dispatch:
 permissions:
   contents: write
