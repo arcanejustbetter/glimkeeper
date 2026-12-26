@@ -95,13 +95,18 @@ func (a *app) start() (string, error) {
 			kept, _ := json.Marshal(a.store) // Marshal escapes < and >, so this is safe inside a script tag
 			a.mu.Unlock()
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			yes := func(v bool) []byte { b, _ := json.Marshal(v); return b }
+			yes := func(v any) []byte { b, _ := json.Marshal(v); return b }
 			page := bytes.Replace(a.game.current().files["index.html"], []byte("__OWN_WINDOW__"), yes(a.own), 1)
 			page = bytes.Replace(page, []byte("__IS_FULL__"), yes(a.full), 1)
+			page = bytes.Replace(page, []byte("__VERSION__"), yes(a.game.current().V), 1)
 			w.Write(bytes.Replace(page, []byte("/*KEPT*/{}"), kept, 1))
 		case p == "update" && r.Method == http.MethodGet:
 			a.game.mu.Lock()
-			b, _ := json.Marshal(map[string]any{"v": a.game.now.V, "how": a.game.how})
+			next := int64(0)
+			if a.game.next != nil {
+				next = a.game.next.V
+			}
+			b, _ := json.Marshal(map[string]any{"v": a.game.now.V, "how": a.game.how, "next": next})
 			a.game.mu.Unlock()
 			w.Header().Set("Content-Type", "application/json")
 			w.Write(b)
@@ -109,6 +114,8 @@ func (a *app) start() (string, error) {
 			if !a.game.take() {
 				http.Error(w, "nothing new", http.StatusConflict)
 			}
+		case p == "check" && r.Method == http.MethodPost: // the page met somebody with a newer game
+			go a.game.check()
 		case p == "fine" && r.Method == http.MethodPost:
 			a.game.fine()
 		case p == "bad" && r.Method == http.MethodPost:
@@ -152,6 +159,6 @@ func (a *app) start() (string, error) {
 		}
 	})
 	go http.Serve(l, mux)
-	go a.game.watch(30 * time.Minute)
+	go a.game.watch(3 * time.Minute)
 	return "http://" + host + root, nil
 }

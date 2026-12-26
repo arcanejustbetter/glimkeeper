@@ -77,6 +77,7 @@ func unzip(b []byte) (*game, error) {
 
 type keeper struct {
 	mu        sync.Mutex
+	looking   sync.Mutex // one check at a time
 	dir, base string
 	now, next *game
 	inside    *game  // the copy the program came with
@@ -96,7 +97,7 @@ func newKeeper(dir string, inside *game) *keeper {
 	if b, err := os.ReadFile(k.at("state.json")); err == nil {
 		json.Unmarshal(b, &k.note)
 	}
-	if !k.note.Fine && k.note.V > 0 && k.note.Tries >= 2 { // opened twice and never got going
+	if !k.note.Fine && k.note.V > 0 && k.note.Tries >= 3 { // opened three times and never got going
 		k.spoil()
 	}
 	if g := k.stored(); g != nil {
@@ -220,9 +221,10 @@ func fetch(url string, limit int64, patience time.Duration) ([]byte, error) {
 }
 
 func (k *keeper) check() {
-	if k.base == "" {
+	if k.base == "" || !k.looking.TryLock() {
 		return
 	}
+	defer k.looking.Unlock()
 	k.mu.Lock()
 	have, waiting := k.now.V, k.next != nil
 	if waiting {
@@ -283,7 +285,7 @@ func (k *keeper) check() {
 	k.next, k.how = g, "ready"
 }
 
-// watch looks once when the program opens and then every half hour
+// watch looks once when the program opens and then every few minutes
 func (k *keeper) watch(every time.Duration) {
 	for k.base != "" {
 		k.check()

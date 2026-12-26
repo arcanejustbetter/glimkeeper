@@ -74,7 +74,8 @@ func TestKeeper(t *testing.T) {
 	k = open()
 	k.check()
 	open()
-	open() // opened twice, never heard from
+	open()
+	open() // opened three times, never heard from
 	want(open(), 13, "off")
 	if left, _ := os.ReadDir(k.dir); len(left) > 3 {
 		t.Fatal("left rubbish behind", left)

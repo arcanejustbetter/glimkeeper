@@ -223,3 +223,7 @@ body:not(.pc) .sign{flex-direction:column}body:not(.pc) .mirror .row button{flex
 /* the version, in the corner of the title screen of the desktop program */
 #up { position: absolute; left: 1rem; bottom: .8rem; z-index: 3; font: 400 1rem/1 'Jersey 20', sans-serif; letter-spacing: .02em; color: #cfc6f4; text-shadow: 0 1px 0 #0009, 0 0 6px #0009; pointer-events: none; }
 #up[hidden] { display: none; } #up.go { pointer-events: auto; cursor: pointer; color: #ffd45e; text-decoration: underline; text-underline-offset: .2em; }
+/* the notice that an update is about to restart the desktop program */
+#upbar { position: absolute; left: 50%; top: 1rem; transform: translateX(-50%); z-index: 60; max-width: calc(100% - 2rem); box-sizing: border-box; display: flex; gap: .9rem; align-items: baseline; justify-content: center; flex-wrap: wrap; padding: .7rem 1.3rem; font: 400 1.25rem/1.15 'Jersey 20', sans-serif; color: #f6f1ff; background: #1f1a4a; border: 3px solid #ffd45e; box-shadow: 0 0 0 3px #0e0b28, 0 6px 0 3px #0007; pointer-events: none; text-align: center; }
+#upbar[hidden] { display: none; } #upbar b { color: #ffd45e; font-weight: 400; }
+.fighting #upbar { left: auto; right: 1rem; transform: none; max-width: 55%; font-size: 1.1rem; padding: .5rem 1rem; }

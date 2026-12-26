@@ -5,9 +5,9 @@
 // Any player can be the host. Everyone keeps a list of who is here, in the order they came (the crew). When the host goes, whether they
 // said goodbye or their computer died, the first of the crew takes over, the rest call on them, and they take up the same code.
 (function (G) {
-  const O = (G.online = { can: false, state: 'off', code: '', why: '', listed: false, boss: '', server: null, MAX: 8 }), LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'glimkeeper-v1-', V = 2;
+  const O = (G.online = { can: false, state: 'off', code: '', why: '', waits: '', listed: false, boss: '', server: null, MAX: 8 }), LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'glimkeeper-v1-', V = 3, ver = () => globalThis.GLIM?.v || 0;
   const QUIET = 14000, BEAT = 4000, DIAL = 7000, HEIR = 12000, GHOST = 14000, wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  let peer = null, door = null, doors = [], up = null, heard = 0, links = new Map(), all = new Map(), crew = [], held = [], strays = [], kept = new Map(), knock = null, me = '', mine = {}, ears = [], lines = [], due = 0, later = 0, turn = 0, used = false;
+  let peer = null, door = null, doors = [], up = null, heard = 0, links = new Map(), all = new Map(), crew = [], held = [], strays = [], kept = new Map(), knock = null, me = '', mine = {}, ears = [], lines = [], due = 0, later = 0, crowd = 0, turn = 0, used = false;
   O.can = typeof globalThis.Peer === 'function';
   const live = () => ['host', 'guest', 'moving'].includes(O.state), tell = () => { if (due) return; due = setTimeout(() => { due = 0; const peers = [...all.values()]; ears.forEach((f) => f({ peers })); }, 12); };
   const put = (id, p) => { all.set(id, Object.freeze({ peer: id, by: null, isMe: id === me, sameTab: id === me, kind: 'viewer', guest: true, presence: p })); tell(); };
@@ -17,11 +17,11 @@
   const share = () => { if (later) return; later = setTimeout(() => { later = 0; if (O.state === 'host') spread({ id: me, p: mine }); else if (O.state === 'guest') send(up, { p: mine }); }, 40); };
   const room = { presence: async (patch) => { mine = { ...mine, ...patch }; for (const k in mine) if (mine[k] === null) delete mine[k]; put(me, mine); share(); }, onPeers: (f) => { ears.push(f); tell(); }, onConnection: (f) => { lines.push(f); f(live()); } };
   const walkIn = () => { if (!used) { used = true; G.net.use(room); } };
-  const clear = () => { turn++; clearTimeout(later); later = 0; const old = [peer, ...doors]; peer = door = up = knock = null; doors = []; links = new Map(); all = new Map(); kept = new Map(); crew = []; held = []; strays = []; ears = []; lines = []; mine = {}; used = false; O.code = O.boss = ''; O.listed = false; setTimeout(() => old.forEach(end), 150); }; // a moment for the goodbye to go out
+  const clear = () => { turn++; clearTimeout(later); later = 0; const old = [peer, ...doors]; peer = door = up = knock = null; doors = []; links = new Map(); all = new Map(); kept = new Map(); crew = []; held = []; strays = []; ears = []; lines = []; mine = {}; used = false; O.code = O.boss = O.waits = ''; crowd = 0; O.listed = false; setTimeout(() => old.forEach(end), 150); }; // a moment for the goodbye to go out
   const bye = () => { if (O.state === 'host') spread({ over: 1 }); else send(up, { bye: 1 }); };
   O.leave = (why = '') => { if (O.state === 'off') return; bye(); held.forEach(shut); G.net.quit(); clear(); set('off', why); };
   addEventListener('pagehide', bye);
-  const NET = 'Check your internet and try again.', WHY = { 'peer-unavailable': 'Nobody is hosting with that code. Check it, and that their game is still open.', network: `Could not reach the meeting server. ${NET}`, 'server-error': 'The meeting server is not answering. Try again in a minute.', 'socket-error': `Lost the meeting server. ${NET}`, 'socket-closed': `Lost the meeting server. ${NET}`, 'browser-incompatible': 'This computer cannot connect games directly.', slow: 'Found the game, but could not connect to it. One of your networks may be blocking direct connections: try another network or a phone hotspot.', far: `Could not reach the meeting server. ${NET}`, full: `That game is full. ${O.MAX} can play at once.`, old: 'You are on different versions of the game. Both of you need the newest one.', apart: 'The host left, and your game could not reach the new host. Type the code again to get back in.', cut: 'Lost the connection to the game. Check your internet, then type the code again.' };
+  const NET = 'Check your internet and try again.', WHY = { 'peer-unavailable': 'Nobody is hosting with that code. Check it, and that their game is still open.', network: `Could not reach the meeting server. ${NET}`, 'server-error': 'The meeting server is not answering. Try again in a minute.', 'socket-error': `Lost the meeting server. ${NET}`, 'socket-closed': `Lost the meeting server. ${NET}`, 'browser-incompatible': 'This computer cannot connect games directly.', slow: 'Found the game, but could not connect to it. One of your networks may be blocking direct connections: try another network or a phone hotspot.', far: `Could not reach the meeting server. ${NET}`, full: `That game is full. ${O.MAX} can play at once.`, old: `You and your friend have different versions, and the update could not be fetched. ${NET}`, apart: 'The host left, and your game could not reach the new host. Type the code again to get back in.', cut: 'Lost the connection to the game. Check your internet, then type the code again.' };
   const fail = (t, k) => { if (t !== turn) return; G.net.quit(); clear(); set('off', WHY[k] || 'That did not work. Try again.'); };
 
   // ---------- the meeting server ----------
@@ -45,19 +45,24 @@
   // somebody calls. A guest being called means they think the host has gone: hear them out until we know
   const meet = (c) => {
     const t = turn; const mineOf = () => [...links].find(([, l]) => l.c === c);
-    c.on('open', () => { if (t !== turn) return; if (c.metadata?.v !== V) return deny(c, 'old'); if (O.state === 'host') return admit(c); held.push(c); if (O.state === 'guest') setTimeout(() => t === turn && O.state === 'guest' && turnAway(), 2500); });
-    c.on('data', (m) => { const [id, l] = mineOf() || []; if (t !== turn || !l || !m || typeof m !== 'object') return; l.seen = Date.now(); if (l.seen - l.since > 1000) { l.since = l.seen; l.n = 0; } if (++l.n > 60) return; if (m.bye) return drop(id, c, true); if (m.p && small(m.p)) { put(id, m.p); spread({ id, p: m.p }, id); } });
+    c.on('open', () => { if (t !== turn) return; if (c.metadata?.v !== V) return deny(c, 'old'); const w = Number(c.metadata.ver) || 0; if (w < ver()) return deny(c, 'old'); if (w > ver()) { behind(w); deny(c, 'behind'); if (O.state === 'host') { crowd ||= Date.now(); if (Date.now() - crowd > 9000 && globalThis.GLIM?.how === 'ready') { spread({ aside: 1 }); aside(); } } return; } if (O.state === 'host') return admit(c); held.push(c); if (O.state === 'guest') setTimeout(() => t === turn && O.state === 'guest' && turnAway(), 2500); });
+    c.on('data', (m) => { const [id, l] = mineOf() || []; if (t !== turn || !l || !m || typeof m !== 'object') return; l.seen = Date.now(); if (l.seen - l.since > 1000) { l.since = l.seen; l.n = 0; } if (++l.n > 60) return; if (m.bye) return drop(id, c, true); if (Number(m.fresh) > ver()) behind(Number(m.fresh)); if (m.p && small(m.p)) { put(id, m.p); spread({ id, p: m.p }, id); } });
     const off = () => { held = held.filter((q) => q !== c); const [id] = mineOf() || []; if (t === turn && id) drop(id, c); }; c.on('close', off); c.on('error', off);
   };
+  // Everybody in a game has the very same version, or some would see things the others do not have. Whoever meets a newer one fetches it now
+  const behind = (w) => { globalThis.GLIM?.now?.(); if (O.state === 'host') spread({ fresh: w }); };
+  O.newer = (w) => (O.state === 'host' ? spread({ fresh: w }) : send(up, { fresh: w })); // we have an update waiting: let everybody fetch it now, so that we all restart together
+  // our update is here but somebody is still in a battle. Let the others have the code meanwhile, and come after them
+  const aside = () => { const code = O.code; G.net.quit(); clear(); set('off'); enter(code, O.MAX); };
   const turnAway = () => held.splice(0).forEach((c) => deny(c, 'with'));
   // hang the code on the door, so new friends can find the game. `fresh` makes up a new code
-  const claim = (t, fresh) => {
+  const claim = (t, fresh, done) => {
     const since = Date.now(); let tries = 0;
     const go = () => {
-      if (t !== turn || !(O.state === 'host' || O.state === 'opening')) return; if (fresh) O.code = [...crypto.getRandomValues(new Uint32Array(5))].map((v) => LETTERS[v % LETTERS.length]).join(''); let was = false; const d = (door = make(PRE + O.code)), stale = () => t !== turn || d !== door; doors.push(d); wakes(d, t); d.on('connection', meet);
-      d.on('open', () => { if (stale()) return; was = true; O.listed = true; if (O.state === 'opening') { me = O.boss = 'g' + Math.random().toString(36).slice(2, 10); put(me, mine); set('host'); walkIn(); } else O.change?.(); });
+      if (t !== turn || !(O.state === 'host' || O.state === 'opening' || done)) return; if (fresh) O.code = [...crypto.getRandomValues(new Uint32Array(5))].map((v) => LETTERS[v % LETTERS.length]).join(''); let was = false; const d = (door = make(PRE + O.code)), stale = () => t !== turn || d !== door; doors.push(d); wakes(d, t); d.on('connection', meet); if (done) setTimeout(() => { if (done && !stale()) { door = null; end(d); done(false); done = null; } }, 12000);
+      d.on('open', () => { if (stale()) return; was = true; O.listed = true; if (O.state === 'opening' || done) { O.waits = ''; me = O.boss = 'g' + Math.random().toString(36).slice(2, 10); put(me, mine); set('host'); walkIn(); done?.(true); done = null; } else O.change?.(); });
       d.on('error', async (e) => {
-        if (stale()) return; if (O.state === 'opening') { if (e.type !== 'unavailable-id' || tries++ > 3) return fail(t, e.type); end(d); return go(); }
+        if (stale()) return; if (done) { door = null; end(d); done(false); done = null; return; } if (O.state === 'opening') { if (e.type !== 'unavailable-id' || tries++ > 3) return fail(t, e.type); end(d); return go(); }
         if (e.type !== 'unavailable-id') { if (!was) { door = null; end(d); setTimeout(go, 3000); } return; }
         O.listed = false; door = null; if (!was) end(d); tries++; O.change?.();
         if (!links.size && (was || tries > 1) && (await dial(t, PRE + O.code, DIAL)) === 'in') return; // our friends carried on without us: go and join them
@@ -71,21 +76,36 @@
   // call somebody. Gives back 'in', or why not
   const dial = (t, to, ms) => new Promise((done) => {
     let c = null, over = false; const out = (r) => { if (over) return; over = true; clearTimeout(clock); if (knock === hit) knock = null; if (r !== 'in') shut(c); done(r); }, clock = setTimeout(() => out('slow'), ms), hit = (m) => m.includes(to) && out('peer-unavailable'); knock = hit;
-    try { c = peer.connect(to, { reliable: true, serialization: 'json', metadata: { v: V } }); } catch (e) {} if (!c) return out('far');
+    try { c = peer.connect(to, { reliable: true, serialization: 'json', metadata: { v: V, ver: ver() } }); } catch (e) {} if (!c) return out('far');
     c.on('data', (m) => { if (t !== turn || !m || typeof m !== 'object') return; if (over) return void (up === c && listen(m)); if (typeof m.no === 'string') out(m.no); else if (name(m.you)) { settle(c, m); out('in'); } });
     const off = () => (over ? t === turn && up === c && lost(false) : out('slow')); c.on('close', off); c.on('error', off);
   });
   const settle = (c, m) => {
-    for (const l of links.values()) shut(l.c); links = new Map(); doors.forEach(end); doors = []; door = null; up = c; heard = Date.now(); strays = []; me = m.you; const before = O.boss; O.boss = name(m.host) ? m.host : ''; const list = (Array.isArray(m.list) ? m.list.slice(0, O.MAX) : []).filter((q) => Array.isArray(q) && name(q[0]) && q[0] !== me && small(q[1])), ids = new Set(list.map((q) => q[0]));
+    for (const l of links.values()) shut(l.c); links = new Map(); doors.forEach(end); doors = []; door = null; up = c; heard = Date.now(); strays = []; O.waits = ''; me = m.you; const before = O.boss; O.boss = name(m.host) ? m.host : ''; const list = (Array.isArray(m.list) ? m.list.slice(0, O.MAX) : []).filter((q) => Array.isArray(q) && name(q[0]) && q[0] !== me && small(q[1])), ids = new Set(list.map((q) => q[0]));
     for (const id of [...all.keys()]) if (!ids.has(id)) all.delete(id); put(me, mine); list.forEach((q) => put(...q)); set('guest'); walkIn(); if (Object.keys(mine).length) send(c, { p: mine }); turnAway(); if (before && before !== O.boss) G.net.news?.('host', O.boss);
   };
   const listen = (m) => {
     heard = Date.now(); if (name(m.id) && m.id !== me && small(m.p) && (all.has(m.id) || all.size < O.MAX)) put(m.id, m.p); if (name(m.gone) && m.gone !== me) { all.delete(m.gone); tell(); }
-    if (Array.isArray(m.crew)) crew = m.crew.slice(0, O.MAX).filter((q) => Array.isArray(q) && name(q[0]) && name(q[1])); if (m.over) lost(true);
+    if (Array.isArray(m.crew)) crew = m.crew.slice(0, O.MAX).filter((q) => Array.isArray(q) && name(q[0]) && name(q[1])); if (Number(m.fresh) > ver()) behind(Number(m.fresh)); if (m.aside) return aside(); if (m.over) lost(true);
   };
   O.join = async (text) => {
     const code = String(text).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!O.can || O.state !== 'off') return; if (code.length !== 5) { set('off', 'A code is five letters and numbers.'); return; }
-    const t = start(); O.code = code; set('joining'); if (!(await awake(t, 15000))) return fail(t, 'far'); let r = await dial(t, PRE + code, 15000); if (t === turn && r === 'peer-unavailable') { await wait(2000); if (t === turn) r = await dial(t, PRE + code, 15000); } /* it may be changing hands this very moment */ if (r !== 'in') fail(t, r);
+    enter(code, null);
+  };
+  // After an update everybody comes back to the game they were in. `rank` is their place in line: if nobody is there yet, the first to be sure of it opens the door again
+  O.again = () => (O.state === 'off' || O.state === 'opening' || !O.code ? null : { code: O.code, rank: O.state === 'host' ? 0 : 1 + Math.max(0, crew.findIndex((q) => q[1] === peer?.id)) });
+  O.back = ({ code, rank }) => { if (O.can && O.state === 'off' && /^[A-Z0-9]{5}$/.test(code)) enter(code, Number.isInteger(rank) ? Math.min(rank, O.MAX) : O.MAX); };
+  const waits = (t, w) => { if (t === turn && O.waits !== w) { O.waits = w; O.change?.(); } };
+  const enter = async (code, rank) => {
+    const t = start(), known = rank !== null, stop = Date.now() + 600000; O.code = code; if (known) O.waits = 'back'; set('joining'); let none = 0, slow = 0, old = 0;
+    while (t === turn) {
+      if (!(await awake(t, 15000))) { if (known && t === turn && Date.now() < stop) { await wait(2000); continue; } return fail(t, 'far'); }
+      const r = await dial(t, PRE + code, 15000); if (t !== turn || r === 'in') return; if (Date.now() > stop) return fail(t, r);
+      if (r === 'peer-unavailable') { none ||= Date.now(); if (!known && old === 0 && O.waits !== 'them' && Date.now() - none > 1900) return fail(t, r); /* it may be changing hands this very moment, so look twice */ if (known && Date.now() - none >= rank * 2500 && (await new Promise((done) => claim(t, false, done)))) return; await wait(known ? 1000 : 2000); continue; } none = 0;
+      if (r === 'behind') { waits(t, 'them'); await wait(3000); continue; } // they are fetching the update now
+      if (r === 'old') { waits(t, 'us'); if (old++ > 15 || !globalThis.GLIM?.now) return fail(t, r); globalThis.GLIM.now(); await wait(2000); if (['current', 'exe', 'off'].includes(globalThis.GLIM.how) && old > 2) return fail(t, r); while (t === turn && ['ready', 'getting'].includes(globalThis.GLIM.how)) await wait(500); continue; } // the program restarts by itself once it has it
+      if (r !== 'slow' || !known || slow++ > 3) return fail(t, r); await wait(2000);
+    }
   };
 
   // ---------- the host has gone ----------

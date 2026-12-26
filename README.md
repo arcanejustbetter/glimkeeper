@@ -158,7 +158,7 @@ Rares: every wild place has four, a dragon and a ghost or spirit among them. `G.
 
 ## Updates
 
-Every push to the main branch is sent out to everyone who has `Glimkeeper.exe` (`.github/workflows/update.yml`). GitHub checks the game, packs it and makes a release; if a check fails, nothing goes out. The program looks for a new release when it opens and every half hour, and swaps to it on the title screen, never in the middle of a game. Saves are not touched. An update that will not start is undone by itself.
+Every push to the main branch is sent out to everyone who has `Glimkeeper.exe` (`.github/workflows/update.yml`). GitHub checks the game, packs it and makes a release; if a check fails, nothing goes out. The program looks for a new release when it opens and every three minutes. When there is one the game counts down, saves, restarts and puts everybody back on the same spot and in the same online game; only a battle may finish first. People with different versions cannot be in one game: whoever is behind updates at once and then joins. Saves are not touched. An update that will not start is undone by itself.
 
 - The repository has to be public, or the program cannot download from it. Its name is built into the program (`GLIM_REPO` or `desktop/repo.txt`).
 - The newest program for new players is always at `releases/latest/download/Glimkeeper.exe`.
