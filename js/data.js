@@ -103,6 +103,14 @@
   G.TOP = 80; // as far as any Glim can grow
   G.need = (l) => Math.round(14 + l * 9 + Math.max(0, l - 17) ** 2 * 1.1);
   G.reward = (foe, kind) => Math.round((10 + foe.lvl * 5) * (kind === 'wild' ? 0.8 : 0.85));
+  // Grows up if it is time, or if it has been time for a while
+  G.due = (m) => {
+    const g = G.SPECIES[m.sp].grow; if (!g || m.lvl < g[1]) return [];
+    const from = m.sp, frac = m.hp / G.stats(m).hp; m.sp = g[0]; m.hp = frac > 0 ? Math.max(1, Math.round(G.stats(m).hp * frac)) : 0;
+    const out = [{ t: 'grow', from, to: g[0] }], own = G.SPECIES[m.sp].sig;
+    if (own && m.lvl >= own[0]) { out.push({ t: 'move', move: own[1] }); if (m.set?.length && !m.set.includes(own[1])) { if (m.set.length > 3) m.set.pop(); m.set.push(own[1]); } }
+    return out;
+  };
   // Adds xp, returns what happened: level ups, new moves, and a growth if due.
   G.gain = (m, xp) => {
     const out = [], top = Math.min(G.TOP, G.cap?.() ?? G.TOP); // nothing grows past what your lantern can hold until the next lamp is lit
@@ -115,13 +123,7 @@
       out.push({ t: 'lvl', lvl: m.lvl });
       const mv = G.SPECIES[m.sp].m.find((x) => x[0] === m.lvl);
       if (mv) out.push({ t: 'move', move: mv[1] });
-      const g = G.SPECIES[m.sp].grow;
-      if (g && m.lvl >= g[1]) {
-        const from = m.sp, frac = m.hp / G.stats(m).hp;
-        m.sp = g[0];
-        m.hp = Math.round(G.stats(m).hp * frac);
-        out.push({ t: 'grow', from, to: g[0] });
-      }
+      out.push(...G.due(m));
     }
     if (m.lvl >= top) m.xp = 0;
     return out;

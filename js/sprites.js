@@ -94,6 +94,7 @@
   const cut = (sp, c) => { const small = G.EM.has(sp), n = small ? (mid(sp), Math.max(80, G.tall(sp) + 6, wides[sp] + 2)) : G.inkSize(sp) + PAD * 4; /* a very tall or a very wide one gets a bigger cut rather than losing its top or its tail */ if (c.width <= n) return c.toDataURL(); const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').drawImage(c, ((n - c.width) >> 1) - (small ? mid(sp) : 0), n - c.height); return o.toDataURL(); };
   G.liveURL = (sp, t) => { const c = G.live(sp, t); return (c.url ??= cut(sp, c)); };
   G.spriteURL = (sp) => (urls[sp] ??= cut(sp, G.frame(sp, 0)));
+  G.drawn = (sp) => !!urls[sp];
 
   // Tiles
   const T = 16, tiles = {}, rnd = (n) => { let t = (n * 2654435761) >>> 0; t ^= t >>> 15; t = Math.imul(t, 2246822519) >>> 0; return ((t ^ (t >>> 13)) >>> 0) / 4294967296; };

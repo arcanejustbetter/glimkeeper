@@ -95,7 +95,7 @@ mile7|The Ferrywoman|ghostern kelpaladin krakelp krillowatt gullible|I used to r
 =alder|mushamble barkhound timbeaver possember
 =hazel|bulbeetle candelabeetle panthicket spindoily
 =c2|guineafox quillbat wherewolf jarling
-=isaura|quillbat candelabeetle glimfae pageist nocturn|!37,37,38,38,39
+=isaura|quillbat candelabeetle glimfae pageist nocturn|!38,38,39,39,40
 =runa|mittenkin eiderdrake yetiny lemmidrop
 =tor|skarnling skarnram kettledrone snowslump
 =sefa|mittenkin lemmidrop eiderdrake flurrimp
@@ -107,11 +107,11 @@ mile7|The Ferrywoman|ghostern kelpaladin krakelp krillowatt gullible|I used to r
 =bexley|whirligust guineafox halitor scorchion
 =petra|slagsnail glassowary geckiln cullet
 =c4|slagolem jarling glassowary jarling reflectre|!46,47,48,48,49
-=safiya|dialtoise guineafox djinnger halitor lustern|!48,48,49,49,50
+=safiya|dialtoise guineafox djinnger halitor lustern|!50,49,50,50,51
 =mara|barnaclown gullible coralimp anchorite
 =perrin|anchorite kelpaladin cuddlefish krillowatt
 =wells|barnaclown ghostern gullible sirenade kelpaladin
-=ashby|jarling guineafox prismadrake reflectre candelabeetle scrivampire|!56,56,57,57,58,59`;
+=ashby|jarling guineafox prismadrake reflectre candelabeetle scrivampire|!56,56,57,55,58,58`;
   // who lives where:  room | name | what they say | what they press on you, once
   const HOMES = `
 saltmere_h1|Tilda|I keep the lamp in the window lit for whoever is late. It does not matter who. Somebody always is.|salve 2
