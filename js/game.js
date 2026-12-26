@@ -118,6 +118,33 @@
     S.flags[k] = 1; fx('heal'); const all = [].concat(...map().t.map((r, j) => [...r].map((c, i) => (c === 'P' ? `p_${i},${j}` : 0)).filter(Boolean))), left = all.filter((q) => !has(q)).length;
     await say('', 'You touch your lantern to the wick, and the post catches.', left ? `${left} still dark.` : 'That is all of them. To the north, the dark lets go of the path.'); if (!left) { S.flags.posts = 1; fx('lamp'); } save();
   };
+  // ---------- friends: see js/net.js ----------
+  const said = { t: '', e: null, at: -99 }, logs = [];
+  const note = (who, hue, t, e) => { logs.push({ who, hue, t, e, at: G.net.now }); if (logs.length > 5) logs.shift(); drawLog(); };
+  const drawLog = () => { $('log').replaceChildren(...logs.map((l) => { const p = document.createElement('p'), b = document.createElement('b'); if (l.who) { b.textContent = l.who; b.style.color = l.hue; p.append(b, ' '); } p.append(l.t); if (l.e) { const i = new Image(); i.src = G.icon(l.e); i.className = 'ic'; i.alt = l.e; p.append(i); } return p; })); };
+  const speak2 = (t, e) => { const r = e === undefined || e === null ? G.net.say(t) : G.net.say('', e); if (!r) return; Object.assign(said, { t: t ? r : '', e: t ? null : r, at: G.net.now }); note(named(), '#fff4d8', said.t, said.e); fx('tap'); };
+  const chat = (on = true) => { if (on && (!G.net.on || mode !== 'walk' || busy)) return; held = []; show('chat', on); if (on) { $('said').value = ''; $('said').focus(); } else { $('said').blur(); if (pc) document.activeElement?.blur?.(); } };
+  $('chat').onsubmit = (e) => { e.preventDefault(); const t = $('said').value; chat(false); speak2(t); }; $('said').onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chat(false); } }; $('kT').onclick = () => chat();
+  $('moods').innerHTML = G.net.EMOTES.map((n, i) => `<button type="button" data-e="${i}" aria-label="${n}">${G.ic(n)}<kbd>${i + 1}</kbd></button>`).join(''); $('moods').onclick = (e) => { const b = e.target.closest('button'); if (b) { chat(false); speak2(null, +b.dataset.e); } };
+  G.net.talk = (f) => { note(f.name, f.hue, f.said, f.emote); fx('note'); };
+  G.net.news = (what, f) => { if (!S || mode === 'title') return; note(f.name, f.hue, what === 'here' ? 'is here' : 'has gone home'); if (what === 'here') fx('lamp'); };
+  G.net.change = () => { const on = G.net.on, i = LIST.findIndex(([n]) => n === 'Friends'); show('kT', on); if (on && i < 0 && !TABS.includes('Friends')) { LIST.splice(5, 0, ['Friends', () => (G.net.friends.length ? `Here now: ${G.net.friends.map((f) => f.name).join(', ')}.` : 'Who else is playing. Nobody yet.')]); TABS.splice(5, 0, 'Friends'); } if (!on) chat(false); };
+  const tellThem = () => { const out = S && mode !== 'title'; G.net.me(out ? { at: [S.map, S.x, S.y, S.dir], doing: document.hidden ? 'away' : mode !== 'walk' ? 'battle' : !$('sheet').hidden || pause >= 0 ? 'menu' : '', name: S.name || 'Keeper', look: S.me || null, team: S.party.map((m) => [m.sp, m.lvl]), lit: new Set(Object.values(G.MAPS).filter((m) => m.lit && has(m.lit)).map((m) => m.lit)).size } : { at: null }); };
+  // names, bubbles and pointers, written over the picture so they stay sharp
+  const tags = new Map(); const drawTags = (pals) => {
+    const box = $('tags'), k = cv.clientWidth / W, ox = cv.offsetLeft, oy = cv.offsetTop, now = G.net.now, seen = new Set(), wide = $('stage').clientWidth, tall = $('stage').clientHeight, rem = parseFloat(getComputedStyle(document.documentElement).fontSize), edge = pc ? rem * 1.5 : 6;
+    const put = (id, x, y, name, hue, s, doing, mine) => {
+      seen.add(id); let e = tags.get(id); if (!e) { e = document.createElement('div'); e.innerHTML = '<p></p><span><i></i><b></b><img class="ic" alt=""></span>'; tags.set(id, e); box.append(e); } const [p, line] = e.children, [ar, b, im] = line.children, talk = now - s.at < 6;
+      let X = ox + x * k, Y = oy + y * k; const w = e.offsetWidth / 2, h = e.offsetHeight, far = !mine && (X < edge || X > wide - edge || Y < edge + rem || Y > tall - edge); X = Math.max(edge + w, Math.min(wide - edge - w, X)); Y = Math.max(edge + h, Math.min(tall - edge - (far && pc ? rem * 3 : 0), Y));
+      const dx = ox + x * k - X, dy = oy + y * k - Y; e.className = far ? 'far' : ''; ar.className = far ? (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : dy > 0 ? 'd' : 'u') : ''; e.style.transform = `translate(${Math.round(X)}px,${Math.round(Y)}px) translate(-50%,-100%)`; e.style.setProperty('--c', hue);
+      if (e.nm !== name) b.textContent = e.nm = name; line.hidden = mine; const pic = { battle: 'heavy', menu: 'Bag', away: 'zzz' }[doing] || ''; if (e.pic !== pic) { e.pic = pic; im.hidden = !pic; if (pic) im.src = G.icon(pic); }
+      const key = talk ? s.t + '|' + (s.e || '') : ''; if (e.key !== key) { e.key = key; p.hidden = !key; p.replaceChildren(); if (key) { if (s.t) p.append(s.t); else { const i = new Image(); i.src = G.icon(s.e); i.className = 'ic lg'; i.alt = ''; p.append(i); } p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } }
+    };
+    for (const { q, x, y } of pals) put(q.id, x, y, q.name, q.hue, { t: q.said, e: q.emote, at: q.saidAt }, q.doing); if (now - said.at < 6) put('me', eye[0], eye[1] - 22, '', '#fff4d8', said, '', true);
+    for (const [id, e] of tags) if (!seen.has(id)) { e.remove(); tags.delete(id); }
+    while (logs.length && now - logs[0].at > 9) { logs.shift(); drawLog(); }
+    const who = G.net.friends.map((f) => [f.name, f.hue, f.map === S.map ? 'here' : S.been[f.map] || G.MAPS[f.map].inside ? G.MAPS[f.map].n : 'somewhere new']), key = JSON.stringify(who); if (drawTags.key !== key) { drawTags.key = key; $('who').replaceChildren(...who.map(([n, c, w]) => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = n; b.style.color = c; p.append(b, ' ' + w); return p; })); show('who', who.length > 0); }
+  };
   const act = async () => {
     if (pause >= 0) return choose();
     if (press) return press();
@@ -333,7 +360,7 @@
   const coins = () => { $('pu').innerHTML = `${ic('shell')}${S?.shells ?? 0}`; };
   const page = (b, c, html) => { b.className = c; b.innerHTML = html; b.scrollTop = 0; peek = null; coins(); }, titled = (t, i) => { $('st').textContent = t; if (i) $('hi').src = G.icon(i); };
   const land = (b, sel) => { const n = (sel && b.querySelector(sel)) || b.querySelector('[data-k]:not(:disabled)') || ($('sx').hidden ? null : $('sx')); if (pc) n?.focus({ preventScroll: true }); if (n?.dataset.k) peek?.(n); };
-  const TABS = ['Glims', 'Bag', 'Map', 'Notes', 'Keeper', 'Options'], label = (n) => (n === 'Notes' ? 'Field notes' : n === 'Keeper' ? named() : n);
+  const TABS = ['Glims', 'Bag', 'Map', 'Notes', 'Keeper', 'Options'], label = (n) => (n === 'Friends' ? 'Friends' : n === 'Notes' ? 'Field notes' : n === 'Keeper' ? named() : n);
   const sheet = (title, fill, o = {}) => new Promise((r) => {
     onClose?.(); onClose = r; upTo = null; tabOn = o.tab || null; titled(title, o.icon || o.tab || 'lamp'); show('sheet'); $('sheet').className = o.tray && pc ? 'tray' : ''; show('sx', !o.lock); $('sx').lastElementChild.textContent = back ? 'Back' : 'Close'; show('pu', !!S && mode === 'walk'); show('tabs', !!o.tab);
     $('tabs').innerHTML = o.tab ? `<kbd>Q</kbd>${TABS.map((n) => `<button data-tab="${n}" class="${n === o.tab ? 'on' : ''}" aria-label="${n}" title="${n}">${ic(n)}</button>`).join('')}<kbd>E</kbd>` : ''; $('hint2').innerHTML = `<span><kbd>Arrows</kbd>Choose</span><span><kbd>Enter</kbd>Pick</span>${o.tab ? '<span><kbd>Q</kbd><kbd>E</kbd>Turn the page</span>' : ''}${o.lock ? '' : '<span><kbd>Esc</kbd>Back</span>'}`;
@@ -424,6 +451,10 @@
       page(b, 'pg-me', `<section class="panel card0"><div class="photo"><img alt="" src="${G.me.portrait(S.me ? G.me.big(S.me) : G.figure(G.HERO, 'hat', {}))}"></div><div class="who"><label for="who">Name</label><input id="who" maxlength="10" autocomplete="off" value="${esc(named())}"><p>Keeper of the ${n ? `${n} lit ${n > 1 ? 'lamps' : 'lamp'}` : 'last lantern'}</p><button id="look" class="gold" data-k="look">Change look</button></div></section><section class="facts">${[['pin', 'Place', map().n], ['shell', 'Shells', S.shells], ['Glims', 'Kinds befriended', `${Object.keys(S.got).length} of ${G.ORDER.length}`], ['clock', 'Time on the road', time()]].map(([i, a, c]) => `<div class="well">${ic(i, 'lg')}<span><small>${a}</small><b>${c}</b></span></div>`).join('')}<div class="panel goal"><h4>${ic('star')}Where next</h4><p>${G.goal(has)}</p></div></section><section class="panel badges"><h4>${ic('lamp')}Lamps you have lit<em>${n} of ${towns.length}</em></h4><div>${towns.map((m) => `<span class="${has(m.lit) ? 'on' : ''}">${ic(has(m.lit) ? 'lamp' : 'dead', 'lg')}<small>${S.been[Object.keys(G.MAPS).find((k) => G.MAPS[k] === m)] || has(m.lit) ? m.n.replace('The ', '') : '???'}</small></span>`).join('')}</div></section>`); b.onclick = null;
       $('look').onclick = async () => { fx('tap'); const again = back, t = tabOn; back = false; const me = await maker(S.me, S.name); if (me) { S.me = me.look; S.name = me.name || S.name; save(); fx('win'); } back = again; sheet(named(), PAGES.Keeper, { tab: t, icon: 'Keeper' }); }; $('who').oninput = (e) => { S.name = e.target.value.trim(); titled(named()); }; $('who').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('look').focus(); } };
     },
+    Friends: (b, sel) => {
+      const l = G.net.friends; page(b, 'pg-pals', l.length ? `${l.map((f) => { const way = G.net.way(f, S, has), near = f.map === S.map, known = near || S.been[f.map] || G.MAPS[f.map].inside; f.face ??= G.me.portrait(f.look ? G.me.big(f.look) : G.figure(G.HERO, 'hat', {})); return `<div class="panel pal" style="--c:${f.hue}"><div class="photo"><img alt="" src="${f.face}"></div><div class="txt"><b>${esc(f.name)}</b><small>${ic('pin')}${near ? 'Right here with you' : known ? G.MAPS[f.map].n : 'Somewhere you have not been yet'}</small><small>${ic(f.doing === 'battle' ? 'heavy' : f.doing === 'away' ? 'zzz' : 'lamp')}${{ battle: 'In a battle', menu: 'Looking at a menu', away: 'Away for a moment' }[f.doing] || 'Out walking'}${f.lit ? `. ${f.lit} ${f.lit > 1 ? 'lamps' : 'lamp'} lit` : ''}</small><div class="crewed">${f.team.map(([sp, lv]) => `<span title="${G.SPECIES[sp].n}">${mini(sp, false)}<em>Lv ${lv}</em></span>`).join('')}</div></div><div class="does2"><button class="gold" data-k="go:${esc(f.id)}" ${way ? '' : 'disabled'}>${near ? 'Already here' : way ? 'Go to them' : 'Can’t get there yet'}</button><button data-k="mute:${esc(f.id)}">${f.mute ? 'Hear them again' : 'Mute'}</button></div></div>`; }).join('')}<button class="gold" data-k="talk">${ic('talk')}Say something</button>` : `<div class="panel none">${ic('Friends', 'xl')}<h3>Nobody else is here yet</h3><p>Invite your friends to this page from its Share menu. Once they open it, signed in to Claude, they turn up in your world by themselves.</p><p class="lead">A public link alone lets people play, but not together. They have to be invited.</p></div>`);
+      onpick(b, (k) => { fx('tap'); if (k === 'talk') { closeSheet(true); return chat(); } const i = k.indexOf(':'), f = G.net.friends.find((q) => q.id === k.slice(i + 1)); if (!f) return PAGES.Friends(b); if (k.startsWith('mute')) { f.mute = !f.mute; PAGES.Friends(b); return land(b, `[data-k="${CSS.escape(k)}"]`); } const way = G.net.way(f, S, has); if (!way) return; closeSheet(true); fx('lamp'); passTo(...way, 'light'); }); if (sel) land(b, sel);
+    },
     Options: (b, sel) => {
       const L = opt.light || 'auto', row = (i, h, p, k, on, vs) => `<button class="opt" data-k="${k}">${ic(i, 'lg')}<span class="txt"><b>${h}</b><small>${p}</small></span><span class="seg">${vs.map(([v, t]) => `<i data-v="${v}" class="${v === on ? 'on' : ''}">${t}</i>`).join('')}</span></button>`, act = (i, h, p, k, c = '') => `<button class="opt ${c}" data-k="${k}">${ic(i, 'lg')}<span class="txt"><b>${h}</b><small>${p}</small></span></button>`, OO = [['on', 'On'], ['off', 'Off']], oo = (v) => (v ? 'on' : 'off');
       page(b, 'pg-opts', row('sound', 'Sound', 'Music and effects', 'snd', oo(G.audio.on), OO) + row('fast', 'Move animations', 'Quick plays them faster', 'quick', oo(S.quick), [['off', 'Full'], ['on', 'Quick']]) + row('talk', 'Text', 'How fast people talk', 'brisk', oo(opt.brisk), [['off', 'Normal'], ['on', 'Fast']]) + row('sunny', 'Lighting', L === 'auto' ? `Drops if the game runs slow. Now ${light ? 'light' : 'full'}` : L === 'light' ? 'Rougher, but less work' : 'Always full detail', 'light', L, [['auto', 'Auto'], ['full', 'Full'], ['light', 'Light']])
@@ -512,7 +543,7 @@
   // Indoors the whole room is one picture, with the furniture standing in it so you can walk behind things.
   const indoors = () => { const id = S.map, M = map(), [a, b] = id.split('_'); return G.room(id, M, G.MOOD[b ? G.MAPS[a].mood : 'town'].house || 'cottage', b || (id === 'keeper' ? 'keeper' : id)); };
   let slow = 0, light = false; // `light` halves the lighting grid on phones that cannot keep up
-  const drawWorld = (dt = 0) => {
+  const drawWorld = (dt = 0) => { G.net.tick(dt);
     const glows = G.GLOWS[map().inside ? '' : map().mood];
     const M = map(), w = M.t[0].length * T, h = M.t.length * T, f = Math.floor(clock * 2) % 2, lights = [], L = (x, y, r, k = 0.8, c = '#ffb25a') => lights.push([x, y, r, k, c]);
     let px = S.x * T, py = S.y * T; if (walk) { px -= DIR[S.dir][0] * T * (1 - walk.p); py -= DIR[S.dir][1] * T * (1 - walk.p); } px = Math.round(px); py = Math.round(py);
@@ -539,8 +570,11 @@
     if (S.map === 'keeper' && !has('starter')) ['#ff8a4c', '#5cc4e0', '#9ccc55'].forEach((c, i) => ents.push({ y: 49, late: 1, draw: () => orb((3 + i) * T + 8, 3 * T + 2, c) }));
     things().forEach((i) => ents.push({ y: i[2] * T, draw: () => { const x = i[1] * T, y = i[2] * T, r = (a, b, w, h, c) => { cx.fillStyle = c; cx.fillRect(x + a, y + b, w, h); }; r(3, 13, 11, 2, '#0004'); r(3, 5, 10, 9, '#3a2430'); r(4, 6, 8, 7, '#c89458'); r(4, 6, 8, 2, '#ecc890'); r(7, 6, 2, 7, '#d0503f'); r(4, 9, 8, 1, '#d0503f'); r(5, 3, 3, 2, '#d0503f'); r(9, 3, 3, 2, '#e8705a'); r(11, 8, 1, 5, '#9a6a40'); L(x + 8, y + 8, 24, 0.5, '#ffe9a0'); } }));
     motes.forEach((m) => ents.push({ y: m.fy * T, late: 1, draw: () => (m.rare ? star(m.fx * T + 8, m.fy * T + 2 + Math.sin(clock * 2) * 3) : orb(m.fx * T + 8, m.fy * T + 4 + Math.sin(clock * 3 + m.x) * 2, el(G.SPECIES[m.sp].el).c)) }));
-    const mine = S.me && G.me.small(S.me, S.dir, walk && walk.p < 0.6 ? 1 + (step & 1) : 0), hand = mine ? [6 + mine.hand[0], Math.min(6, 13 + mine.hand[1])] : { u: [13, 5], d: [-1, 6], l: [-2, 6], r: [13, 6] }[S.dir], st = walk && walk.p < 0.6 ? 1 + (step & 1) : 0;
-    ents.push({ y: py + 0.1, draw: () => { foot(px, py); if (mine?.wide > 2) { cx.fillStyle = '#1a103a'; cx.globalAlpha = 0.3; cx.fillRect(px + 4 - mine.wide, py + 14, 9 + mine.wide * 2, 1); cx.globalAlpha = 1; } const lamp = () => { const x = px + hand[0], y = py + hand[1] + (st && !mine ? 1 : 0), r = (a, b, w, h, c) => { cx.fillStyle = c; cx.fillRect(x + a, y + b, w, h); }; r(1, -2, 3, 1, '#3a2a35'); r(0, 0, 5, 8, '#3a2a35'); r(1, -1, 3, 1, '#c89a3a'); r(1, 1, 3, 5, '#ffb347'); r(2, 2, 1, 3, '#fffbe0'); r(1, 6, 3, 1, '#c89a3a'); }; if (S.dir === 'u') lamp(); if (mine) cx.drawImage(mine.img, px + 8 - mine.x, py + 14 - mine.y); else cx.drawImage(G.person(G.HERO, S.dir, st), px, py - 10); if (S.dir !== 'u') lamp(); } });
+    const palm = (mine, dir) => (mine ? [6 + mine.hand[0], Math.min(6, 13 + mine.hand[1])] : { u: [13, 5], d: [-1, 6], l: [-2, 6], r: [13, 6] }[dir]), st = walk && walk.p < 0.6 ? 1 + (step & 1) : 0, mine = S.me && G.me.small(S.me, S.dir, st), hand = palm(mine, S.dir);
+    const someone = (px, py, mine, hand, dir, st) => {
+ foot(px, py); if (mine?.wide > 2) { cx.fillStyle = '#1a103a'; cx.globalAlpha = 0.3; cx.fillRect(px + 4 - mine.wide, py + 14, 9 + mine.wide * 2, 1); cx.globalAlpha = 1; } const lamp = () => { const x = px + hand[0], y = py + hand[1] + (st && !mine ? 1 : 0), r = (a, b, w, h, c) => { cx.fillStyle = c; cx.fillRect(x + a, y + b, w, h); }; r(1, -2, 3, 1, '#3a2a35'); r(0, 0, 5, 8, '#3a2a35'); r(1, -1, 3, 1, '#c89a3a'); r(1, 1, 3, 5, '#ffb347'); r(2, 2, 1, 3, '#fffbe0'); r(1, 6, 3, 1, '#c89a3a'); }; if (dir === 'u') lamp(); if (mine) cx.drawImage(mine.img, px + 8 - mine.x, py + 14 - mine.y); else cx.drawImage(G.person(G.HERO, dir, st), px, py - 10); if (dir !== 'u') lamp(); };
+    ents.push({ y: py + 0.1, draw: () => someone(px, py, mine, hand, S.dir, st) });
+    const pals = G.net.here(S.map).map((q) => { const x = Math.round(q.px * T), y = Math.round(q.py * T), s2 = q.moving && q.gone % 1 < 0.6 ? 1 + (Math.floor(q.gone) & 1) : 0; if (x > camX - 40 && x < camX + W + 40 && y > camY - 40 && y < camY + H + 40) { const m = q.look && G.me.small(q.look, q.way, s2), h2 = palm(m, q.way); ents.push({ y: y + 0.05, draw: () => someone(x, y, m, h2, q.way, s2) }); L(x + h2[0] + 2, y + h2[1] + 3, 78 + f, 0.95, '#ffb25a'); } return { q, x: x + 8 - camX, y: y - 16 - camY }; }); // friends, each with a lantern of their own
     ents.sort((a, b) => a.y - b.y); let k = 0; while (k < ents.length && Math.ceil(ents[k].y / T - 0.05) < y0) k++;
     for (let y = y0; y <= y1 + 1; y++) {
       const hold = []; while (k < ents.length && Math.ceil(ents[k].y / T - 0.05) <= y) { if (ents[k].late) hold.push(ents[k]); else ents[k].draw(); k++; }
@@ -552,7 +586,7 @@
     if (mend && mend.y === S.map) for (let i = 0; i < mend.n; i++) { const X = 5 * T + 8 - mend.n * 6 + i * 12, Y = 3 * T - 8, on = i < mend.on, hop = mend.all ? Math.max(0, Math.sin((clock - mend.all) * 9 - i * 0.7)) * 3 | 0 : 0; G.smallLamp(cx, X, Y - hop, on ? el(G.SPECIES[S.party[i].sp].el).c : '#5a5068', on); if (on) L(X + 5, Y + 6, mend.all ? 34 : 22, 0.8, '#ffd890'); }
     // drifting things: snow, fireflies, blown leaves
     const air = DRIFT[M.mood]; if (air && !M.inside) for (let i = 0; i < Math.round((M.mood === 'snow' ? 46 : 12) * W / 240); i++) { const s = i * 97.13, fall = M.mood === 'snow' ? 26 : 5, glowing = ['marsh', 'town', 'meadow', 'briar', 'moth', 'last'].includes(M.mood), wide = W + 40, tall = H + 40, home = (v, cam, n) => cam - 20 + (((v - cam + 20) % n) + n) % n, /* each one keeps its own place on the ground; it only comes round again once it is well out of sight */ X = home(s * 7 + Math.sin(clock * 0.7 + i) * (glowing ? 7 : 14) + (glowing ? 0 : M.mood === 'snow' ? clock * 9 : clock * 4), camX, wide), Y = home(s * 3 + (glowing ? Math.sin(clock * 0.9 + i * 1.7) * 5 : clock * fall * (1 + (i % 3) * 0.3)), camY, tall); if (glowing && (isLit() && dayAt() < 0.6 || Math.sin(clock * 1.6 + i * 2) < 0)) continue; cx.fillStyle = air; cx.fillRect(Math.round(X), Math.round(Y), M.mood === 'snow' && i % 3 === 0 ? 2 : 1, M.mood === 'snow' && i % 3 === 0 ? 2 : 1); if (glowing) L(X, Y, 11, 0.55, '#ffe27a'); }
-    cx.restore();
+    cx.restore(); if (G.net.friends.length || tags.size || logs.length || drawTags.key) drawTags(pals);
     // light
     const goal = sky(); amb = amb.map((v, i) => v + (goal[i] - v) * Math.min(1, dt * 1.6)); if (G.snap) { amb = goal.slice(); }
     const lum = Math.max(...amb), need = Math.max(0, 1.02 - lum), want = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 }[S.dir]; let turn = want - beam; while (turn > Math.PI) turn -= Math.PI * 2; while (turn < -Math.PI) turn += Math.PI * 2; beam += turn * (G.snap ? 1 : Math.min(1, dt * 11)); if (beam > Math.PI) beam -= Math.PI * 2; if (beam < -Math.PI) beam += Math.PI * 2;
@@ -662,7 +696,7 @@
 
   // ---------- main loop ----------
   let shown = 0;
-  const tick = (dt) => {
+  const tick = (dt) => { tellThem();
     clock += dt;
     if (!$('sheet').hidden && clock - shown > 0.14) { shown = clock; const im = $('body').querySelectorAll('img[data-sp]'); if (im.length < 12) im.forEach((e, i) => { e.src = G.liveURL(e.dataset.sp, clock + i * 0.5, e.dataset.fine); }); } // menu portraits move too
     if (mode === 'title') return drawTitle();
@@ -673,7 +707,7 @@
       m.fx += (m.x - m.fx) * Math.min(1, dt * 4); m.fy += (m.y - m.fy) * Math.min(1, dt * 4); m.t -= dt;
       if (m.t < 0) { m.t = 1.2 + Math.random() * 2; const [dx, dy] = DIR[pick('udlr')]; if (G.GRASS.has(tileAt(m.x + dx, m.y + dy)) && !motes.some((o) => o.x === m.x + dx && o.y === m.y + dy) && !(m.x + dx === S.x && m.y + dy === S.y)) { m.x += dx; m.y += dy; } }
     }
-    drawWorld(dt); if (open1 > 0) { open1 -= dt / 0.45; if (open1 > 0) G.iris(cx, W, H, (1 - open1) ** 1.6, ...eye); } if (cut) drawCut(dt); if (shift) drawShift(dt);
+    $('stage').classList.toggle('quiet', mode !== 'walk'); drawWorld(dt); if (open1 > 0) { open1 -= dt / 0.45; if (open1 > 0) G.iris(cx, W, H, (1 - open1) ** 1.6, ...eye); } if (cut) drawCut(dt); if (shift) drawShift(dt);
   };
   const loop = (t) => { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.paused) { const a = performance.now(); tick(dt); pace(performance.now() - a, dt); } requestAnimationFrame(loop); };
   const pace = (ms, dt) => { const want = opt.light || 'auto'; if (want !== 'auto') { light = want === 'light'; return; } if (dt < 0.05) slow += ((ms > 9 ? 1 : 0) - slow) * 0.03; if (!light && slow > 0.6) light = true; }; // once it has dropped, it stays dropped until you say otherwise
@@ -683,11 +717,11 @@
   const nudge = (d, all) => { const now = document.activeElement, i = all.indexOf(now); if (i < 0) return all[0]?.focus(); const c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = c(now), [dx, dy] = DIR[d]; let best = null, bd = 1e9; for (const e of all) { if (e === now) continue; const [a, b] = c(e), along = (a - x) * dx + (b - y) * dy, off = Math.abs((a - x) * dy) + Math.abs((b - y) * dx); if (along < 6) continue; const q = along + off * 2.2; if (q < bd) { bd = q; best = e; } } if (best) { best.focus(); best.scrollIntoView?.({ block: 'nearest' }); fx('tap'); } };
   const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', w: 'u', s: 'd', a: 'l', d: 'r' };
   const down = (d) => { if (pause >= 0) { if (d === 'u' || d === 'd') { fx('tap'); point(pause + (d === 'd' ? 1 : -1)); } return; } held = held.filter((x) => x !== d); held.push(d); }, up = (d) => { held = held.filter((x) => x !== d); };
-  addEventListener('keydown', (e) => {
+  addEventListener('keydown', (e) => { if (e.target.id === 'said') return;
     G.audio.start(); const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, d = KEYS[k];
     if (!$('sheet').hidden) { 
       if (e.target.tagName === 'INPUT' && !(e.target.type === 'range' && (d === 'u' || d === 'd' || k === 'Escape'))) return; if (k === 'Escape' || k === 'x' || k === 'Backspace') { e.preventDefault(); return goBack(); }
-      if (tabOn && (k === 'q' || k === 'e')) { e.preventDefault(); if (!e.repeat) turn(TABS[(TABS.indexOf(tabOn) + (k === 'e' ? 1 : 5)) % 6]); return; } if (e.repeat && ['Enter', ' '].includes(k)) return e.preventDefault(); if (k === 'z') { e.preventDefault(); if (!e.repeat) document.activeElement?.closest?.('#sheet button')?.click(); return; }
+      if (tabOn && (k === 'q' || k === 'e')) { e.preventDefault(); if (!e.repeat) turn(TABS[(TABS.indexOf(tabOn) + (k === 'e' ? 1 : TABS.length - 1)) % TABS.length]); return; } if (e.repeat && ['Enter', ' '].includes(k)) return e.preventDefault(); if (k === 'z') { e.preventDefault(); if (!e.repeat) document.activeElement?.closest?.('#sheet button')?.click(); return; }
       if (d) { e.preventDefault(); nudge(d, [...$('sheet').querySelectorAll('button:not([hidden]):not(:disabled),input')].filter((b) => b.offsetParent)); } return; }
     if (k === 'Shift') run = true; if (k === 'f') { full(); return; }
     if (mode === 'title') { if (started && d) { e.preventDefault(); return nudge(d, ['bGo', 'bNew'].map($).filter((b) => !b.hidden)); } if (!started && ['Enter', ' ', 'z', 'e'].includes(k)) { e.preventDefault(); pressStart(); } return; }
@@ -696,6 +730,7 @@
     if (d && (mode === 'battle' || !$('dlg').hidden)) { const all = [...(mode === 'battle' ? $('fight') : $('dlg')).querySelectorAll('button:not(:disabled):not([hidden])')]; if (all.length) { e.preventDefault(); return nudge(d, all); } }
     if (['Enter', ' ', 'z', 'e'].includes(k) && !e.repeat) { if (press) { e.preventDefault(); return act(); } if (document.activeElement?.tagName === 'BUTTON' && !['bA', 'bM'].includes(document.activeElement.id) && !document.activeElement.closest('#pad')) return; if (mode === 'walk') { e.preventDefault(); act(); } }
     if ((k === 'm' || k === 'x' || k === 'Escape') && mode === 'walk') menu();
+    if (G.net.on && mode === 'walk' && !busy && pause < 0 && !e.repeat) { if (k === 't') { e.preventDefault(); return chat(); } if (/^[1-6]$/.test(k)) return speak2(null, k - 1); }
     if (mode === 'battle' && /^[1-9]$/.test(k)) $('moves').children[k - 1]?.click();
   });
   const full = () => { const D = document; if (D.fullscreenElement) return D.exitFullscreen(); D.documentElement.requestFullscreen?.().catch(() => {}); };
@@ -726,7 +761,7 @@
   const newGame = async () => { const me = G.fast ? {} : await maker(); if (!me) { if (mode !== 'title') return; started = false; return pressStart(); } S = fresh(); if (me.look) S.me = me.look; if (me.name) S.name = me.name; begin(); };
   const hot = globalThis.claude?.hot;
   hot?.snapshot?.(() => (S && mode === 'walk' ? { S } : {}));
-  G.dress(); fit(); addEventListener('resize', fit);
+  G.dress(); fit(); addEventListener('resize', fit); G.net.start(); document.addEventListener('visibilitychange', tellThem);
   const boot = (d) => { if (d?.S?.v === 1 && G.MAPS[d.S.map]) { S = heal1(d.S); save(); } requestAnimationFrame(loop); };
   { const todo = [...G.ORDER], idle = globalThis.requestIdleCallback || ((f) => setTimeout(f, 60)), next = () => { if (G.fast) return; const k = todo.shift(); if (k) { G.spriteURL(k); idle(next); } else for (const m of S?.party || []) G.frame(m.sp, 0, false, false, 2, true); }; setTimeout(next, 900); } // so the field notes open at once
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
