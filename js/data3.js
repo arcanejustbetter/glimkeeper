@@ -115,19 +115,19 @@ coralimp|Coralimp|stone|5665|spin .9|lean=0:0,.2:-4,.4:4,.6:-4,.8:0|none spry 1.
 *krakelp|Krakelp|moss|8665|slam .5|lean=0:0,.2:-3,.4:3,.6:-3,.8:0|none calm 2.6|A kraken gone to seed. The ships it drags down are mostly salad.||Drag you under|3 92 r.4|Eight arms, all vegetable. Heals 40% of the damage.|tentacles 0 .9 moss n8; rise .2 .6 kelp n6; vortex .4 .5 moss n12; shot .7 .4 bubble n5 r; hit .58`],
   };
   const KIT = { ember: 'spark stoke smoulder kilnblast flare cinder', tide: 'splash mend toll undertow sluice spring', moss: 'whip regrow bramble haymaker coil overrun', gale: 'gust updraft shriek squall slip gyre', stone: 'pebble brace bulwark landfall rockslip scree', lumen: 'glint halo dazzle beam beam noon', gloam: 'snuff dread hush nightfall hush nightfall' };
-  const sp = G.SPECIES, M = G.MAPS || {}, commons = [], rares = []; G.NEW = {}; G.RARE = 0.05; // the chance that a wild Glim is one particular rare
+  const sp = G.SPECIES, M = G.MAPS || {}, commons = [], rares = [], olds = []; Object.assign(HOMES, G.MORE); G.NEW = {}; G.RARE = 0.05; // the chance that a wild Glim is one particular rare
   for (const [map, [pts, lvl, list]] of Object.entries(HOMES)) {
     const home = M[map], lo = home?.wild ? Math.min(...home.wild.map((w) => w[2])) : 5, hi = home?.wild ? Math.max(...home.wild.map((w) => w[3])) : 7; if (home) home.rares = [];
-    const rows = list.trim().split('\n'), share = rows.filter((r) => r[0] !== '*').length > 5 ? 2 : 3;
+    const rows = list.trim().split('\n'), share = rows.filter((r) => !'*!'.includes(r[0])).length > 5 ? 2 : 3;
     rows.forEach((row) => {
-      const [a, b] = row.split('||'), rare = a[0] === '*', [id, n, el, build, act, own, look, d] = a.slice(rare ? 1 : 0).split('|'), [mv, cost, say, fx] = b.split('|'), w = [...build].map(Number), sum = w[0] + w[1] + w[2] + w[3], k = KIT[el].split(' '), P = pts + (rare ? 12 : 0);
+      const [a, b] = row.split('||'), rare = a[0] === '*', old = a[0] === '!', [id, n, el, build, act, own, look, d] = a.slice(rare || old ? 1 : 0).split('|'), [mv, cost, say, fx] = b.split('|'), w = [...build].map(Number), sum = w[0] + w[1] + w[2] + w[3], k = KIT[el].split(' '), P = pts + (rare ? 12 : old ? 24 : 0);
       const m = lvl < 20 ? [[1, k[0]], [6, k[1]], [11, k[2]], [15, k[3]], [22, k[4]], [34, k[5]]] : [[1, k[0]], [1, k[1]], [lo + 1, k[4]], [lo + 4, k[2]], [lo + 8, k[3]], [lo + 13, k[5]]], seen = new Set(['nudge']);
-      sp[id] = { n, el, s: w.map((v, i) => Math.round(P * v / sum) + (i ? 0 : 1)), wide: rare ? 0.075 : 0.16, where: '', d, m: [[1, 'nudge'], ...m.filter(([, q]) => !seen.has(q) && seen.add(q))], ...(rare ? { rare: 1 } : {}) }; sp[id].where = home?.n || '';
+      sp[id] = { n, el, s: w.map((v, i) => Math.round(P * v / sum) + (i ? 0 : 1)), wide: old ? 0.05 : rare ? 0.075 : 0.16, where: '', d, m: [[1, 'nudge'], ...m.filter(([, q]) => !seen.has(q) && seen.add(q))], ...(rare ? { rare: 1 } : old ? { big: 1, rank: 'old' } : {}) }; sp[id].where = home?.n || '';
       const x = {}; const [glow, pow, ...bits] = cost.split(' '); for (const t of bits) { const g = t.match(/^([+-])([ads])(\d)$/); if (g) (x[g[1] === '+' ? 'up' : 'down'] ??= {})[{ a: 'atk', d: 'def', s: 'spd' }[g[2]]] = +g[3]; else if (t[0] === 'b') x.burn = +t.slice(1); else if (t === 'z') x.daze = 1; else if (t[0] === 'h') x.heal = +t.slice(1); else if (t[0] === 'r') x.drain = +t.slice(1); else if (t[0] === 'x') x.hits = +t.slice(1); else if (t === 'p') x.pierce = 1; else if (t === 'f') x.first = 1; else if (t === 's') x.steal = 1; else throw Error(`${id}: ${t}`); }
-      let at = lvl + (rare ? 2 : 0); while (sp[id].m.some((q) => q[0] === at)) at++;
-      G.NEW[id] = { map, rare, act, own, look: look.split(' '), sig: [at, mv, +glow, +pow, x, say, fx] }; (rare ? rares : commons).push(id);
-      if (home) rare ? home.rares.push([id, hi, hi + 2]) : home.wild.push([id, share, lo, hi]);
+      let at = lvl + (rare ? 2 : old ? 3 : 0); while (sp[id].m.some((q) => q[0] === at)) at++;
+      G.NEW[id] = { map, rare, act, own, look: look.split(' '), sig: [at, mv, +glow, +pow, x, say, fx] }; (old ? olds : rare ? rares : commons).push(id);
+      if (home) old ? (home.rare = id) : rare ? home.rares.push([id, hi, hi + 2]) : home.wild.push([id, share, lo, hi]);
     });
   }
-  const old = G.ORDER.filter((k) => !sp[k].rank && k !== 'gloamaw'); G.ORDER = [...old, ...commons, ...rares, 'gloamaw', ...G.ORDER.filter((k) => sp[k].rank)];
+  const old = G.ORDER.filter((k) => !sp[k].rank && k !== 'gloamaw'); G.ORDER = [...old, ...commons, ...rares, 'gloamaw', ...G.ORDER.filter((k) => sp[k].rank === 'old'), ...olds, ...G.ORDER.filter((k) => sp[k].rank === 'fable')];
 })(globalThis.GK = globalThis.GK || {});
