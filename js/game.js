@@ -11,11 +11,13 @@
   const show = (id, on = true) => { $(id).hidden = !on; };
 
   // ---------- saving ----------
-  const fresh = () => ({ v: 1, map: 'keeper', x: 5, y: 5, dir: 'u', party: [], roost: [], bag: {}, shells: 40, flags: {}, seen: {}, got: {}, been: {}, home: 'roost', tide: 0, lamps: 1 });
-  const heal1 = (s) => { if (s.me) s.me = G.me.tidy(s.me); s.been ??= { saltmere: 1, ...(s.flags.marsh || s.flags.k_dot || s.flags.k_abel || s.flags.k_tamsin ? { marsh: 1 } : {}), ...(s.flags.marsh ? { hollow: 1 } : {}), ...(s.flags.hollow ? { gale: 1 } : {}) }; s.home ??= 'roost'; s.tide ??= 0; if (s.flags.starter && !s.lamps) s.bag.lamp = (s.bag.lamp || 0) + 10; s.lamps = 1; return s; }; // older saves
+  const fresh = () => ({ v: 1, map: 'keeper', x: 5, y: 5, dir: 'u', party: [], roost: [], bag: {}, shells: 40, flags: {}, seen: {}, got: {}, been: {}, home: 'roost', tide: 0, lamps: 1, land: 2 });
+  const heal1 = (s) => { if (s.me) s.me = G.me.tidy(s.me); s.been ??= { saltmere: 1, ...(s.flags.marsh || s.flags.k_dot || s.flags.k_abel || s.flags.k_tamsin ? { marsh: 1 } : {}), ...(s.flags.marsh ? { hollow: 1 } : {}), ...(s.flags.hollow ? { gale: 1 } : {}) }; s.home ??= 'roost'; s.tide ??= 0; if (s.flags.starter && !s.lamps) s.bag.lamp = (s.bag.lamp || 0) + 10; s.lamps = 1; if (s.land !== 2) { s.land = 2; if (!G.MAPS[s.map].inside) Object.assign(s, { map: G.MAPS[s.home] ? s.home : 'roost', x: 5, y: 5, dir: 'u' }); } return s; }; // the world grew: anyone left standing in a field wakes up at their Roost
+  const brighter = () => say('', `Your Glims can burn brighter now: up to level ${G.cap()}.`);
+  // // older saves
   const save = () => { if (!S || mode === 'battle') return false; crew(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.v === 1 && G.MAPS[s.map] ? heal1(s) : null; } catch (e) { return null; } };
-  const has = (f) => !!S.flags[f];
+  const has = (f) => !!S.flags[f]; G.cap = () => (S ? G.limit(has)[1] : 60); G.why = () => G.limit(has)[2];
   const opt = (() => { try { return JSON.parse(localStorage.getItem('glimkeeper-options')) || {}; } catch (e) { return {}; } })(), keep = () => { try { localStorage.setItem('glimkeeper-options', JSON.stringify(opt)); } catch (e) {} }; // choices about this device, not this save
 
   // ---------- map helpers ----------
@@ -31,13 +33,13 @@
   const omen = () => { const at = S.map; setTimeout(() => { if (S.map !== at || mode !== 'walk') return; fx('omen'); $('place').textContent = 'Something old is awake here'; $('place').classList.add('on'); clearTimeout(enter.t); enter.t = setTimeout(() => $('place').classList.remove('on'), 4200); }, G.fast ? 0 : 1900); };
   const spawn = (n) => {
     const M = map(); if (!M.wild) return;
-    const spots = []; M.t.forEach((r, y) => [...r].forEach((c, x) => { if (G.GRASS.has(c) && Math.abs(x - S.x) + Math.abs(y - S.y) > 4) spots.push([x, y]); }));
+    const spots = [], people = new Set(folk().map((p) => p.x + ',' + p.y)); M.t.forEach((r, y) => [...r].forEach((c, x) => { if (G.GRASS.has(c) && !people.has(x + ',' + y) && Math.abs(x - S.x) + Math.abs(y - S.y) > 4) spots.push([x, y]); }));
     let calling = M.rare && !S.got[M.rare] && has('aw_' + S.map) && !motes.some((m) => m.rare); // found once, it stays until befriended
     while (n-- > 0 && spots.length) {
       const [x, y] = spots.splice(Math.floor(Math.random() * spots.length), 1)[0], rare = calling || (M.rare && !S.got[M.rare] && !motes.some((m) => m.rare) && Math.random() < G.odds(S.map)); calling = false;
-      if (rare) { motes.push({ x, y, fx: x, fy: y, sp: M.rare, lvl: 0 | Math.min(46, 8 + Math.max(...M.wild.map((w) => w[3]))), t: 1, rare: 1 }); S.flags['aw_' + S.map] = 1; omen(); continue; }
+      if (rare) { motes.push({ x, y, fx: x, fy: y, sp: M.rare, lvl: 0 | Math.min(60, 4 + Math.max(...M.wild.map((w) => w[3]))), t: 1, rare: 1 }); S.flags['aw_' + S.map] = 1; omen(); continue; }
       const bagged = M.wild.flatMap((w) => Array(w[1]).fill(w)), odd = Math.random(), lucky = M.rares?.[Math.floor(odd / G.RARE)], w = lucky ? [lucky[0], 1, lucky[1], lucky[2]] : pick(bagged); // each rare has its own one in twenty
-      motes.push({ x, y, fx: x, fy: y, sp: w[0], lvl: w[2] + Math.floor(Math.random() * (w[3] - w[2] + 1)), t: Math.random() * 2 });
+      motes.push({ x, y, fx: x, fy: y, sp: w[0], lvl: Math.min(60, lucky ? w[2] + Math.floor(Math.random() * 3) : G.wildLevel(S.map, x, y, w[2], w[3])), t: Math.random() * 2 });
     }
   };
   const enter = (m, x, y, quiet) => {
@@ -83,7 +85,7 @@
     say, ask, has, give, val: (f, v) => (v === undefined ? S.flags[f] : (S.flags[f] = v)), met: (sp) => !!S.got[sp], count: (it) => S.bag[it] || 0, tide: () => { S.tide ^= 1; fx('lamp'); }, set: (f) => { S.flags[f] = 1; save(); }, shells: (n) => { S.shells += n; },
     owns: (sp) => S.party.concat(S.roost).some((m) => m.sp === sp),
     join: (sp, lvl) => { const m = typeof sp === 'string' ? G.make(sp, lvl) : sp; m.hp = Math.max(1, m.hp); S.got[m.sp] = S.seen[m.sp] = 1; (S.party.length < 4 ? S.party : S.roost).push(m); return m; },
-    fight: (team, kind, name, smart) => battle(team.map(([s, l]) => G.make(s, l)), kind, name, smart),
+    fight: (team, kind, name, smart) => { const up = Math.max(0, Math.max(...S.party.map((m) => m.lvl)) - G.cap()); return battle(team.map(([s, l]) => G.make(s, Math.min(60, l + up))), kind, name, smart); }, // a team from before the limits meets keepers who have kept up
     fable: async (sp, lvl) => { fx('omen'); await wait(900); const r = await battle([G.make(sp, lvl)], 'wild', '', false, 'fable'); if (r === 'friend') { S.flags['m_' + sp] = 1; save(); await say('', `${G.SPECIES[sp].n} is a fable. It is also, now, a friend.`); } else if (r !== 'lose') await say('', 'It is gone, for now. Do the same thing again, and it will come back.'); return r; },
     travel: async (m, x, y) => { S.home = m === 'saltmere' ? 'roost' : m + '_roost'; $('place').classList.remove('on'); show('dlg', false); await passTo(m, x, y, 'sail'); await wait(150); },
     glory: async () => { fx('lamp'); healAll(); await wait(1800); },
@@ -131,7 +133,7 @@
     else if (c === 'O') await api.rest();
     else if (c === 'B') await say('', 'Neatly made. Nobody has slept much lately.');
     else if (c === 'V') await say('', 'Wick trimmers, tide tables, one very old biscuit.');
-    else if (c === 'G') await say('', 'The dark here is thick enough to lean on.', { hollow: 'It will not thin until the Kiln Hollow beacon burns.', marsh: 'It will not thin until the marsh beacon burns.', posts: 'It will not thin until every post in this wood is lit.', brass: 'It will not thin until the Brasswick lamp burns.', cairn: 'It will not thin until the Highcairn lamp burns.', dun: 'The causeway is under water. It will not rise until the Dunmarrow lamp burns.', wex: 'It will not thin until the Wexmoor lamp burns.', fold: 'It will not thin until the Lanternfold lamp burns.' }[map().gates?.[x + ',' + y] || map().gate]);
+    else if (c === 'G') await say('', 'The dark here is thick enough to lean on.', { hollow: 'It will not thin until the Kiln Hollow beacon burns.', marsh: 'It will not thin until the marsh beacon burns.', posts: 'It will not thin until every post in this wood is lit.', brass: 'It will not thin until the Brasswick lamp burns.', cairn: 'It will not thin until the Highcairn lamp burns.', gale: 'It will not thin until the Galehead beacon burns.', dun: 'The causeway is under water. It will not rise until the Dunmarrow lamp burns.', wex: 'It will not thin until the Wexmoor lamp burns.', fold: 'It will not thin until the Lanternfold lamp burns.' }[map().gates?.[x + ',' + y] || map().gate]);
     else if (c === 'J') { fx('note'); await G.bell(api, S.map, x + ',' + y); }
     else if (c === 'U') await G.fire(api);
     else if (c === 'Z') await G.door(api);
@@ -158,14 +160,14 @@
     if (map().lamp) {
       const [k, text] = map().lamp, f = map().lit; if (has(f)) return say('', 'It burns steadily. The whole town leans toward it a little.');
       if (!has(k)) return say('', 'The town lamp. Cold. The warden keeps the key to it, in the big hall.');
-      await say('', 'You hold your lantern to the wick.'); S.flags[f] = 1; healAll(); fx('lamp'); await wait(1500); save(); return say('', text, 'Your Glims are bright again.');
+      await say('', 'You hold your lantern to the wick.'); S.flags[f] = 1; healAll(); fx('lamp'); await wait(1500); save(); await say('', text, 'Your Glims are bright again.'); return brighter();
     }
     const id = S.map, need = { marsh: 'k_tamsin', hollow: 'k_ignace', gale: 'k_wren' }[id];
     if (!need) return say('', has('end') ? 'Warm brass. It hums a little.' : id === 'lamp' ? 'The cradle is empty.' : 'The village lamp. It takes its fire from the lighthouse, and there is none to take.');
     if (has(id)) return say('', 'It burns steadily. You can see your own shadow again.');
     if (!has(need)) return say('', 'Cold.');
     await say('', 'You hold your lantern to the wick.'); S.flags[id] = 1; healAll(); fx('lamp'); await wait(1500); save();
-    await say('', { marsh: 'The Reedmarsh beacon catches. To the north, the dark lets go of the path.', hollow: 'The Kiln Hollow beacon catches. Far off, the gate north of Saltmere breathes out and clears.', gale: 'The Galehead beacon catches. Behind you, a heavy door unsticks.' }[id], 'Your Glims are bright again.');
+    await say('', { marsh: 'The Reedmarsh beacon catches. To the north, the dark lets go of the path.', hollow: 'The Kiln Hollow beacon catches. Far off, the gate north of Saltmere breathes out and clears.', gale: 'The Galehead beacon catches. Behind you, a heavy door unsticks.' }[id], 'Your Glims are bright again.'); await brighter();
   };
   const grab = async (i) => { S.flags['i_' + i.slice(0, 3)] = 1; give(i[3], i[4]); fx('heal'); await say('', `You found ${i[4] > 1 ? i[4] + ' × ' : ''}${G.ITEMS[i[3]].n}.`); save(); };
 
@@ -189,7 +191,7 @@
       }
     }
   };
-  const meet = async (m) => { if (busy) return; busy = true; motes.splice(motes.indexOf(m), 1); fx('alert'); const r = await battle([G.make(m.sp, m.lvl)], 'wild', '', false, m.rare && 'old'); if (m.rare && r !== 'friend') await say('', 'The old light slips away between the shadows. It has not gone far. Come back, and it will still be somewhere here.'); if (motes.length < 3) spawn(3); busy = false; };
+  const meet = async (m) => { if (busy) return; busy = true; motes.splice(motes.indexOf(m), 1); fx('alert'); const r = await battle([G.make(m.sp, m.lvl)], 'wild', '', false, m.rare && 'old'); if (m.rare && r !== 'friend') await say('', 'The old light slips away between the shadows. It has not gone far. Come back, and it will still be somewhere here.'); const full = map().motes || 0; if (motes.length < full * 0.7) spawn(Math.ceil(full * 0.3)); busy = false; };
 
   // ---------- battle screen ----------
   const el = (e) => G.EL[e], tag = (e) => `<span class="tag" style="--c:${el(e).c}">${el(e).name}</span>`;
@@ -200,7 +202,7 @@
   const plates = (s) => { plate('pa', s.asp, s.alv, s.ahp, s.amax, s.a); plate('pf', s.fsp, s.flv, s.fhp, s.fmax, s.f); scene.a.sp = s.asp; scene.f.sp = s.fsp; };
   const intent = () => {
     const I = B.intent, e = $('intent'), M = I.k === 'move' && G.MOVES[I.move], big = M && M.cost >= 3;
-    e.className = big ? 'big' : ''; e.textContent = 'Next: ' + (I.k === 'gather' ? 'gathering glow' : I.k === 'guard' ? 'guarding' : I.k === 'salve' ? 'using a salve' : `${M.n}${big ? (M.daze ? ', a daze!' : ', heavy!') : ''}`); show('intent', !B.f.daze || true);
+    e.className = big ? 'big' : ''; e.textContent = 'Next: ' + (I.k === 'gather' ? 'gathering glow' : I.k === 'guard' ? 'guarding' : I.k === 'salve' ? 'using a salve' : I.k === 'swap' ? `sending in ${G.SPECIES[B.foes[I.to].sp].n}` : `${M.n}${big ? (M.daze ? ', a daze!' : ', heavy!') : ''}`); show('intent', !B.f.daze || true);
     if (B.f.daze) e.textContent = 'Dazed: loses its action';
   };
   const speak = (t) => { $('say').textContent = t; };
@@ -248,7 +250,7 @@
     crew();
     const ks = G.known(B.ally), fe = G.SPECIES[B.foe.sp].el;
     $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="${m.sig ? 'own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><kbd>${ks.indexOf(k) + 1}</kbd><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#6f86a0"><b><span>Guard</span><span>+1 ●</span></b><kbd>${ks.length + 1}</kbd><small>Take 60% less, save glow.</small></button>`;
-    $('tools').innerHTML = [['lamp', `Lamp<i>${B.kind === 'keeper' ? '' : `× ${lamps().reduce((n, k) => n + S.bag[k], 0)}`}</i>`, B.kind === 'keeper'], ['bag', 'Bag'], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Run', B.kind === 'keeper']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
+    $('tools').innerHTML = [['lamp', `Lamp<i>${B.kind === 'keeper' ? '' : `× ${lamps().reduce((n, k) => n + S.bag[k], 0)}`}</i>`, B.kind === 'keeper'], ['bag', `Bag<i>${B.items < 9 ? B.items + ' left' : ''}</i>`, B.items < 1], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Run', B.kind === 'keeper']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
     if (pc) { panel = $('fight').offsetHeight || panel; document.documentElement.style.setProperty('--panel', `${panel}px`); ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)'))?.focus({ preventScroll: true }); }
   };
   const choice = () => new Promise((res) => {
@@ -269,7 +271,7 @@
   const battle = async (foes, kind, name, smart, rank) => {
     const back = map().mood, song = kind === 'boss' ? 'bossfight' : rank ? 'fable' : /Ashby/.test(name) ? 'ashby' : smart ? 'warden' : name === 'Collector' ? 'collector' : kind === 'keeper' ? 'keeper' : 'fight', keeper = kind === 'keeper' && G.PEOPLE.find((p) => p.n === name && p.m === S.map && p.look), wipe = still ? 'plain' : kind === 'boss' ? 'ink' : rank ? 'rays' : smart ? 'warden' : kind === 'keeper' ? 'keeper' : G.WIPE[back] || 'reeds', busy0 = busy;
     busy = true; $('place').classList.remove('on'); show('dlg', false); show('walk', false); show('keys', false); G.audio.play(song, 0.56); fx('meet'); await cutaway(wipe); hints(); cut = null; busy = busy0;
-    mode = 'battle'; B = new G.Battle({ party: S.party, foes, kind, smart: smart ? 1 : 0, rank });
+    mode = 'battle'; B = new G.Battle({ party: S.party, foes, kind, smart: smart || kind === 'boss' ? 2 : kind === 'keeper' ? 1 : 0, rank });
     scene = { mood: back, a: { in: G.fast ? 1 : 0 }, f: { in: G.fast ? 1 : 0 }, pops: [], bits: [], hits: [], rank }; G.tidy(foes[0]?.sp, B?.a?.sp); foes.forEach((f) => (S.seen[f.sp] = 1));
     show('intent', false); show('walk', false); show('fight'); plates(B.snap()); $('rig').classList.add('fighting'); fit(); controls(); $('fight').classList.add('hush'); // the buttons keep their place, unseen, until it is your turn
     const foe = G.SPECIES[foes[0].sp].n, mine = G.SPECIES[B.ally.sp].n, first = rank ? `${foe}. ${rank === 'old' ? 'One of the old lights.' : 'It was only ever a story.'}` : kind === 'wild' ? (G.SPECIES[foes[0].sp].rare ? `A rare one! ${foe} looks up.` : `A wild ${foe} looks up.`) : kind === 'boss' ? `${name} blots out the stairs.` : `${name} ${smart ? 'raises a lantern. This one counts.' : 'wants to see your light.'}`;
@@ -304,7 +306,7 @@
   const goBack = () => { if ($('sx').hidden) return; fx('tap'); if (upTo) { const f = upTo; upTo = null; f(); } else closeSheet(); };
   $('sx').onclick = goBack;
   const inner = (title, up, b, html) => { $('st').textContent = title; upTo = up; b.innerHTML = html; b.scrollTop = 0; };
-  const line = (m) => { const max = G.stats(m).hp; return `<p>${tag(G.SPECIES[m.sp].el)} Level ${m.lvl}</p><div class="bar"><i style="width:${m.hp / max * 100}%;background:${hue(m.hp / max)}"></i></div><p>${m.hp > 0 ? `${m.hp}/${max} health` : 'Dimmed'}</p>`; };
+  const line = (m) => { const max = G.stats(m).hp; return `<p>${tag(G.SPECIES[m.sp].el)} Level ${m.lvl}${m.lvl >= G.cap() && m.lvl < 60 ? ', the limit for now' : ''}</p><div class="bar"><i style="width:${m.hp / max * 100}%;background:${hue(m.hp / max)}"></i></div><p>${m.hp > 0 ? `${m.hp}/${max} health` : 'Dimmed'}</p>`; };
   const partyBody = (use, ok, label) => (b) => { b.innerHTML = S.party.map((m, i) => card(m.sp, line(m), ok(m, i) ? label : '', i)).join(''); onpick(b, (k) => use(+k)); };
   const usable = (it, m) => { const I = G.ITEMS[it]; return I.heal ? m.hp > 0 && m.hp < G.stats(m).hp : I.revive ? m.hp <= 0 : false; };
   const thing = (k, h, p, btn, off) => `<div class="card thing"><img alt="" src="${G.itemURL(k)}"><div><h3>${h}</h3><p>${p}</p></div>${btn ? `<button data-k="${k}" ${off ? 'disabled' : ''}>${btn}</button>` : ''}</div>`;

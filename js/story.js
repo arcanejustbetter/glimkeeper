@@ -5,8 +5,8 @@
   // A keeper you can battle once. `see` is how many tiles ahead they spot you.
   const keeper = (id, m, x, y, dir, look, n, team, pay, before, after, extra = {}) => ({
     id, m, x, y, dir, look, n, see: extra.see ?? 3, foe: true, ...extra,
-    talk: async (g) => {
-      if (g.has('k_' + id)) return g.say(n, ...(extra.later || after));
+    team, pay, async talk(g) {
+      const { team, pay } = G.PEOPLE.find((p) => p.id === id); if (g.has('k_' + id)) return g.say(n, ...(extra.later || after));
       await g.say(n, ...before);
       if ((await g.fight(team, 'keeper', n, !!extra.warden)) !== 'win') return;
       g.set('k_' + id); g.shells(pay); await g.say(n, ...after, `${pay} shells change hands.`);
@@ -23,13 +23,13 @@
           await g.say('Orla', 'Up at last. Three nights the great lamp has been dead, and every night the dark comes further up the beach.', 'I kept that lamp for forty years. My knees will not do the stairs any more. Yours will.', 'You cannot walk the dark alone. These three are Glims: old lamplight that got up and wandered off. Take one.');
           const sp = await g.pickStarter();
           g.join(sp, 5); g.set('starter'); g.give('salve', 3); g.give('lamp', 5);
-          return g.say('Orla', `${G.SPECIES[sp].n}. Good. It chose you a while ago, I think.`, 'Three beacons feed the lamp: Reedmarsh, Kiln Hollow, Galehead. Light them in that order. Each has a warden who will not trust you until you earn it.', 'In a fight, watch what the other one is about to do. It will always show you. Guard when it winds up something big.', 'And take these: five Glimlamps. Wear a wild one down, throw a lamp, and hope. The weaker it is, the better your chances. Knock it out and it is gone.', 'If you are hurt or short of lamps, look for a Roost. Blue roof, big lantern. There is one just south of here, and one out in the marsh. They heal for nothing.', 'Reedmarsh is out past the west road. Be stubborn.');
+          return g.say('Orla', `${G.SPECIES[sp].n}. Good. It chose you a while ago, I think.`, 'Three beacons feed the lamp: Reedmarsh, Kiln Hollow, Galehead. Light them in that order. Each has a warden who will not trust you until you earn it, and each will bring a full team.', 'A Glim can only grow as bright as the coast around it. Light a beacon, and yours will have room to grow. Until then you will have to be clever instead.', 'In a fight, watch what the other one is about to do. It will always show you. Guard when it winds up something big.', 'And take these: five Glimlamps. Wear a wild one down, throw a lamp, and hope. The weaker it is, the better your chances. Knock it out and it is gone.', 'If you are hurt or short of lamps, look for a Roost. Blue roof, big lantern. There is one just south of here, and one out in the marsh. They heal for nothing.', 'Reedmarsh is out past the west road. Be stubborn.');
         }
         if (g.has('end')) return g.say('Orla', 'Ninety years of keepers, and none of us ever thought to look at what the lamp was casting behind it.', 'You did. That is the whole job, really.');
         if (g.has('gale')) return g.say('Orla', 'All three lit. Then the lighthouse door will open for you.', 'I should have told you. On the last night I saw something up there, in the shape the lamp throws. I ran. I left it alone in the dark.', 'If you can manage not to hate it, that may matter.');
         if (g.has('hollow')) return g.say('Orla', 'The north gate is clear. Galehead is steep, and Wren Halloran is steeper.');
         if (g.has('marsh')) return g.say('Orla', 'I saw Reedmarsh light up from the window. Kiln Hollow next: north through the marsh.');
-        return g.say('Orla', 'West road, over the marsh bridge. Find Tamsin.');
+        return g.say('Orla', 'West road, through the marsh and over the long bridges. Find Tamsin. It is further than it looks.');
       } },
     { id: 'dilys', m: 'shop', x: 4, y: 2, dir: 'd', look: ['#c98a2e', '#5a3324', '#c98d68'], n: 'Dilys', talk: async (g) => { await g.say('Dilys', 'Wicks, oil, small mercies. What do you need?'); await g.shop(); } },
     { id: 'bede', m: 'roost', x: 7, y: 2, dir: 'd', look: ['#6f8f4a', '#2c2430', '#8a5a3c'], n: 'Bede',
@@ -61,7 +61,7 @@
     { id: 'gloamaw', m: 'lamp', x: 6, y: 4, dir: 'd', mon: 'gloamaw', n: '', see: 3, foe: true, hide: (h) => h('end'),
       talk: async (g) => {
         await g.say('', 'The dark at the top of the stairs has a shape, and the shape is wearing the lamp as a crown.', 'It has been the shadow of this light for ninety years. Then one night, nobody was there.', 'It opens its mouth. A long way down, something is still burning.');
-        const r = await g.fight(T(['gloamaw', 20]), 'boss', 'Gloamaw');
+        const r = await g.fight(T(['gloamaw', G.GLOAMAW]), 'boss', 'Gloamaw');
         if (r === 'win' || r === 'friend') await g.ending(r);
       } },
   ];

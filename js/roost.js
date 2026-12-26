@@ -27,7 +27,8 @@
     M[room].t = [...INSIDE]; for (let i = P.length; i--;) if (P[i].m === room) P.splice(i, 1); const i = n++ % 4;
     P.push({ id: room + '_h', m: room, x: 5, y: 2, dir: 'd', look: LOOKS[i], n: healer, talk: talk(healer, line) }, { id: room + '_s', m: room, x: 8, y: 3, dir: 'd', look: SELL[i], n: seller, talk: async (g) => { await g.say(seller, g.has('dun') ? 'Star lamps are in. Do not ask how.' : g.has('fold') ? 'We have silver lamps now. They go quickly.' : g.has('sailed') ? 'Brass lamps, fresh off the boat. Luckier than the plain ones.' : 'Glimlamps, salves, something for burns. Never go out without lamps.'); await g.shop('roost'); } });
   };
-  for (const [id, [x, y, a, b, line]] of Object.entries(OUT)) {
+  for (const [id, [x0, y0, a, b, line]] of Object.entries(OUT)) {
+    const [x, y] = G.LANDS?.[id].inn || [x0, y0];
     const g = M[id].t.map((r) => [...r]), room = id + '_roost'; G.covered = (G.covered || []).concat(g.slice(y, y + 4).flatMap((r, j) => r.slice(x + (j > 2 ? 2 : 0), x + (j > 2 ? 3 : 5)).map((c) => [id, c]))); for (let i = 0; i < 5; i++) { g[y][x + i] = g[y + 1][x + i] = 'R'; g[y + 2][x + i] = i === 2 ? 'D' : 'H'; } const c = g[y + 3][x + 2]; if (G.SOLID.has(c) || G.GRASS.has(c)) g[y + 3][x + 2] = '.'; M[id].t = g.map((r) => r.join(''));
     M[id].exits[`${x + 2},${y + 2}`] = [room, 5, 6]; M[room] = { n: `${M[id].n} Roost`, mood: 'town', inside: 1, t: INSIDE, exits: { '5,7': [id, x + 2, y + 3] } }; open(id, room, a, b, line);
   }

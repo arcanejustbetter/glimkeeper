@@ -13,9 +13,9 @@
   cass.talk = async (g) => {
     if (!g.has('end')) return oldCass(g);
     if (!g.has('sailed')) await g.say('Cass', 'Saw it last night, just after you lit ours. A light, right across the water. Blinking.', 'Then six more, further in, one after another. Then all of them went out.', 'Somebody over there is in trouble, and you are the only keeper with a working lamp.');
-    if ((await g.ask('Cass', 'I can have you in Brasswick by morning.', ['Set sail', 'Not yet'])) === 0) { g.set('sailed'); await g.travel('brass', 3, 22); }
+    if ((await g.ask('Cass', 'I can have you in Brasswick by morning.', ['Set sail', 'Not yet'])) === 0) { g.set('sailed'); await g.travel('brass', 3, 33); }
   };
-  P.push({ id: 'cassb', m: 'brass', x: 2, y: 22, dir: 'r', look: cass.look, n: 'Cass', talk: async (g) => { if ((await g.ask('Cass', 'Home, or are you staying?', ['Stay here', 'Sail to Saltmere'])) === 1) await g.travel('saltmere', 19, 9); } });
+  P.push({ id: 'cassb', m: 'brass', x: 2, y: 22, dir: 'r', look: cass.look, n: 'Cass', talk: async (g) => { if ((await g.ask('Cass', 'Home, or are you staying?', ['Stay here', 'Sail to Saltmere'])) === 1) await g.travel('saltmere', 41, 23); } });
 
   // ---------- shops and roosts ----------
   const KEEP = { brass: ['Hobb', 'Marigold'], wex: ['Perpetua', 'Old Fenn'], fold: ['Lisk', 'Juniper'], cairn: ['Gudrun', 'Magnus'], dun: ['Yusra', 'Tomas'], vesper: ['Mr Ansel', 'Coralie'] };
@@ -63,7 +63,7 @@
   // ---------- keepers on the road ----------
   foe('mabry', 'toll', 10, 9, 'd', 1, 'Mabry', [['milestoat', 20], ['scuttlenut', 20]], 120, ['Eleven miles to Wexmoor! Twelve if I beat you, because you will be walking slower.'], ['Eleven it is.'], ['My Milestoat says you have come four hundred and six miles. Is that right?']);
   foe('linnet', 'toll', 34, 9, 'u', 1, 'Linnet', [['drumbee', 21], ['drumbee', 21], ['pennyfox', 22]], 130, ['We are a trio! Usually people clap!'], ['Tough crowd.'], ['The bees think you have good rhythm. They are being kind.']);
-  foe('alder', 'wood', 17, 33, 'l', 1, 'Alder', [['mushamble', 24], ['barkhound', 25]], 150, ['The posts are out. I will not go further in. But I will absolutely fight you about it.'], ['All right, braver than me.'], ['Three posts: far west, middle west, and east. Light them and the north path clears.']);
+  foe('alder', 'wood', 17, 33, 'l', 1, 'Alder', [['mushamble', 24], ['barkhound', 25]], 150, ['The posts are out. I will not go further in. But I will absolutely fight you about it.'], ['All right, braver than me.'], ['Five posts. Two in the west, one in the far corner past the split oak, two out east. Light all five and the north path clears.']);
   foe('hazel', 'wood', 12, 20, 'u', 2, 'Hazel', [['bulbeetle', 25], ['bulbeetle', 26]], 160, ['Shh! You will scare the... no, wait, they like you. That is annoying. Fight me.'], ['They still like you. Hmph.'], ['There is a hill in this wood that was not here last spring.']);
   foe('runa', 'pass', 18, 33, 'r', 1, 'Runa', [['mittenkin', 28], ['eiderdrake', 29]], 180, ['You look cold! Exercise!'], ['See? Warm!'], ['Left mitten is called Left. Right mitten has not been found.']);
   foe('tor', 'pass', 15, 23, 'u', 1, 'Tor', [['skarnling', 29], ['skarnling', 29], ['kettledrone', 30]], 190, ['They were standing on my roof this morning. Now they can stand on you.'], ['They respect you now. Watch your head.'], ['I am building a taller roof.']);
@@ -89,7 +89,7 @@
   who('f1', 'fold_h2', 5, 4, 'd', 'Rowan', ['There are lights older than the lamps. One for each sort of country: marsh, forge, headland, forest, ice, salt, sea.', 'They say you might walk a thousand nights before you see one. My aunt saw one on a Tuesday, buying onions.', 'The ones who know a place completely, every creature in it, seem to have better luck.'], 0, []);
 P.push({ id: 'f2', m: 'fold', x: 19, y: 15, dir: 'l', look: look(), n: 'Lantern-child Io', talk: async (g) => {
     if (g.has('io')) return g.say('Io', 'Seven lamps, seven sorts of flame! The forge, the harbour, the orchard, the mountain, the headland, the glass town, and ours.', 'It has to be a bit grown up first, or it just gets hot and cross. And you cannot un-light them, so be SURE.');
-    await g.say('Io', 'Terns roost on our lamps when they are late coming home. This one is only a chick, and it has taken to you.', 'It does not know what it is yet. Whichever town lamp it warms itself at, it turns into THAT.'); g.join('blanktern', 22); g.set('io'); await g.say('', 'A Blanktern hops into step beside you.', 'If your party is full, it will be waiting at the Roost.');
+    await g.say('Io', 'Terns roost on our lamps when they are late coming home. This one is only a chick, and it has taken to you.', 'It does not know what it is yet. Whichever town lamp it warms itself at, it turns into THAT.'); g.join('blanktern', 34); g.set('io'); await g.say('', 'A Blanktern hops into step beside you.', 'If your party is full, it will be waiting at the Roost.');
   } });
   who('c5', 'cairn_h2', 5, 4, 'd', 'Astrid', ['I write to my sister in Wexmoor. She does not answer. I expect she is busy.'], 'l_c5', ['She thought I had forgotten her. Two years! I am going down as soon as the pass is dry.']);
   who('c6', 'cairn', 19, 13, 'l', 'Snorri', ['It is not that high. You get used to it. Do not look over there.'], 0, []);
@@ -131,21 +131,21 @@ P.push({ id: 'f2', m: 'fold', x: 19, y: 15, dir: 'l', look: look(), n: 'Lantern-
     if (!g.has('q_post')) { await g.say(N, 'Dead letter office. Everything that could not be delivered, right back to the beginning. Some nights the shelves rustle.', 'Four of these people are still alive, you know. Wren on Galehead. Nettle in Wexmoor. Astrid in Highcairn. Farid in Dunmarrow.', 'I cannot leave the desk. Would you?'); g.set('q_post'); return g.say('', 'You take four very late letters.'); }
     if (left.length) return g.say(N, `Still to go: ${left.map((k) => G.LETTERS[k][0]).join(', ')}.`);
     await g.say(N, 'All four? You found all four?', 'Then why are the shelves... oh. Oh, look at that.'); await g.say('', 'Every letter in the room lifts at once. They fold, and fold again, and open their wings.');
-    await g.fable('epistrel', 36);
+    await g.fable('epistrel', 46);
   } });
   // 3. The four bells: a clockmaker's riddle, solved on the bells of Brasswick
   P.push({ id: 'clock', m: 'fold_h1', x: 5, y: 4, dir: 'd', look: look(), n: 'Ottilie Penn', talk: async (g) => {
     if (g.has('m_hourhare')) return g.say('Ottilie Penn', 'It looked at my best clock and laughed. I have never been so proud.');
     await g.say('Ottilie Penn', 'Brasswick\'s four bells are a clock. The largest ever made. It only strikes once, and only if you ring it in the right order.', 'My teacher left me this. "First, the one that sees the sun come up. Next, the one that has it at noon. Third, the one that watches it drown. Last, the one it never visits."', 'I am too old to go climbing about with bells. You do it.'); g.set('q_bells');
   } });
-  const ORDER = { '32,12': 1, '16,26': 2, '7,12': 3, '17,2': 4 }, SIDE = { '32,12': 'east', '16,26': 'south', '7,12': 'west', '17,2': 'north' };
+  const ORDER = { '32,23': 1, '16,37': 2, '7,23': 3, '17,13': 4 }, SIDE = { '32,23': 'east', '16,37': 'south', '7,23': 'west', '17,13': 'north' };
   G.bell = async (g, m, k) => {
     if (m === 'mile') { g.tide(); return g.say('', 'The bell rolls out over the flats. Somewhere underneath, something answers, and the water changes its mind.'); }
     const at = g.val('b_seq') || 0;
     if (!g.has('q_bells') || g.has('m_hourhare')) return g.say('', `The ${SIDE[k]} bell. It has a lovely voice.`);
     if (ORDER[k] !== at + 1) { g.val('b_seq', ORDER[k] === 1 ? 1 : 0); return g.say('', `The ${SIDE[k]} bell rings.`, ORDER[k] === 1 ? 'The note hangs in the air, waiting.' : 'The sound falls flat. Whatever was listening has stopped.'); }
     g.val('b_seq', at + 1); await g.say('', `The ${SIDE[k]} bell rings.`, ['The note hangs in the air, waiting.', 'The first note is still going. They fit together.', 'Three notes now. Every clock in Brasswick has stopped.', 'All four. It is, very briefly, exactly now.'][at]);
-    if (at === 3) { g.val('b_seq', 0); await g.fable('hourhare', 37); }
+    if (at === 3) { g.val('b_seq', 0); await g.fable('hourhare', 46); }
   };
   // 4. The unlit road: befriend three kinds of gloam, then knock on a door with no handle
   const GLOAM = ['quillbat', 'scrivampire', 'coffinch', 'jarling', 'gloamaw', 'knellusa'], dark = (g) => GLOAM.filter((k) => g.met(k)).length;
@@ -157,13 +157,13 @@ P.push({ id: 'f2', m: 'fold', x: 19, y: 15, dir: 'l', look: look(), n: 'Lantern-
     if (g.has('m_parasable')) return g.say('', 'Just a wall. A dry one, oddly.');
     if (!g.has('q_dark')) return g.say('', 'A door with no handle, set into the rock. It feels like being looked at.');
     if (dark(g) < 3) return g.say('', `The door considers you. You have earned the trust of ${dark(g)} kinds of gloam. It wants three.`);
-    await g.say('', 'You put your lantern down, and close the shutter.', 'It is completely dark. After a moment it stops being cold. Something has opened above your head, and it is not raining any more. It was never raining.'); await g.fable('parasable', 38);
+    await g.say('', 'You put your lantern down, and close the shutter.', 'It is completely dark. After a moment it stops being cold. Something has opened above your head, and it is not raining any more. It was never raining.'); await g.fable('parasable', 48);
   };
   G.fire = async (g) => {
     if (g.has('m_matchkin')) return g.say('', 'A ring of stones, warm to the touch.');
     if (!g.has('q_match')) return g.say('', 'A ring of blackened stones. Nobody has lit it in a very long time.');
     if (g.count('match') < 5) return g.say('', `A cold fire ring. You have ${g.count('match')} of the 5 matches.`);
-    await g.say('', 'You lay the five burnt matches in the ring, the way someone did once, in the rain.', 'There is no reason for them to catch.', 'They catch.'); await g.fable('matchkin', 34);
+    await g.say('', 'You lay the five burnt matches in the ring, the way someone did once, in the rain.', 'There is no reason for them to catch.', 'They catch.'); await g.fable('matchkin', 40);
   };
   const N = (h, k) => Object.keys(k).filter((x) => h('l_' + x)).length;
   G.QUESTS = [
@@ -173,8 +173,9 @@ P.push({ id: 'f2', m: 'fold', x: 19, y: 15, dir: 'l', look: look(), n: 'Lantern-
     { n: 'The unlit road', on: 'q_dark', done: 'm_parasable', who: 'an old woman in Highcairn', t: (h, g) => dark(g) < 3 ? `Befriend three kinds of gloam Glim: ${dark(g)} of 3.` : 'Go to the door with no handle in the Undercroft.' },
   ];
   const oldGoal = G.goal;
-  G.goal = (h) => !h('end') ? oldGoal(h) : !h('sailed') ? 'A light answered from across the water. Ask Cass at the Saltmere dock.' : h('vesper') ? 'The mainland is lit. Seek out the old lights and the fables.' : h('dun') ? 'Take the west causeway out of Brasswick, cross the Drowned Mile, and find Ashby in Vesper.' : h('k_c4') ? 'Hale is beaten. Go back to Warden Safiya in Dunmarrow.' : h('cairn') ? 'Go south from Brasswick to Dunmarrow, then shut down the Glassworks to its west.' : h('fold') ? 'Climb Snowmelt Pass to Highcairn and beat Warden Brannoch.' : h('wex') ? 'Go north through the Hollowwood, relighting its three posts, to Lanternfold.' : h('brass') ? 'Follow the Tollroad east to Wexmoor and find Warden Thorne.' : 'Find Warden Odalys in the big hall in Brasswick, then light the city lamp.';
+  G.goal = (h) => !h('end') ? oldGoal(h) : !h('sailed') ? 'A light answered from across the water. Ask Cass at the Saltmere dock.' : h('vesper') ? 'The mainland is lit. Seek out the old lights and the fables.' : h('dun') ? 'Take the west causeway out of Brasswick, cross the Drowned Mile, and find Ashby in Vesper.' : h('k_c4') ? 'Hale is beaten. Go back to Warden Safiya in Dunmarrow.' : h('cairn') ? 'Go south from Brasswick to Dunmarrow, then shut down the Glassworks to its west.' : h('fold') ? 'Climb Snowmelt Pass to Highcairn and beat Warden Brannoch.' : h('wex') ? 'Go north through the Hollowwood, relighting its five posts, to Lanternfold.' : h('brass') ? 'Follow the Tollroad east to Wexmoor and find Warden Thorne.' : 'Find Warden Odalys in the big hall in Brasswick, then light the city lamp.';
   P.find((p) => p.id === 'orla').talk = ((old) => async (g) => g.has('vesper') ? g.say('Orla', 'I read about it. Nine thousand lamps, and every one of them open. I always said you were stubborn.') : g.has('end') && !g.has('sailed') ? (await old(g), g.say('Orla', 'And something blinked back at us from over the water. Cass has a boat. I have a feeling.')) : old(g))(P.find((p) => p.id === 'orla').talk);
+  G.settle?.(); // everyone takes their place on the bigger maps (js/keepers.js)
   // Nobody should be standing half-hidden behind a tree
   for (const p of P) { const t = M[p.m].t, r = t[p.y + 1]; if (r && r[p.x] === '#' && p.y + 1 < t.length - 1) t[p.y + 1] = r.slice(0, p.x) + '.' + r.slice(p.x + 1); }
   // Roofs lean out over the row behind a building, so nobody waits there

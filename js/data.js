@@ -101,12 +101,12 @@
     return m;
   };
   G.need = (l) => Math.round(14 + l * 9 + Math.max(0, l - 17) ** 2 * 1.1);
-  G.reward = (foe, kind) => Math.round((10 + foe.lvl * 5) * (kind === 'wild' ? 1 : 1.4));
+  G.reward = (foe, kind) => Math.round((10 + foe.lvl * 5) * (kind === 'wild' ? 0.8 : 0.85));
   // Adds xp, returns what happened: level ups, new moves, and a growth if due.
   G.gain = (m, xp) => {
-    const out = [];
-    m.xp += xp;
-    while (m.xp >= G.need(m.lvl) && m.lvl < 60) {
+    const out = [], top = Math.min(60, G.cap?.() ?? 60); // nothing grows past what your lantern can hold until the next lamp is lit
+    if (m.lvl >= top) return out; m.xp += xp;
+    while (m.xp >= G.need(m.lvl) && m.lvl < top) {
       m.xp -= G.need(m.lvl);
       const before = G.stats(m).hp;
       m.lvl++;
@@ -122,6 +122,7 @@
         out.push({ t: 'grow', from, to: g[0] });
       }
     }
+    if (m.lvl >= top) m.xp = 0;
     return out;
   };
 })(globalThis.GK = globalThis.GK || {});
