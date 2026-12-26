@@ -59,6 +59,9 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 | `js/far.js`, `js/farart.js` | Act three's places: names and behaviour, then palettes, trees, houses, landmarks, skies and battle backdrops |
 | `js/story3.js` | Act three: the ferry, wardens, townspeople, forty-nine keepers, the Night Porter and the ending |
 | `js/data3.js` | Everything else about the second wave, one line each: element, build, where it lives, attack and idle, description, own move. Add a creature by drawing `B.name` and adding a line here |
+| `js/data5.js` | The 169 evolutions, one line each: who grows into whom, looks, own move. Level and strength are set per area at the head of each list |
+| `js/grow.js` | Turns those lines into species: element, build, rarity and old moves come from the smaller form |
+| `js/beasts_evo_*.js`, `js/kit2.js`, `js/dance3.js` | The grown forms drawn, the extra drawing tools they use, and their animations |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
 | `js/interiors.js` | Rooms, drawn whole by region and by trade |
 | `js/ui.js` | Pixel frames for panels and buttons, item pictures, the map |
@@ -96,6 +99,7 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 - Catching: wear a wild Glim down and throw a Glimlamp. The lamp list shows the real chance. Plain lamps (x1) are sold from the start; Brass (x1.5) after sailing, Silver (x2) once Lanternfold is lit, Star (x3) once Dunmarrow is. Old lights and fables run from about 1.5% with a plain lamp to 4.5% with a Star when nearly out, and never above 5%. `node tests/odds.cjs` and `node tests/hunt.cjs` measure it.
 - Roosts heal for free, swap Glims and sell lamps, health and cures. There is one in every town and on ten of the roads between (`js/roost.js`, which also holds every item and price).
 - Blanktern is the one creature with a choice: at level 22 or above, hold it to a lit lamp and it takes that flame for good. Kiln Hollow ember, Brasswick tide, Wexmoor moss, Highcairn stone, Galehead gale, Dunmarrow lumen, Lanternfold gloam. Set in `G.FLAMES`.
+- Everything grows up except the old lights, the fables and Gloamaw. A Glim that is already past its level grows up after the next battle you win. Grown forms are never found wild, and keepers' Glims grow up at the same levels as yours.
 - Fables come only from their quests, and can be retried.
 
 ## Art rules
