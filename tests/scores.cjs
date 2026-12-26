@@ -1,5 +1,5 @@
 // Reads every score as a musician would before playing it: bars that do not add up, tune notes that grind against the chord, leaps that go nowhere, parts too low or too high. Run: node tests/scores.cjs [song]
-const vm = require('vm'), fs = require('fs'), c = { console, Math, performance }; c.globalThis = c; vm.createContext(c); for (const f of ['mix', 'band', 'scores', 'scores2', 'scores3']) if (fs.existsSync(`js/${f}.js`)) vm.runInContext(fs.readFileSync(`js/${f}.js`, 'utf8'), c, { filename: f });
+const vm = require('vm'), fs = require('fs'), c = { console, Math, performance }; c.globalThis = c; vm.createContext(c); for (const f of ['mix', 'band', 'scores', 'scores2', 'scores3', 'scores4']) if (fs.existsSync(`js/${f}.js`)) vm.runInContext(fs.readFileSync(`js/${f}.js`, 'utf8'), c, { filename: f });
 const { band: B, SCORES } = c.GK, N = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], name = (m) => N[m % 12] + (Math.floor(m / 12) - 1); let bad = 0, only = process.argv[2]; const tunes = {};
 for (const [id, S] of Object.entries(SCORES)) {
   if (only && id !== only) continue; S.id = id; let C; try { C = B.compile(S); } catch (e) { console.log(id, '!!', e.message); bad++; continue; }
