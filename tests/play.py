@@ -38,7 +38,7 @@ BOT="""async (starter)=>{
  const lead=()=>D.S.party[0].lvl, note=t=>console.log('BOT '+t+' | party '+D.S.party.map(m=>m.sp+m.lvl).join(' ')+' | shells '+D.S.shells+' | battle turns '+turns);
  const train=async(map,l)=>{for(let n=0;n<90&&(lead()<l);n++){await to(map);if(D.S.party[0].hp<G.stats(D.S.party[0]).hp*.5){const o=D.S.map;await to('roost');await use(5,3);continue}const m=D.motes.filter(m=>path(m.x,m.y))[0];if(!m){D.enter(map,D.S.x,D.S.y);continue}fights++;D.motes.splice(D.motes.indexOf(m),1);D.motes.push(m);D.meet(m);await settle()}};
  const person=async id=>{for(let n=0;n<8&&!D.has('k_'+id);n++){const P=G.PEOPLE.find(p=>p.id===id);await to(P.m);await use(P.x,P.y);if(!D.has('k_'+id)){losses++;await to('roost');await use(5,3);await train({tamsin:'marsh',ignace:'hollow',wren:'gale'}[id]||P.m,lead()+1)}}};
- const S0=D; D.begin&&0; $('bNew').click(); await settle(); note('chose starter');
+ const S0=D; D.begin&&0; $('bNew').click(); await settle(); D.S.me=GK.me.random(true); note('chose starter');
  await to('shop'); await use(4,3); await to('cottage'); await use(4,4);
  await person('jory'); await train('marsh',7); note('trained'); await person('tamsin'); await use(3,6); note('marsh lit '+D.has('marsh'));
  await to('hollow'); await train('hollow',11); await person('ignace'); await use(12,1); note('hollow lit '+D.has('hollow'));

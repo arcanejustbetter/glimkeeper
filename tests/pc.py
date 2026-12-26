@@ -20,7 +20,7 @@ with sync_playwright() as p:
         else: pg.route('**/fonts.g*/**',lambda r:r.abort())
         K=pg.keyboard.press; W=pg.wait_for_timeout
         def shot(n): W(350); f=f'{out}/pc_{n}.png'; pg.screenshot(path=f); fs.append(f)
-        pg.goto(f'http://127.0.0.1:{srv.server_port}/'); W(1500); shot('title'); K('Space'); shot('start'); K('Enter'); W(1500); shot('orla'); 
+        pg.goto(f'http://127.0.0.1:{srv.server_port}/'); W(1500); shot('title'); K('Space'); shot('start'); K('Enter'); W(600); shot('maker'); pg.click('[data-a=done]'); W(1500); shot('orla'); 
         pg.evaluate(SAVE); shot('town')
         x=pg.evaluate("GK.dbg.S.x"); pg.keyboard.down('d'); W(500); pg.keyboard.up('d'); assert pg.evaluate("GK.dbg.S.x")>x,'D walks right'
         K('Escape'); shot('list'); assert pg.evaluate("GK.dbg.pause")==0; K('Enter'); shot('glims'); K('ArrowDown'); K('Enter'); shot('glim'); K('Escape'); K('Escape')
