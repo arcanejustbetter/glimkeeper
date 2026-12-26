@@ -1,7 +1,7 @@
 // Shapes the wild places and the towns, and writes them to js/lands.js. The plan of each place is drawn up here by hand, as rooms and the trails between them;
 // this works out the ground, puts keepers where the road is narrow, hides things in the dead ends, and checks you can get everywhere. Run: node art/lands.cjs [place]
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
-const SOLID = new Set('#~RHWVTBOCklkxXLSFGNPMKQJqAUZ'.split('')), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], NAME = { '1,0': 'r', '-1,0': 'l', '0,1': 'd', '0,-1': 'u' };
+const SOLID = new Set('#~RHWVTBOCklkxXLSFGNPMKQJqAUZ%'.split('')), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], NAME = { '1,0': 'r', '-1,0': 'l', '0,1': 'd', '0,-1': 'u' };
 class Land {
   constructor(w, h, fill, seed, o = {}) { Object.assign(this, { w, h, fill, floor: '.', grass: 'y', path: ':', over: 'b', ...o }); this.g = Array.from({ length: h }, () => Array(w).fill(fill)); this.s = seed * 7919 + 17; this.keep = new Set(); this.loot = []; this.stand = {}; this.houses = []; this.road = new Set(); }
   R() { return (this.s = (this.s * 48271) % 2147483647) / 2147483647; }
@@ -10,7 +10,7 @@ class Land {
   set(x, y, c) { if (this.ok(x, y)) this.g[y][x] = c; return this; }
   rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c); return this; }
   // a patch with an uneven edge
-  patch(x, y, rx, ry, c, over, rough = 0.16) { const a = this.R() * 6.3, b = this.R() * 6.3, d = this.R() * 6.3; for (let j = Math.floor(y - ry * 1.4); j <= y + ry * 1.4; j++) for (let i = Math.floor(x - rx * 1.4); i <= x + rx * 1.4; i++) { if (!this.ok(i, j, 1)) continue; const u = (i - x) / rx, v = (j - y) / ry, t = Math.atan2(v, u), r = 1 + rough * (Math.sin(2 * t + a) + 0.7 * Math.sin(3 * t + b) + 0.5 * Math.sin(5 * t + d)); if (u * u + v * v < r * r && (!over || over.includes(this.g[j][i])) && !(over !== true && this.keep.has(i + ',' + j) && SOLID.has(c))) this.g[j][i] = c; } return this; }
+  patch(x, y, rx, ry, c, over, rough = 0.16) { const a = this.R() * 6.3, b = this.R() * 6.3, d = this.R() * 6.3; for (let j = Math.floor(y - ry * 1.4); j <= y + ry * 1.4; j++) for (let i = Math.floor(x - rx * 1.4); i <= x + rx * 1.4; i++) { if (!this.ok(i, j, 1)) continue; const u = (i - x) / rx, v = (j - y) / ry, t = Math.atan2(v, u), r = 1 + rough * (Math.sin(2 * t + a) + 0.7 * Math.sin(3 * t + b) + 0.5 * Math.sin(5 * t + d)); if (u * u + v * v < r * r && (!over || over === true || over.includes(this.g[j][i])) && !(over !== true && this.keep.has(i + ',' + j) && SOLID.has(c))) this.g[j][i] = c; } return this; }
   room(x, y, rx, ry) { return this.patch(x, y, rx, ry, this.floor, this.fill + (this.also || '')); }
   // from point to point, never quite straight. Leaves a list of the cells down the middle
   line(pts, wob = 3) {
@@ -50,6 +50,8 @@ class Land {
   house(x, y, w, h, walls = 1) { this.rect(x, y, w, h - walls, 'R').rect(x, y + h - walls, w, walls, 'H').set(x + (w >> 1), y + h - 1, 'D'); this.houses.push([x, y, w, h]); return this; }
   // somewhere for a Roost: five wide, three deep, with a doorstep on the path
   roost(x, y) { this.rect(x - 1, y - 1, 7, 5, this.floor); for (let j = -1; j < 4; j++) for (let i = -1; i < 6; i++) this.keep.add(x + i + ',' + (y + j)); this.inn = [x, y]; return this; }
+  // something big to steer by: what it is, the ground it takes up, which way round
+  mark(kind, x, y, w, h, q = 0, near = 0) { if (near) { for (let r = 0; r <= near; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r) { const n = this.marks?.length || 0; this.mark(kind, x + i, y + j, w, h, q); if ((this.marks?.length || 0) > n) return this; this.missed--; } this.missed = (this.missed || 0) + 1; return this; } let bad = 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (this.keep.has(x + i + ',' + (y + j)) || !(this.floor + this.grass + 'yf' + (this.sky || '')).includes(this.at(x + i, y + j))) bad++; if (bad) { this.missed = (this.missed || 0) + 1; return this; } this.rect(x, y, w, h, '%'); for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) this.keep.add(x + i + ',' + (y + j)); (this.marks ??= []).push([kind, x, y, w, h, q]); return this; }
   put(c, ...pts) { for (const [x, y] of pts) { this.set(x, y, c); this.keep.add(x + ',' + y); } return this; }
   clear(x, y, rx = 1, ry = 1) { for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) if (this.ok(x + i, y + j, 1)) { this.set(x + i, y + j, this.floor); this.keep.add(x + i + ',' + (y + j)); } return this; }
   hide(...pts) { for (const [x, y] of pts) { let p = [x, y]; if (!this.pass(x, y, 1)) { outer: for (let r = 1; r < 6; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (this.pass(x + i, y + j, 1)) { p = [x + i, y + j]; break outer; } } this.loot.push(p); this.keep.add(p.join()); } return this; }
@@ -59,10 +61,10 @@ module.exports = { Land, SOLID, D4 };
 if (require.main === module) {
   const PLACES = require('./places.cjs'), only = process.argv[2] === 'pic' ? '' : process.argv[2], file = path.join(root, 'js/lands.js'), out = {}; let bad = 0;
   for (const [id, make] of Object.entries(PLACES)) { if (only && id !== only) continue; const t0 = Date.now(); let L; try { L = make(); } catch (e) { console.log(id, 'FAILED', e.message); bad++; continue; } const flat = L.out().join(''), walk = [...flat].filter((c) => !SOLID.has(c)).length, grass = [...flat].filter((c) => ',ghy'.includes(c)).length;
-    console.log(id.padEnd(9), `${L.w}x${L.h}`, 'walkable', walk, 'grass', grass, 'way through', (L.legs || []).map(([a, b]) => L.way(a, b)?.length ?? 'NONE').join('+'), 'keepers', Object.keys(L.stand).length, 'unavoidable', (L.shut || []).reduce((a, b) => a + b, 0) + '/' + (L.shut || []).length, 'hidden', L.loot.length, L.bad || '', Date.now() - t0 + 'ms'); if (L.bad) bad++;
+    console.log(id.padEnd(9), `${L.w}x${L.h}`, 'walkable', walk, 'grass', grass, 'way through', (L.legs || []).map(([a, b]) => L.way(a, b)?.length ?? 'NONE').join('+'), 'keepers', Object.keys(L.stand).length, 'unavoidable', (L.shut || []).reduce((a, b) => a + b, 0) + '/' + (L.shut || []).length, 'hidden', L.loot.length, L.bad || '', L.marks ? L.marks.length + ' marks' + (L.missed ? ', no room for ' + L.missed : '') : '', Date.now() - t0 + 'ms'); if (L.bad) bad++;
     for (const [x, y] of Object.values(L.stand)) for (let j = 0; j < 2; j++) if (',ghy'.includes(L.at(x, y + j))) L.set(x, y + j, L.floor); // nobody waits up to their eyes in the grass
     if (L.spots?.match && !L.pass(...L.spots.match, 1)) { const m = L.spots.match, F = L.flood(...Object.values(L.arrive)[0], 1); L.spots.match = [...F.keys()].map((k) => k.split(',').map(Number)).filter(([x, y]) => !L.loot.some((p) => p[0] === x && p[1] === y) && !L.road.has(x + ',' + y + ',' + L.path)).sort((a, b) => Math.hypot(a[0] - m[0], a[1] - m[1]) - Math.hypot(b[0] - m[0], b[1] - m[1]))[0]; }
-    out[id] = { t: L.out(), exits: L.exits, stand: L.stand, loot: L.loot, inn: L.inn, spots: L.spots, gates: L.gates, sign: L.sign, off: L.off, rooms: L.rooms, arrive: L.arrive, home: L.home }; }
+    out[id] = { t: L.out(), exits: L.exits, stand: L.stand, loot: L.loot, inn: L.inn, spots: L.spots, gates: L.gates, sign: L.sign, off: L.off, rooms: L.rooms, arrive: L.arrive, home: L.home, marks: L.marks }; }
   if (process.argv.includes('pic')) fs.writeFileSync('/tmp/lands.json', JSON.stringify(out));
   if (!only) fs.writeFileSync(file, '// Written by art/lands.cjs from the plans in art/places.cjs. Change those, not this.\n(globalThis.GK = globalThis.GK || {}).LANDS = {\n' + Object.entries(out).map(([k, v]) => `${k}: { ${Object.entries(v).filter(([, x]) => x !== undefined).map(([n, x]) => n === 't' ? 't: [\n' + x.map((r) => "'" + r + "'").join(',\n') + ']' : `${n}: ${JSON.stringify(x)}`).join(', ')} }`).join(',\n') + '\n};\n');
   process.exitCode = bad ? 1 : 0;

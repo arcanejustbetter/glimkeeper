@@ -47,14 +47,26 @@
     });
     const x = c.getContext('2d'); G.text(x, 'N', 284, 186, '#ffd266', INK, true); return (land[act2] = c);
   };
-  G.chart = (o) => { // o: act2, here, been(), next(), lit()
-    const c = canvas(312, 232), x = c.getContext('2d'), r = (a, b, w, h, k) => { x.fillStyle = k; x.fillRect(a, b, w, h); }, MP = G.MAPS; x.drawImage(terrain(!!o.act2), 0, 0);
-    for (const [a, b, sea] of G.ROADS) if (o.been(a) && (o.been(b) || o.next(b))) { const [X, Y] = MP[a].at, [U, V] = MP[b].at, n = Math.max(1, Math.round(Math.hypot(U - X, V - Y) / 5)); for (let i = 1; i < n; i++) { const p = Math.round(X + (U - X) * i / n + Math.sin(i / n * 3.14) * 4 * (X % 2 ? 1 : -1)), q = Math.round(Y + (V - Y) * i / n); if (!o.been(b) && i % 2) continue; r(p - 1, q - 1, 3, 3, INK); r(p, q, 1, 1, sea ? '#a8f0f0' : '#fff0b8'); } }
-    const spots = Object.keys(MP).filter((m) => MP[m].at && (o.been(m) || o.next(m)));
+  // the far side: a black sea with a wood, a drowned palace and a barrow in it, then cloud, then nothing
+  const beyond = () => {
+    if (land.far) return land.far; const w = 312, h = 232, m = canvas(w, h).getContext('2d', { willReadFrequently: true }), shape = (d, c) => { m.fillStyle = c; m.fill(new Path2D(d)); };
+    shape('M22 206l10-24 26-16 24-18 30-6 14 14-8 24-26 14-14 20-30 8z', '#010000'); shape('M26 128l10-12 24-4 10 12-6 16-26 6z', '#020000'); shape('M84 112l12-24 28-12 26 8 34 6 18 22-10 20-34 8-30-10-24 2z', '#030000'); shape('M196 92l-8-10 12-16 20-4 16-14 14 8-2 18-20 18z M150 48l8-14 22-10 26 4 6 14-14 14-32 4z', '#040000'); shape('M232 36l10-18 22-6 22 10 2 18-16 12-26-2z', '#050000');
+    const d = m.getImageData(0, 0, w, h).data, at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : ((q) => (d[q + 3] > 128 ? d[q] : 0))((Math.min(h - 1, Math.max(0, y + Math.round(Math.sin(x * 0.29) * 1.6))) * w + Math.min(w - 1, Math.max(0, x + Math.round(Math.sin(y * 0.33) * 1.6)))) * 4)), C = [null, ['#5a8574', '#4a7264', '#76a48e'], ['#5fa8b0', '#4c929c', '#8accc8'], ['#9a7a6c', '#84665c', '#b89684'], ['#d8e0f4', '#bccaec', '#ffffff'], ['#6458a8', '#52478f', '#8a7cd0']];
+    return (land.far = draw(w, h, (r) => {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = at(x, y); if (k) { const n = rnd(x >> 1, y >> 1); r(x, y, 1, 1, !at(x, y + 1) ? '#1c1438' : !at(x, y + 2) ? '#4a3c5c' : !at(x, y - 1) || !at(x - 1, y) ? '#fbf0cc' : n < 0.1 ? C[k][1] : n > 0.92 ? C[k][2] : C[k][0]); } else { const up = 1 - y / h + x / w * 0.5 + (rnd(x >> 1, y >> 1, 8) - 0.5) * 0.16, n = rnd(x, y, 3); r(x, y, 1, 1, up > 0.85 ? (n > 0.985 ? '#fff0b8' : n > 0.97 ? '#8a7cd0' : '#17123c') : up > 0.55 ? (n > 0.99 ? '#c8b8ff' : '#211c54') : (Math.sin(x * 0.4 + y * 1.7) > 0.96 ? '#3c4f94' : '#2a3274')); } }
+      for (let i = 0; i < 46; i++) { const x = 30 + (rnd(i, 1) * 84 | 0), y = 150 + (rnd(i, 2) * 60 | 0); if (at(x, y) !== 1 || at(x, y + 3) !== 1) continue; r(x - 1, y - 4, 4, 3, '#33506a'); r(x, y - 5, 2, 1, '#5a7a8c'); r(x, y - 1, 1, 2, '#3a2a44'); }
+      for (let i = 0; i < 8; i++) { r(108 + i * 5, 118 - (i % 2), 1, 5 + (i === 3 ? 2 : 0), '#f0e4c8'); r(109 + i * 5, 117 - (i % 2), 1, 2, '#f0e4c8'); } r(148, 90, 9, 2, '#5a4460'); r(150, 87, 5, 3, '#5a4460'); r(151, 85, 3, 2, '#e8602f'); for (const x of [34, 42, 58]) { r(x, 118, 2, 7, '#d8f4ec'); r(x - 1, 117, 4, 1, '#ffffff'); }
+      r(1, 1, w - 2, 2, '#caa24a'); r(1, h - 3, w - 2, 2, '#caa24a'); r(1, 1, 2, h - 2, '#caa24a'); r(w - 3, 1, 2, h - 2, '#caa24a');
+    }));
+  };
+  G.chart = (o) => { // o: far, act2, here, been(), next(), lit()
+    const c = canvas(312, 232), x = c.getContext('2d'), r = (a, b, w, h, k) => { x.fillStyle = k; x.fillRect(a, b, w, h); }, MP = G.MAPS; x.drawImage(o.far ? beyond() : terrain(!!o.act2), 0, 0); const mine = (m) => !!MP[m].far === !!o.far;
+    for (const [a, b, sea] of G.ROADS) if (mine(a) && mine(b) && o.been(a) && (o.been(b) || o.next(b))) { const [X, Y] = MP[a].at, [U, V] = MP[b].at, n = Math.max(1, Math.round(Math.hypot(U - X, V - Y) / 5)); for (let i = 1; i < n; i++) { const p = Math.round(X + (U - X) * i / n + Math.sin(i / n * 3.14) * 4 * (X % 2 ? 1 : -1)), q = Math.round(Y + (V - Y) * i / n); if (!o.been(b) && i % 2) continue; r(p - 1, q - 1, 3, 3, INK); r(p, q, 1, 1, sea ? '#a8f0f0' : '#fff0b8'); } }
+    const spots = Object.keys(MP).filter((m) => MP[m].at && mine(m) && (o.been(m) || o.next(m)));
     for (const m of spots) { const [X, Y] = MP[m].at, un = !o.been(m), lit = o.lit(m); if (un) { r(X - 4, Y - 5, 9, 11, INK); r(X - 3, Y - 4, 7, 9, '#6a6488'); G.text(x, '?', X, Y - 3, '#fbf0cc', null, true); } else if (MP[m].town) { const roof = lit ? '#e8ae45' : '#8a7fa8'; for (const [a, b] of [[-7, 0], [0, -4]]) { r(X + a - 1, Y + b + 1, 10, 8, INK); for (let j = 0; j < 5; j++) r(X + a + 3 - j - 1, Y + b - 3 + j, j * 2 + 4, 1, INK); r(X + a, Y + b + 2, 8, 6, '#f3dfb2'); for (let j = 0; j < 4; j++) r(X + a + 3 - j, Y + b - 2 + j, j * 2 + 2, 1, roof); r(X + a, Y + b + 2, 8, 1, mix(roof, INK, 0.35)); r(X + a + 3, Y + b + 4, 2, 4, lit ? '#ffdf80' : '#4a3a5a'); } } else { r(X - 3, Y - 2, 7, 5, INK); r(X - 2, Y - 3, 5, 7, INK); r(X - 2, Y - 2, 5, 5, lit ? '#ffd266' : '#f3dfb2'); r(X - 1, Y - 1, 3, 3, lit ? '#fff6d0' : '#b8a48a'); } }
     const SIDE = { gale: [16, -3], hollow: [0, -14], marsh: [-2, 8], under: [-6, -14], glass: [0, 9], mile: [0, 8] };
     for (const m of spots) if (o.been(m) && (MP[m].town || m === o.here)) { const [X, Y] = MP[m].at, [a, b] = SIDE[m] || [0, 10], n = MP[m].n.replace('The ', ''), w = G.textWidth(n); let cx = X + a + (m === 'gale' ? w / 2 - 6 : 0); cx = Math.max(w / 2 + 3, Math.min(309 - w / 2, cx)); G.text(x, n, cx, Y + b, m === o.here ? '#ffd266' : '#ffffff', INK, true); }
-    if (MP[o.here]?.at) { const [X, Y] = MP[o.here].at, y = Y - 17; r(X - 4, y - 1, 9, 6, INK); r(X - 2, y + 5, 5, 3, INK); r(X - 1, y + 8, 3, 1, INK); r(X - 3, y, 7, 4, '#e8503f'); r(X - 1, y + 4, 3, 2, '#e8503f'); r(X, y + 6, 1, 2, '#e8503f'); r(X - 2, y, 2, 2, '#ffc0a8'); }
+    if (MP[o.here]?.at && mine(o.here)) { const [X, Y] = MP[o.here].at, y = Y - 17; r(X - 4, y - 1, 9, 6, INK); r(X - 2, y + 5, 5, 3, INK); r(X - 1, y + 8, 3, 1, INK); r(X - 3, y, 7, 4, '#e8503f'); r(X - 1, y + 4, 3, 2, '#e8503f'); r(X, y + 6, 1, 2, '#e8503f'); r(X - 2, y, 2, 2, '#ffc0a8'); }
     return c;
   };
 })(globalThis.GK = globalThis.GK || {});

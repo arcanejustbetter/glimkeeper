@@ -97,6 +97,6 @@
       'WwwwwwwwwwwwW', 'WwwwwwwwwwwwW', 'WwwwwwwwwwwwW', 'WwwwwwwwwwwwW', 'WWWWWWDWWWWWW'],
       exits: { '6,9': ['gale', 10, 5] } },
   };
-  G.SOLID = new Set('#~RHWVTBOCklkxXLSFG'.split(''));
+  G.SOLID = new Set('#~RHWVTBOCklkxXLSFG%'.split(''));
   G.GRASS = new Set([',', 'g', 'h']);
 })(globalThis.GK = globalThis.GK || {});

@@ -119,6 +119,6 @@
   const room = (mid) => ['WWWWWWWWWWW', 'WVVWWOWWVVW', 'WwwwwwwwwwW', ...mid, 'WwwwwwwwwwW', 'WWWWWDWWWWW'];
   const IN = { shop: ['Chandlery', ['WTTTTTTTwwW', 'WwwwwwwwwwW', 'WwwwwwwwTwW']], roost: ['The Roost', ['WwBwBwBwBwW', 'WwwwwwwwwwW', 'WwwwwwwwwwW']], hall: ["Warden's hall", ['WTwwwwwwwTW', 'WwwwwwwwwwW', 'WTwwwwwwwTW']], post: ['Dead letter office', ['WTTTTTTTwwW', 'WwwwwwwwwwW', 'WQQwwwwwQQW']], works: ['The Lampworks', ['WQwwwwwwwQW', 'WQwwwwwwwQW', 'WQwwwwwwwQW']], circuit: ['Circuit house', ['WTTTTTTTTwW', 'WwwwwwwwwwW', 'WwwwwwwwwwW']] };
   const H = [['WwwTTwwwwwW', 'WwwwwwwwBwW', 'WwwwwwwwBwW'], ['WwwwwwwTTwW', 'WBwwwwwwwwW', 'WBwwwwwwwwW'], ['WBwBwwwTwwW', 'WwwwwwwTwwW', 'WwwwwwwwwwW']];
-  let hi = 0;
+  G.INDOORS = IN; let hi = 0;
   for (const id of ['brass', 'wex', 'fold', 'cairn', 'dun', 'vesper']) for (const [r, x, y] of M[id].doors) { const [n, mid] = IN[r] || ['A house', H[hi++ % 3]]; M[`${id}_${r}`] = { n: r === 'hall' ? `${M[id].n} hall` : n, mood: M[id].mood === 'vesper' ? 'city' : 'town', inside: 1, t: room(mid), exits: { '5,7': [id, x, y] } }; }
 })(globalThis.GK = globalThis.GK || {});

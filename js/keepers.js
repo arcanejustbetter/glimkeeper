@@ -155,6 +155,7 @@ vesper_h10|Baby Ines's father|She will not sleep. None of the babies here will s
   const STREET = { brass1: [23, 25, 'd', 3], brass2: [8, 37, 'r', 3], brass3: [36, 18, 'd', 4], brass4: [47, 25, 'l', 4] };
 
   G.settle = () => {
+    const F = G.FAR || { road: {}, lines: '', homes: '', finds: {}, signs: {} }; Object.assign(ROAD, F.road); Object.assign(FINDS, F.finds); Object.assign(SIGNS, F.signs);
     const P = G.PEOPLE, M = G.MAPS, L = G.LANDS, find = (id) => P.find((p) => p.id === id), clean = (s) => s.split(' / ');
     const key = (k, f) => { const [m, x, y] = k.split(','); return f(m, +x, +y); };
     // 1. everybody in a town moves with it
@@ -165,13 +166,13 @@ vesper_h10|Baby Ines's father|She will not sleep. None of the babies here will s
     // 2. keepers take up their new places, with new teams
     const place = {}; for (const [m, l] of Object.entries(L)) for (const [id, s] of Object.entries(l.stand)) place[id] = [m, ...s]; for (const [id, s] of Object.entries(STREET)) place[id] = ['brass', ...s];
     const team = (id, spec, lv) => { const m = place[id]?.[0], ks = spec.split(' '), [lo, hi] = ROAD[m] || [5, 5], t = m && L[m].stand[id] ? G.depth(m, place[id][1], place[id][2]) : 0; const at = lv || ks.map((_, i) => Math.round(lo + (hi - lo) * t) + (i === ks.length - 1 && ks.length > 1 ? 1 : 0)); return ks.map((k, i) => { let s = k; for (let q = 0; q < 2; q++) { const g = G.SPECIES[s]?.grow; if (g && at[i] >= g[1]) s = g[0]; } if (!G.SPECIES[s]) throw Error('no Glim called ' + k); return [s, at[i]]; }); };
-    for (const row of LINES.trim().split('\n')) {
+    for (const row of (LINES + F.lines).trim().split('\n')) {
       const f = row.replace(/^=/, '').split('|'), lv = (s) => (s?.[0] === '!' ? s.slice(1).split(' ')[0].split(',').map(Number) : 0);
       if (row[0] === '=') { const p = find(f[0]); p.team = team(f[0], f[1], lv(f[2])); const top = Math.max(...p.team.map((x) => x[1])); p.pay = Math.max(p.pay, top * (p.warden ? 16 : 6)); }
       else { const [id, name, sp, a, b, c] = f, l = lv(a), text = l ? a.slice(a.indexOf(' ') + 1) : a, [m, x, y, d, see] = place[id], t = team(id, sp, l); P.push(G.keeper(id, m, x, y, d, look(), name, t, Math.max(...t.map((q) => q[1])) * 6, clean(text), clean(b), { see, later: clean(c) })); }
     }
     for (const p of P) { const s = place[p.id]; if (!s || STREET[p.id]) continue; Object.assign(p, { x: s[1], y: s[2], dir: s[3], see: s[4] }); if (s[5]) p.moved = s[5]; }
     // 3. the new front doors
-    for (const row of HOMES.trim().split('\n')) { const [room, name, text, gift] = row.split('|'), f = 'g_' + room; P.push({ id: room, m: room, x: 5, y: 4, dir: 'd', look: look(), n: name, talk: async (g) => { await g.say(name, ...clean(text)); if (!gift || g.has(f)) return; const [k, q] = gift.split(' '); g.set(f); g.give(k, +q); await g.say('', `${name} presses ${q > 1 ? q + ' × ' : 'a '}${G.ITEMS[k].n} into your hand.`); } }); }
+    for (const row of (HOMES + F.homes).trim().split('\n')) { const [room, name, text, gift] = row.split('|'), f = 'g_' + room; P.push({ id: room, m: room, x: 5, y: 4, dir: 'd', look: look(), n: name, talk: async (g) => { await g.say(name, ...clean(text)); if (!gift || g.has(f)) return; const [k, q] = gift.split(' '); g.set(f); g.give(k, +q); await g.say('', `${name} presses ${q > 1 ? q + ' × ' : 'a '}${G.ITEMS[k].n} into your hand.`); } }); }
   };
 })(globalThis.GK = globalThis.GK || {});

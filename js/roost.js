@@ -18,7 +18,7 @@
 
   const M = G.MAPS, P = G.PEOPLE;
   // wild country gets Roosts too: the corner of the house. Its door opens onto the road
-  const OUT = { marsh: [9, 11, 'Hob', 'Sedge', 'Mind the wet floor. It is always wet.'], gale: [12, 14, 'Nerys', 'Gull', 'Hold the door, or the wind has it.'], toll: [26, 5, 'Tolly', 'Penn', 'Half way to anywhere. Sit down.'], wood: [18, 27, 'Alder', 'Moth', 'You came through the trees? In the dark? Sit.'], pass: [14, 19, 'Brida', 'Flint', 'Boots off, frost out, fire is there.'], salt: [20, 10, 'Zafi', 'Dune', 'Shade, water, and a chair. In that order.'], mile: [42, 5, 'Wrack', 'Kittiwake', 'You have about an hour before the road goes under.'] };
+  const OUT = { marsh: [9, 11, 'Hob', 'Sedge', 'Mind the wet floor. It is always wet.'], gale: [12, 14, 'Nerys', 'Gull', 'Hold the door, or the wind has it.'], toll: [26, 5, 'Tolly', 'Penn', 'Half way to anywhere. Sit down.'], wood: [18, 27, 'Alder', 'Moth', 'You came through the trees? In the dark? Sit.'], pass: [14, 19, 'Brida', 'Flint', 'Boots off, frost out, fire is there.'], salt: [20, 10, 'Zafi', 'Dune', 'Shade, water, and a chair. In that order.'], mile: [42, 5, 'Wrack', 'Kittiwake', 'You have about an hour before the road goes under.'], briar: [50, 46, 'Bramwell', 'Rosehip', 'We are the only house in this wood that is just a house. Come in, come in.'], cinder: [52, 48, 'Aska', 'Ember', 'That is not thunder, it is the floor. Sit, sit.'], storm: [67, 42, 'Fleece', 'Mizzle', 'It is a cloud, but it is a very well made cloud.'] };
   const LOOKS = [['#d8604a', '#5a3324', '#f0c8a0'], ['#d8604a', '#e6e0dc', '#a8714c'], ['#d8604a', '#2c2430', '#8a5a3c'], ['#d8604a', '#c98a2e', '#e8b088']], SELL = [['#3f8a8a', '#7a4a2a', '#e8b088'], ['#3f8a8a', '#2c2430', '#c98d68'], ['#3f8a8a', '#e8c46a', '#f0c8a0'], ['#3f8a8a', '#a8444a', '#a8714c']];
   const INSIDE = ['WWWWWWWWWWW', 'WVVWWOWWVVW', 'WwwwwwwwwwW', 'WBwwTTTwwwW', 'WwwwwwwwTTW', 'WBwwwwwwwwW', 'WwwwwwwwwwW', 'WWWWWDWWWWW'];
   const talk = (n, line) => async (g) => { const k = await g.ask(n, line, ['Rest my Glims', 'Swap Glims', 'Nothing, thank you']); if (k === 0) await g.rest(n); else if (k === 1) await g.roost(); };
@@ -33,6 +33,6 @@
     M[id].exits[`${x + 2},${y + 2}`] = [room, 5, 6]; M[room] = { n: `${M[id].n} Roost`, mood: 'town', inside: 1, t: INSIDE, exits: { '5,7': [id, x + 2, y + 3] } }; open(id, room, a, b, line);
   }
   open('saltmere', 'roost', 'Bede', 'Tansy', 'Tired Glims by the hearth, resting ones on the beds. What will it be?');
-  const T2 = { brass: ['Corrin', 'Pell'], wex: ['Maud', 'Barley'], fold: ['Lio', 'Wick'], cairn: ['Astrid', 'Rime'], dun: ['Yusra', 'Sable'], vesper: ['Aurelio', 'Vane'] };
+  const T2 = { brass: ['Corrin', 'Pell'], wex: ['Maud', 'Barley'], fold: ['Lio', 'Wick'], cairn: ['Astrid', 'Rime'], dun: ['Yusra', 'Sable'], vesper: ['Aurelio', 'Vane'], moth: ['Eiderdown', 'Gossamer'], wyrm: ['Solveig', 'Knut'], hook: ['Alto', 'Zephyrine'] };
   for (const id in T2) { open(id, id + '_roost', ...T2[id], 'Warm beds, quiet Glims. What will it be?'); M[id + '_roost'].n = `${M[id].n} Roost`; } M.roost.n = 'Saltmere Roost';
 })(globalThis.GK = globalThis.GK || {});
