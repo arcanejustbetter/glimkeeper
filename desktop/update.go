@@ -157,6 +157,9 @@ func (k *keeper) spoil() {
 	os.Remove(k.at("game.zip"))
 	os.Rename(k.at("before.zip"), k.at("game.zip"))
 	k.note.V, k.note.Tries, k.note.Fine = 0, 0, false
+	if g := k.stored(); g != nil { // only a game that had started properly is ever kept as the one before
+		k.note.V, k.note.Fine = g.V, true
+	}
 	k.save()
 }
 

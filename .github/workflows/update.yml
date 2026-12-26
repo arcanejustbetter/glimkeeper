@@ -32,6 +32,7 @@ jobs:
           /tmp/py/bin/python tests/update.py /tmp/exe
       - name: Pack it
         run: |
+          (cd desktop && go test -mod=mod -modfile=/tmp/exe/build.mod .)
           python3 desktop/build.py /tmp/libs out pack
           python3 desktop/build.py /tmp/libs out
       - name: Send it out

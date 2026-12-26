@@ -16,9 +16,9 @@ import (
 func packOf(v int64) []byte {
 	var b bytes.Buffer
 	z := zip.NewWriter(&b)
-	for n, s := range map[string]string{"version.json": fmt.Sprintf(`{"v":%d,"shell":1,"from":"a/b"}`, v), "index.html": "hi", "js/game.js": fmt.Sprint(v)} {
-		w, _ := z.Create(n)
-		w.Write([]byte(s))
+	for _, f := range [][2]string{{"version.json", fmt.Sprintf(`{"v":%d,"shell":1,"from":"a/b"}`, v)}, {"index.html", "hi"}, {"js/game.js", fmt.Sprint(v)}} {
+		w, _ := z.Create(f[0])
+		w.Write([]byte(f[1]))
 	}
 	z.Close()
 	return b.Bytes()

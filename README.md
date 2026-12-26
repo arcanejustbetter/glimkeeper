@@ -155,3 +155,12 @@ Every creature is drawn in the handheld mode of the painter in `js/ink.js`: abou
 In battle, `G.HOME` holds where the two sides stand. `js/game.js` sets it from the window's width, and moves the other side further up the field as far as its height allows (`G.tall`). Effects read it, so nothing about the distance is written into a move.
 
 Rares: every wild place has four, a dragon and a ghost or spirit among them. `G.RARE` in `js/data3.js` is the chance (0.05) that a wild Glim is one particular rare, so one in five is some rare. They are not marked on the map. Old lights stay at 1 in 1,000.
+
+## Updates
+
+Every push to the main branch is sent out to everyone who has `Glimkeeper.exe` (`.github/workflows/update.yml`). GitHub checks the game, packs it and makes a release; if a check fails, nothing goes out. The program looks for a new release when it opens and every half hour, and swaps to it on the title screen, never in the middle of a game. Saves are not touched. An update that will not start is undone by itself.
+
+- The repository has to be public, or the program cannot download from it. Its name is built into the program (`GLIM_REPO` or `desktop/repo.txt`).
+- The newest program for new players is always at `releases/latest/download/Glimkeeper.exe`.
+- To stop a bad release: delete it on GitHub before people open the game, or push a fix. The program never goes back to an older version by itself unless the new one will not start.
+- If you change the program itself (the `.go` files) in a way new games depend on, raise `SHELL` in `desktop/update.go`: old programs then tell people to get the new exe.
