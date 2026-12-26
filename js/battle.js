@@ -104,10 +104,9 @@
         const xp = G.reward(this.foe, this.kind);
         this.party.forEach((m, i) => {
           const gap = Math.min(1.3, Math.max(0.05, ((this.foe.lvl + 3) / (m.lvl + 3)) ** 4)); // strong Glims learn little from weak foes
-          const late = G.due(m); if (late.length) this.ev('xp', { i, xp: 0, res: late, text: `Something is happening to ${G.SPECIES[late[0].from].n}.` });
           if (m.lvl >= Math.min(G.TOP, G.cap?.() ?? G.TOP)) { if (this.used.has(i) && !this.told && m.lvl < G.TOP) { this.told = 1; this.ev('msg', { text: `${G.SPECIES[m.sp].n} cannot burn any brighter until ${G.why?.() || 'another lamp is lit'}.` }); } return; }
-          const got = Math.max(1, Math.round((this.used.has(i) ? xp : xp * 0.5) * gap)), res = G.gain(m, got);
-          if (this.used.has(i) || res.length) this.ev('xp', { i, xp: got, res, text: `${G.SPECIES[res.find((r) => r.t === 'grow')?.from || m.sp].n} gains ${got} experience.` });
+          const got = Math.max(1, Math.round((this.used.has(i) ? xp : xp * 0.5) * gap)), res = G.gain(m, got, true); // nobody changes shape in the middle of a fight: see `growUp` in game.js
+          if (this.used.has(i) || res.length) this.ev('xp', { i, xp: got, res, text: `${G.SPECIES[m.sp].n} gains ${got} experience.` });
         });
         this.used = new Set([this.ai]);
         const next = this.foes.map((m, i) => [i, m]).filter(([, m]) => m.hp > 0).map(([i, m]) => [i, this.smart > 1 ? this.match(m, this.ally) : -i]).sort((x, y) => y[1] - x[1])[0];

@@ -15,7 +15,7 @@
   const heal1 = (s) => { if (s.me) s.me = G.me.tidy(s.me); s.been ??= { saltmere: 1, ...(s.flags.marsh || s.flags.k_dot || s.flags.k_abel || s.flags.k_tamsin ? { marsh: 1 } : {}), ...(s.flags.marsh ? { hollow: 1 } : {}), ...(s.flags.hollow ? { gale: 1 } : {}) }; s.home ??= 'roost'; s.tide ??= 0; if (s.flags.starter && !s.lamps) s.bag.lamp = (s.bag.lamp || 0) + 10; s.lamps = 1; if (s.land !== 2) { s.land = 2; if (!G.MAPS[s.map].inside) Object.assign(s, { map: G.MAPS[s.home] ? s.home : 'roost', x: 5, y: 5, dir: 'u' }); } return s; }; // the world grew: anyone left standing in a field wakes up at their Roost
   const brighter = () => say('', `Your Glims can burn brighter now: up to level ${G.cap()}.`);
   // // older saves
-  const save = () => { if (!S || mode === 'battle') return false; crew(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
+  const save = () => { if (!S || mode === 'battle' || mode === 'evolve') return false; crew(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.v === 1 && G.MAPS[s.map] ? heal1(s) : null; } catch (e) { return null; } };
   const has = (f) => !!S.flags[f]; G.cap = () => (S ? G.limit(has)[1] : G.TOP); G.why = () => G.limit(has)[2];
   const opt = (() => { try { return JSON.parse(localStorage.getItem('glimkeeper-options')) || {}; } catch (e) { return {}; } })(), keep = () => { try { localStorage.setItem('glimkeeper-options', JSON.stringify(opt)); } catch (e) {} }; // choices about this device, not this save
@@ -151,8 +151,9 @@
     if (!ready.length) { await say('', `The flame leans toward your Blanktern, then thinks better of it. It needs to reach level ${G.KINDLE} first.`); return true; }
     const k = await ask('', `The flame leans toward your Blanktern. Lit here, it becomes ${t.el === 'ember' ? 'an' : 'a'} ${el(t.el).name} Glim, and that cannot be undone.`, [...ready.map((m) => (ready.length > 1 ? `Light level ${m.lvl}` : 'Light it')), 'Not here']);
     if (k >= ready.length) return true;
-    const m = ready[k], share = m.hp / G.stats(m).hp; m.sp = to; delete m.set; m.hp = Math.max(1, Math.round(G.stats(m).hp * share)); S.got[to] = S.seen[to] = 1; fx('lamp'); save();
-    await sheet(t.n, (b) => { page(b, 'pg-end', `<div class="kindle"><div class="bed" style="--c:#8a84c0">${stand('blanktern')}<b>${G.SPECIES.blanktern.n}</b></div><i class="to"></i><div class="bed lit" style="--c:${el(t.el).c}">${stand(to)}<b>${t.n}</b><small>Level ${m.lvl}</small></div></div><div class="panel note"><p>${tag(t.el)}</p><p>${t.d}</p><p>${Object.values(G.FLAMES).filter((q) => S.got[q]).length} of 7 flames found.</p></div>`); });
+    const m = ready[k], st = G.stats(m), share = m.hp / st.hp; m.sp = to; delete m.set; m.hp = Math.max(1, Math.round(G.stats(m).hp * share)); save(); const own = t.sig;
+    await change(m, 'blanktern', st, own && m.lvl >= own[0] ? [{ t: 'move', move: own[1] }] : []); if (mode === 'evolve') { mode = 'walk'; show('walk'); $('rig').classList.remove('fighting'); fit(); G.audio.place(S.map); } save();
+    await say('', t.d, `${Object.values(G.FLAMES).filter((q) => S.got[q]).length} of 7 flames found.`);
     return true;
   };
   const beacon = async () => {
@@ -240,7 +241,6 @@
           const m = B.party[e.i], nm = G.SPECIES[m.sp].n;
           if (r.t === 'lvl') { fx('win'); speak(`${r.lvl}! Level up.`); }
           if (r.t === 'move') { const M = G.MOVES[r.move]; if (M.sig) fx('own'); speak(M.sig ? `It learns ${M.n}. Nothing else alive can do that!` : `It learns ${M.n}.`); if (M.sig) await wait(700); }
-          if (r.t === 'grow') { fx('lamp'); if (e.i === B.ai) { speak(`${G.SPECIES[r.from].n} has gone very bright.`); scene.a.morph = { from: r.from, to: r.to, t: 0 }; await wait(2500); scene.a.morph = null; scene.a.sp = r.to; scene.a.shine = 1.6; fx('own'); } S.got[r.to] = S.seen[r.to] = 1; speak(`${G.SPECIES[r.from].n} flares up, and becomes ${nm}!`); await wait(1300); }
           await wait(900);
         }
         continue;
@@ -280,7 +280,7 @@
     const back = map().mood, song = kind === 'boss' ? 'bossfight' : rank ? 'fable' : /Ashby/.test(name) ? 'ashby' : /Night Porter/.test(name) ? 'porter' : smart ? 'warden' : name === 'Collector' ? 'collector' : kind === 'keeper' ? 'keeper' : 'fight', keeper = kind === 'keeper' && G.PEOPLE.find((p) => p.n === name && p.m === S.map && p.look), wipe = still ? 'plain' : kind === 'boss' ? 'ink' : rank ? 'rays' : smart ? 'warden' : kind === 'keeper' ? 'keeper' : G.WIPE[back] || 'reeds', busy0 = busy;
     busy = true; $('place').classList.remove('on'); show('dlg', false); show('walk', false); show('keys', false); G.audio.play(song, 0.56); fx('meet'); await cutaway(wipe); hints(); cut = null; busy = busy0;
     mode = 'battle'; B = new G.Battle({ party: S.party, foes, kind, smart: smart || kind === 'boss' ? 2 : kind === 'keeper' ? 1 : 0, rank });
-    scene = { mood: back, a: { in: G.fast ? 1 : 0 }, f: { in: G.fast ? 1 : 0 }, pops: [], bits: [], hits: [], rank }; G.tidy(foes[0]?.sp, B?.a?.sp); foes.forEach((f) => (S.seen[f.sp] = 1));
+    scene = { mood: back, a: { in: G.fast ? 1 : 0 }, f: { in: G.fast ? 1 : 0 }, pops: [], bits: [], hits: [], rank }; G.tidy(foes[0]?.sp, B?.a?.sp); foes.forEach((f) => (S.seen[f.sp] = 1)); if (S.party.some((m) => m.lvl + 2 >= (G.SPECIES[m.sp].grow?.[1] || 99))) G.audio.soon('evolve', 'grown');
     show('intent', false); show('walk', false); show('fight'); for (const i of ['pa', 'pf']) delete $(i).dataset.sp; plates(B.snap()); $('rig').classList.add('fighting'); fit(); controls(); $('fight').classList.add('hush'); // the buttons keep their place, unseen, until it is your turn
     const foe = G.SPECIES[foes[0].sp].n, mine = G.SPECIES[B.ally.sp].n, first = rank ? `${foe}. ${rank === 'old' ? 'One of the old lights.' : 'It was only ever a story.'}` : kind === 'wild' ? (G.SPECIES[foes[0].sp].rare ? `A rare one! ${foe} looks up.` : `A wild ${foe} looks up.`) : kind === 'boss' ? `${name} blots out the stairs.` : `${name} ${smart ? 'raises a lantern. This one counts.' : 'wants to see your light.'}`;
     if (!G.fast) { // the entrance. Any button skips it
@@ -296,10 +296,31 @@
     let r = B.over;
     if (r === 'friend') { const m = B.foe; if (kind === 'boss') m.hp = G.stats(m).hp; const full = S.party.length >= 4; api.join(m); speak(full ? `${G.SPECIES[m.sp].n} is waiting for you at the Roost.` : `${G.SPECIES[m.sp].n} joins your lantern.`); await wait(1300); }
     if (r === 'win' && kind === 'wild') { S.shells += 5 + foes[0].lvl + Math.max(0, foes[0].lvl - 40) * 2; /* salves cost more out here, so the road pays more */ }
-    show('fight', false); show('pa', false); show('pf', false); show('intent', false); show('walk'); mode = 'walk'; B = scene = null; held = []; $('rig').classList.remove('fighting'); fit();
+    show('fight', false); show('pa', false); show('pf', false); show('intent', false); if (r !== 'lose') await growUp(); show('walk'); mode = 'walk'; B = scene = null; held = []; $('rig').classList.remove('fighting'); fit();
     if (r === 'lose') { const loss = Math.floor(S.shells * 0.1); S.shells -= loss; healAll(); await passTo(S.home, 5, 5, 'door'); await say('', 'You wake up at the Roost. Someone carried your lantern in, and you with it.', loss ? `You dropped ${loss} shells on the way.` : 'Nothing lost but pride.'); }
     else G.audio.place(S.map);
     save(); return r;
+  };
+
+  // ---------- growing up: js/evolve.js draws it, this tells it when ----------
+  let evo = null, open1 = 0;
+  const growUp = async () => { for (const m of S.party) for (let n = 0; n < 4; n++) { const was = m.sp, st = G.stats(m), res = G.due(m); if (!res.length) break; await change(m, was, st, res); } };
+  const change = async (m, was, st, res) => {
+    const to = m.sp, A = G.SPECIES[was], Z = G.SPECIES[to], now = G.stats(m); S.got[to] = S.seen[to] = 1; if (G.fast) return;
+    const old = document.createElement('canvas'); old.width = W; old.height = H; old.getContext('2d').drawImage(cv, 0, 0); const at = scene ? [W * 0.215, H * 0.55] : eye; // whatever was on the screen closes in on it first
+    $('rig').classList.add('fighting', 'growing'); show('walk', false); mode = 'evolve'; const E = G.evolve({ from: was, to, calm: still }); evo = { E, old, at, q: 0, shut: 0, side: 0 };
+    const tell = (t) => { show('dlg'); $('dlg').innerHTML = '<p></p>'; $('dlg').firstChild.textContent = t; }; tell(`Oh? Something is happening to ${A.n}.`);
+    G.audio.play('evolve'); fx('lamp'); let told = 0; press = () => { if (E.t >= E.T.burst) return; if (told) { E.t = E.T.burst; return; } told = 1; tell('Press again to skip.'); setTimeout(() => (told = 0), 2500); };
+    const until = async (t) => { while (E.t < t) await wait(16); }; await until(E.T.white); if (!told) tell(`${A.n} is changing!`); await until(E.T.burst); show('dlg', false); await until(E.T.reveal); press = null; G.audio.play('grown'); fx('own');
+    await until(E.T.done); const news = res.filter((r) => r.t === 'move').map((r) => r.move);
+    $('grown').innerHTML = `<small>${A.n} became</small><h2>${Z.n}</h2><p>${tag(Z.el)}<b>Lv ${m.lvl}</b></p><div class="gains">${Object.entries(NAMES).map(([k, [i, n]], j) => `<span>${ic(i)}${n}</span><i>${st[k]}</i><b>${now[k]}</b><em class="${now[k] >= st[k] ? 'good' : 'bad'}" style="--d:${j}">${now[k] >= st[k] ? '+' : '−'}${Math.abs(now[k] - st[k])}</em>`).join('')}</div>${news.map((k) => `<small>New move</small>${moveCard(k, m)}`).join('')}`; show('grown'); evo.slide = 1; for (let i = 0; i < 4; i++) setTimeout(() => evo && fx('note'), 350 + i * 130);
+    await until(E.T.show); await say('', `${A.n} became ${Z.n}!`, ...news.map((k) => (G.MOVES[k].sig ? `It learned ${G.MOVES[k].n}. Nothing else alive can do that!` : `It learned ${G.MOVES[k].n}.`)));
+    show('grown', false); evo.shut = 0.001; while (evo.shut < 1) await wait(16); evo = null; open1 = 1; G.tidy(); $('rig').classList.remove('growing');
+  };
+  const drawEvolve = (dt) => {
+    const V = evo; if (!V) return; if (V.q < 1 && !still) { V.q += dt / 0.55; cx.drawImage(V.old, 0, 0); return G.iris(cx, W, H, Math.max(0, 1 - V.q) ** 1.4, ...V.at); } if (!V.near) { V.near = 1; fit(); } // then in close
+    const box = cv.getBoundingClientRect(), d = $('dlg'); if (!d.hidden) V.low = Math.round((Math.min(innerHeight, d.getBoundingClientRect().top) - box.top) * H / box.height); if (V.slide && V.side < 1 && pc) V.side = Math.min(1, V.side + dt / 0.6); V.floor ??= Math.max(Math.min(H - 14, (V.low || H - 30) - 15), Math.min(H - 14, V.E.tall + 10)); V.in = Math.min(1, (V.in || 0) + dt / 0.6);
+    V.E.draw(cx, W, H, dt, V.floor, V.side); if (V.in < 1 && !still) G.iris(cx, W, H, V.in ** 1.6, W / 2, V.floor - 40); if (V.shut) { V.shut = Math.min(1, V.shut + dt / 0.45); G.iris(cx, W, H, 1 - V.shut, W * (V.side ? 0.31 : 0.5), V.floor - 40); }
   };
 
   // ---------- menus ----------
@@ -458,7 +479,7 @@
   // more of the world. On a phone held upright it is a square above the touch controls.
   const fit = () => {
     const d = devicePixelRatio || 1, st = $('stage'), rig = $('rig'); let k, w, h; pc = innerWidth >= 700 && innerWidth > innerHeight && (innerWidth >= 900 || matchMedia('(pointer:fine)').matches);
-    if (pc) { const sw = innerWidth * d, sh = innerHeight * d, want = mode === 'title' ? 218 : mode === 'battle' ? 205 : map().inside ? 172 : 236; k = Math.max(1, Math.round(sh / want)); while (k > 1 && sw / k < 300) k--; w = Math.min(600, Math.ceil(sw / k)); h = Math.min(330, Math.ceil(sh / k)); w += w % 2; }
+    if (pc) { const sw = innerWidth * d, sh = innerHeight * d, want = mode === 'title' ? 218 : mode === 'battle' ? 205 : mode === 'evolve' ? (evo?.near ? 165 : 205) : map().inside ? 172 : 236; k = Math.max(1, Math.round(sh / want)); while (k > 1 && sw / k < (mode === 'evolve' ? 260 : 300)) k--; w = Math.min(600, Math.ceil(sw / k)); h = Math.min(330, Math.ceil(sh / k)); w += w % 2; }
     else {
       const room = innerWidth, tall = innerHeight - 250, most = Math.min(room, tall * 240 / 208) * d; h = 208; k = Math.max(1, Math.round(most / 240)); while (k > 1 && (208 * k / d > tall + 40 || most / k < 208)) k--;
       w = Math.min(272, Math.max(208, Math.floor(Math.min(room * d, most * 1.12) / k))); if (room > 620) { while (k > 1 && 240 * k / d > room) k--; w = 240; } w -= w % 2;
@@ -579,8 +600,8 @@
     const cast = scene.cast, cd = cast?.w === 'a' ? 1 : -1; if (cast) G.drawFx(hx, cast.move, cast.t, 'back', cd, cast.who);
     const GROUND = (k) => HOME[k][1] + (G.INKBIG.has(scene[k].sp) ? (k === 'a' ? 8 : 4) : 0);
     for (const k of cast?.w === 'f' ? ['a', 'f'] : ['f', 'a']) { // whoever is attacking is in front
-      const s = scene[k]; const mo = s.morph; // growing up: a white shape that cannot decide which one it is, faster and faster, and then can
-      if (mo) { mo.t = Math.min(1, mo.t + dt / 2.4); s.sp = mo.t > 0.94 || Math.sin(6 + mo.t ** 2.2 * 62) > 0.1 ? mo.to : mo.from; if (mo.t < 0.12) s.sp = mo.from; hx.fillStyle = `rgba(14,8,40,${0.62 * Math.min(1, mo.t * 8)})`; hx.fillRect(-400, -400, 1600, 1600); } if (op) { const go = k === 'a' ? OT.meGo : OT.manGo, who = k === 'a' ? op.me : op.man, home = HOME[k]; if (who && op.t < go + 0.55) { const left = Math.max(0, op.t - go) / 0.55, im = who(op.t < go ? 0 : 1); hx.globalAlpha = 0.34; hx.fillStyle = '#1a103a'; const X = home[0] + (k === 'a' ? slide : -slide) / 2 + (k === 'a' ? -1 : 1) * Math.round(left * left * far) / 2; for (let j = -2; j <= 2; j += 0.5) { const w = Math.round(13 * Math.sqrt(1 - (j / 2.4) ** 2) * 2) / 2; hx.fillRect(X - w, home[1] - 0.5 + j, w * 2, 0.5); } hx.globalAlpha = 1; hx.drawImage(im, X - im.width / 4, home[1] + 0.5 - im.height / 2, im.width / 2, im.height / 2); } }
+      const s = scene[k];
+      if (op) { const go = k === 'a' ? OT.meGo : OT.manGo, who = k === 'a' ? op.me : op.man, home = HOME[k]; if (who && op.t < go + 0.55) { const left = Math.max(0, op.t - go) / 0.55, im = who(op.t < go ? 0 : 1); hx.globalAlpha = 0.34; hx.fillStyle = '#1a103a'; const X = home[0] + (k === 'a' ? slide : -slide) / 2 + (k === 'a' ? -1 : 1) * Math.round(left * left * far) / 2; for (let j = -2; j <= 2; j += 0.5) { const w = Math.round(13 * Math.sqrt(1 - (j / 2.4) ** 2) * 2) / 2; hx.fillRect(X - w, home[1] - 0.5 + j, w * 2, 0.5); } hx.globalAlpha = 1; hx.drawImage(im, X - im.width / 4, home[1] + 0.5 - im.height / 2, im.width / 2, im.height / 2); } }
       const born = op ? (k === 'a' ? OT.mine : op.man ? OT.foe : -1) : -1, sn = k === 'f' && scene.snare, grow = sn ? sn.size() : op && born > 0 ? Math.min(1, (op.t - born) / 0.3) : 1; if (!s.sp || grow <= 0) continue; const C = cast?.w === k ? cast : null, P = (C && !still && G.pose(s.sp, C.move, C.t)) || {}, big = G.INKBIG.has(s.sp), cry = op && k === 'f' && op.t > OT.cry && op.t < OT.cry + 0.5;
       const im = P.name ? G.actFrame(s.sp, P.name, P.q, k === 'a', P.k0 ?? G.actFor(s.sp, C.move)[1]) : s.gone ? G.actFrame(s.sp, 'faint', s.gone, k === 'a') : s.hurt > 0 && !still ? G.actFrame(s.sp, 'hurt', 1 - s.hurt, k === 'a') : cry ? G.actFrame(s.sp, 'cast', 0.4 + (op.t - OT.cry) * 1.1, k === 'a') : idle(s, k), me = k === 'a', d = me ? 1 : -1, air = G.FLOATS.has(s.sp); let x = HOME[k][0] - (me && big ? 4 : 0), y = GROUND(k) + (air ? Math.round(Math.sin(clock * 2.4 + d) * 3.2) / 2 - 3 : 0);
       for (const q of ['hurt', 'shine', 'in']) if (s[q] > 0) s[q] = Math.max(0, s[q] - (q === 'hurt' && scene.stop > 0 ? 0 : dt) * (q === 'shine' ? 1.1 : q === 'hurt' ? 2 : 2.6)); if (s.gone) s.gone = Math.min(1, s.gone + dt * 1.6);
@@ -595,10 +616,9 @@
         const px0 = s.px ?? x, sp = (x - px0) * d; if (Math.abs(sp) > 1.6 && P.q > 0.3) for (const [k2, a] of [[2.6, 0.22], [1.3, 0.4]]) { hx.globalAlpha = a; at(G.tinted(im, g[a > 0.3 ? 1 : 2]), -sp * k2, (s.py ?? y) - y > 0 ? 1 : -1); } hx.globalAlpha = seen; } s.px = x; s.py = y;
       if (P.ghost) { hx.save(); for (const [o, a] of [[16, 0.18], [9, 0.32]]) { hx.globalAlpha = a; hx.save(); hx.translate(o, 0); if (me) hx.scale(-1, 1); hx.drawImage(im, -iw / 2, -ih + 1 + G.PAD, iw, ih); hx.restore(); } hx.restore(); }
       if (grow < 1) { const z = Math.ceil(grow * 6) / 6; hx.scale(z, z); hx.filter = 'brightness(0) invert(1) sepia(.35)'; } else if (op && k === 'f' && !op.man && op.t < OT.foe) hx.filter = 'brightness(0.14) saturate(.6)'; // a shape first, then who it is
-      else if (mo) hx.filter = mo.t < 0.12 ? `brightness(${1 + mo.t * 30})` : 'brightness(0) invert(1)'; else if (s.shine > 0) hx.filter = `brightness(${1 + s.shine})`; else if (s.hurt > 0.86 || s.hurt > 0.3 && s.hurt < 0.8 && Math.floor(s.hurt * 16) % 3 === 0) hx.filter = 'brightness(0) invert(1)'; // one white flash, then a flicker
+      else if (s.shine > 0) hx.filter = `brightness(${1 + s.shine})`; else if (s.hurt > 0.86 || s.hurt > 0.3 && s.hurt < 0.8 && Math.floor(s.hurt * 16) % 3 === 0) hx.filter = 'brightness(0) invert(1)'; // one white flash, then a flicker
       if (me) hx.scale(-1, 1); hx.drawImage(im, -iw / 2, -ih + 1 + G.PAD, iw, ih); hx.restore();
-      if (mo) { const g = G.glowOf(G.SPECIES[mo.to].el), cy = y - (big ? 26 : 20); for (let i = 0; i < 26; i++) { const q = (i * 0.137 + mo.t * 2.6) % 1, A = i * 2.4 + mo.t * 7, r = (1 - q) * (big ? 62 : 52); hx.fillStyle = q > 0.7 ? '#ffffff' : g[i % 2 ? 1 : 2]; const z = q > 0.5 ? 1.5 : 1; hx.fillRect(h2(x + Math.cos(A) * r), h2(cy + Math.sin(A) * r * 0.8), z, z); } if (mo.t > 0.9) { hx.fillStyle = `rgba(255,255,255,${(mo.t - 0.9) * 9})`; hx.fillRect(-400, -400, 1600, 1600); } }
-      if (!still && !s.gone && grow >= 1 && !op && !mo) G.aura(hx, x, ground, clock + (me ? 0 : 7), G.SPECIES[s.sp].el, big ? 26 : 18, big ? 42 : 32);
+      if (!still && !s.gone && grow >= 1 && !op) G.aura(hx, x, ground, clock + (me ? 0 : 7), G.SPECIES[s.sp].el, big ? 26 : 18, big ? 42 : 32);
       if (P.name && C && !still && P.q < 0.47 && G.MOVES[C.move].pow) G.charge(hx, h2(x), h2(y) - (big ? 24 : 18), P.q / 0.47, G.MOVES[C.move].el, G.MOVES[C.move].sig || G.MOVES[C.move].cost >= 3);
       if (P.name && near !== undefined && G.landed(s.sp, C.move) && !air) { const s2 = (P.q - 0.3) / 0.22, s3 = (P.q - 0.5) / 0.25; G.puffs(hx, HOME[k][0], ground0, s2, 4, 8); G.puffs(hx, x, ground, s3, 5, 12); }
     }
@@ -646,14 +666,14 @@
     clock += dt;
     if (!$('sheet').hidden && clock - shown > 0.14) { shown = clock; const im = $('body').querySelectorAll('img[data-sp]'); if (im.length < 12) im.forEach((e, i) => { e.src = G.liveURL(e.dataset.sp, clock + i * 0.5, e.dataset.fine); }); } // menu portraits move too
     if (mode === 'title') return drawTitle();
-    if (mode === 'battle') return scene && drawBattle(dt);
+    if (mode === 'battle') return scene && drawBattle(dt); if (mode === 'evolve') return drawEvolve(dt);
     S.secs = (S.secs || 0) + dt; if (walk) { walk.p += dt * (has('sailed') ? 8 : 6) * (run ? 1.6 : 1); if (walk.p >= 1) { walk = null; arrive(); const f = after; after = null; if (!busy) f?.(); } }
     if (!walk && !busy && held.length && pause < 0 && $('sheet').hidden) { const d = held[held.length - 1], [dx, dy] = DIR[d]; S.dir = d; if (!blocked(S.x + dx, S.y + dy) && !things().some((i) => i[1] === S.x + dx && i[2] === S.y + dy)) { S.x += dx; S.y += dy; walk = { p: Math.min(0.9, dt * (has('sailed') ? 8 : 6) * (run ? 1.6 : 1)) }; } }
     if ($('sheet').hidden && !busy && pause < 0) for (const m of motes) {
       m.fx += (m.x - m.fx) * Math.min(1, dt * 4); m.fy += (m.y - m.fy) * Math.min(1, dt * 4); m.t -= dt;
       if (m.t < 0) { m.t = 1.2 + Math.random() * 2; const [dx, dy] = DIR[pick('udlr')]; if (G.GRASS.has(tileAt(m.x + dx, m.y + dy)) && !motes.some((o) => o.x === m.x + dx && o.y === m.y + dy) && !(m.x + dx === S.x && m.y + dy === S.y)) { m.x += dx; m.y += dy; } }
     }
-    drawWorld(dt); if (cut) drawCut(dt); if (shift) drawShift(dt);
+    drawWorld(dt); if (open1 > 0) { open1 -= dt / 0.45; if (open1 > 0) G.iris(cx, W, H, (1 - open1) ** 1.6, ...eye); } if (cut) drawCut(dt); if (shift) drawShift(dt);
   };
   const loop = (t) => { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.paused) { const a = performance.now(); tick(dt); pace(performance.now() - a, dt); } requestAnimationFrame(loop); };
   const pace = (ms, dt) => { const want = opt.light || 'auto'; if (want !== 'auto') { light = want === 'light'; return; } if (dt < 0.05) slow += ((ms > 9 ? 1 : 0) - slow) * 0.03; if (!light && slow > 0.6) light = true; }; // once it has dropped, it stays dropped until you say otherwise

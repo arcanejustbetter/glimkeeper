@@ -112,7 +112,7 @@
     return out;
   };
   // Adds xp, returns what happened: level ups, new moves, and a growth if due.
-  G.gain = (m, xp) => {
+  G.gain = (m, xp, hold) => { // hold: it is in the middle of a fight, and will grow up afterwards
     const out = [], top = Math.min(G.TOP, G.cap?.() ?? G.TOP); // nothing grows past what your lantern can hold until the next lamp is lit
     if (m.lvl >= top) return out; m.xp += xp;
     while (m.xp >= G.need(m.lvl) && m.lvl < top) {
@@ -123,7 +123,7 @@
       out.push({ t: 'lvl', lvl: m.lvl });
       const mv = G.SPECIES[m.sp].m.find((x) => x[0] === m.lvl);
       if (mv) out.push({ t: 'move', move: mv[1] });
-      out.push(...G.due(m));
+      if (!hold) out.push(...G.due(m));
     }
     if (m.lvl >= top) m.xp = 0;
     return out;

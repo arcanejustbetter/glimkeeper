@@ -1,6 +1,6 @@
 // Which music plays when, and the sound effects. The title is js/theme.js; everything else is a score in js/scores*.js, played by js/band.js.
 (function (G) {
-  let ac, out, song = null, inside = false, step = 0, next = 0, start = 0, bus = null, wait = 0, held = 0, at = ''; const A = (G.audio = { on: true }), left = {}, FIGHTS = ['fight', 'keeper', 'collector', 'warden', 'fable', 'ashby', 'bossfight', 'won'];
+  let ac, out, song = null, inside = false, step = 0, next = 0, start = 0, bus = null, wait = 0, held = 0, at = ''; const A = (G.audio = { on: true }), left = {}, FIGHTS = ['fight', 'keeper', 'collector', 'warden', 'fable', 'ashby', 'bossfight', 'won', 'evolve', 'grown'];
   const hz = (n) => 440 * 2 ** ((n - 69) / 12);
   const tone = (f, t, d, v, w, to) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = w; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); };
   const score = () => G.SCORES[song];
@@ -27,6 +27,7 @@
     if (was && bus && !FIGHTS.includes(was) && was !== 'title') left[was] = { step: Math.max(0, step - 1), t };
     drop(fight ? 0.3 : 1.2); held = 0; song = id; inside = false; const L = left[id]; step = L && t - L.t < 240 ? L.step : 0; next = t + (after || (fight ? 0.05 : 0.7)); if (id !== 'title') ahead = ['fight', 'won', 'keeper'].map((k) => G.SCORES[k]).concat(ahead.slice(0, 2));
   };
+  A.soon = (...ids) => { ahead = ids.map((n) => G.SCORES[n]).concat(ahead); }; // get these ready, they are about to be wanted
   // the music of a place, with the roads out of it got ready behind
   A.place = (id) => { at = id; const [k, indoors] = songOf(id); inside = false; A.play(k); if (held !== k) { inside = !!indoors; room(0.5); } const near = [...new Set(Object.values(G.MAPS[id]?.exits || {}).map((e) => songOf(e[0])[0]))].map((n) => G.SCORES[n]).filter(Boolean), set = ['fight', 'won', 'keeper', k].map((n) => G.SCORES[n]); if (G.band.tidy) G.band.tidy([...set, ...near]); ahead = [...set, ...near]; };
   globalThis.document?.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); }); // quiet while you are in another tab

@@ -100,5 +100,5 @@
   const old = G.known; G.known = (m) => { // a creature's own move is in its line-up by default
     const out = old(m), [lvl, id] = sp[m.sp].sig || [99]; if (!(m.set || []).length && m.lvl >= lvl && !out.includes(id)) { if (out.length > 4) out.splice(1, 1); out.push(id); } return out;
   };
-  const gain = G.gain; G.gain = (m, xp) => { const res = gain(m, xp); for (const r of res) if (r.t === 'move' && G.MOVES[r.move].sig && m.set?.length && !m.set.includes(r.move)) { if (m.set.length > 3) m.set.pop(); m.set.push(r.move); } return res; };
+  const gain = G.gain; G.gain = (m, xp, hold) => { const res = gain(m, xp, hold); for (const r of res) if (r.t === 'move' && G.MOVES[r.move].sig && m.set?.length && !m.set.includes(r.move)) { if (m.set.length > 3) m.set.pop(); m.set.push(r.move); } return res; };
 })(globalThis.GK = globalThis.GK || {});

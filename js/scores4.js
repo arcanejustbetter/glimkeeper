@@ -108,4 +108,13 @@
     D: { ch: 'Bm | C | Bm | C | Em | Bm | C | F#', m: "B4> 1 B4' 1 F#5> 2 B4' 1 B4' 1 D5> 2 | C5> 1 C5' 1 G5> 2 C5' 1 C5' 1 E5> 2 | D5> 1 D5' 1 B5> 2 F#5' 1 F#5' 1 D5> 2 | E5> 1 E5' 1 C6> 2 G5 4 | G5 3 F#5 1 E5 2 B4 2 | F#5 3 E5 1 D5 2 B4 2 | E5 2 G5 2 C6 2 G5 2 | A#5 4 C#6 2 F#5 2", mi: 'brass, organ', on: ['chop:.6=0 0 2 0 3 0 2 0', 'choir:.5', 'timpani=R . R . . R R .', 'drive=R R . R R . R R', 'kit=' + drums + ' s:....X.......X... r:x...x...x...x...'], fill: roll, crash: 0.8 },
     A3: { like: 'A2', mi: 'choir, brass, box+12:.7, horn-12', crash: 0.8 },
     B2: { like: 'B', mi: 'strings, choir, brass-12, strings+12:.35', crash: 1 } };
+  // ---------- Growing up. One bar of held breath, then the same five notes climbing a step at a time over a bass that will not move. It is cut off by the fanfare ----------
+  S.evolve = { bpm: 126, vol: 1, room: 1.3, form: 'I A', from: 1,
+    I: { ch: 'D/A', m: 'D5 1 E5 1 F#5 1 A5 1 F#5 4', mi: 'celesta, box+12:.4', on: ['harp:.7=0 1 2 3 4 5 6 7 4 5 6 7 6 5 4 3', 'pad', 'choir:.35', 'glass:.5=. . 6 . . . 7 .'] },
+    A: { ch: 'E/A | F#m/A | G/A', m: 'E5 1 F#5 1 G#5 1 B5 1 G#5 4 | F#5 1 G#5 1 A5 1 C#6 1 A5 4 | G5 1 A5 1 B5 1 D6 1 E6 2 F#6 2', mi: 'celesta, strings:.7, flute:.5', on: ['harp=0 1 2 3 4 5 6 7 4 5 6 7 6 5 4 3', 'strings:.55', 'choir:.7', 'cello:.7=R ~ ~ ~ ~ ~ ~ ~', 'timpani:.6=R . R . R R R R', 'kit=z:x.x.x.x.xxxxxxxx K:x.......x.......'], fill: 'z:xxxxxxxxxxxxxxxx K:x...x...x.x.xxxx s:----oooooooxxxxX q:x.......x.......' } };
+  // and out the other side: a flourish, then something warm for as long as you want to look
+  S.grown = { bpm: 126, vol: 1, room: 1.1, form: 'I A A2', from: 1,
+    I: { ch: 'D G/D | A/C# D', m: "A4' .5 A4' .5 A4' 1 D5 2 F#5 1 A5 1 B5 2 | C#6 1 B5 1 C#6 1 E6 1 D6 4", mi: 'brass, strings:.8, bell+12:.35', on: ['timpani=R . R . R . R R', 'harp=0 1 2 3 4 5 6 7 4 5 6 7 8 7 6 5', 'choir:.6', 'kit=K:x.......x....... s:x.xxx...x.xxx.x. j:x.x.x.x.x.x.x.x.'], crash: 1 },
+    A: { ch: 'D | A/C# | Bm7 | G | D/F# | G | Em7 A7 | D', m: 'F#5 3 A5 1 D6 4 | C#6 3 B5 1 A5 4 | B5 3 A5 1 F#5 2 D5 2 | G5 3 A5 1 B5 4 | A5 3 F#5 1 D5 2 F#5 2 | G5 2 B5 2 A5 2 G5 2 | E5 2 G5 2 A5 2 C#5 2 | D5 6 - 2', mi: 'strings, flute:.6', on: ['harp=0 1 2 3 4 3 2 1', 'pad', 'choir:.3', 'bass=R ~ ~ ~ 5 ~ ~ ~', 'kit:.6=j:x...x...x...x... k:x.......x.......'] },
+    A2: { like: 'A', mi: 'ocarina, box+12:.4, strings/3:.45', on: ['harp=0 1 2 3 4 3 2 1', 'pad', 'cello:.5', 'bass=R ~ ~ ~ 5 ~ ~ ~', 'kit:.6=j:x...x...x...x... k:x.......x.......'] } };
 })(globalThis.GK = globalThis.GK || {});
