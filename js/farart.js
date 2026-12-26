@@ -7,8 +7,8 @@
     court: { g: '#5f9fa4', path: '#8fc4bc', pave: '#a8d0c4', w: '#2f62b4', leaf: '#d0688a', house: 'tall', rock: '#7aa8b0', cave: ['#1c3f5c', '#5fa8b8', '#b8f4e4'] },
     cinder: { g: '#9a8074', path: '#d0b498', w: '#e8602f', leaf: '#54424a', tree: 'char', house: 'bone', rock: '#4e4460', reed: ['#f09a48', '#b8503c', '#ffe08a'] },
     wyrm: { g: '#a08876', path: '#cdb296', w: '#e8602f', leaf: '#6a4a44', tree: 'char', house: 'bone', rock: '#54486a', reed: ['#f09a48', '#b8503c', '#ffe08a'] },
-    storm: { g: '#e4eaf6', path: '#f4e4cc', w: '#5c86cc', leaf: '#c0cdf0', tree: 'puff', house: 'dock', rock: '#a8b4d4', reed: ['#aabcf0', '#7f95d8', '#ffffff'] },
-    hook: { g: '#eaeef8', path: '#d8b48c', w: '#6a98d8', leaf: '#f0c4d4', tree: 'puff', house: 'dock', rock: '#a8b4d4', reed: ['#aabcf0', '#7f95d8', '#ffffff'] },
+    storm: { g: '#d8e2f4', path: '#f4e4cc', w: '#5c86cc', leaf: '#c0cdf0', tree: 'puff', house: 'dock', rock: '#a8b4d4', reed: ['#aabcf0', '#7f95d8', '#ffffff'] },
+    hook: { g: '#dce4f4', path: '#d8b48c', w: '#6a98d8', leaf: '#f0c4d4', tree: 'puff', house: 'dock', rock: '#a8b4d4', reed: ['#aabcf0', '#7f95d8', '#ffffff'] },
     last: { g: '#575090', path: '#7a70b4', pave: '#8880c4', w: '#2c2470', leaf: '#8a78d8', house: 'tall', rock: '#7468a8', cave: ['#140f2c', '#5a4e98', '#c0b0ff'] },
   });
   Object.assign(G.NIGHT, { briar: [0.56, 0.6, 0.94], moth: [0.74, 0.64, 0.96], court: [0.5, 0.68, 0.8], cinder: [0.72, 0.52, 0.6], wyrm: [0.74, 0.56, 0.64], storm: [0.66, 0.68, 0.96], hook: [0.6, 0.56, 0.86], last: [0.6, 0.56, 0.86] });

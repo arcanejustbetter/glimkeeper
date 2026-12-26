@@ -83,7 +83,7 @@ mile7|The Ferrywoman|ghostern kelpaladin krakelp krillowatt gullible|I used to r
 =tamsin|puddlark eelumen fendeer reedrake|!8,9,10,10
 =hesper|sootmoth cobblet clinket
 =tull|geodger porcelynx coalt
-=ignace|geodger giraflue robrick golemug kilndrake|!16,17,17,17,18
+=ignace|geodger giraflue robrick golemug kilndrake|!15,16,16,16,17
 =isolde|heathhog huffin pennip
 =corbin|surfleece scrabbit gorsehopper glidget
 =wren|ocarowl surfleece beaconda albastorm nimbuwyrm|!20,20,21,21,22
@@ -91,7 +91,7 @@ mile7|The Ferrywoman|ghostern kelpaladin krakelp krillowatt gullible|I used to r
 =mabry|milestoat scuttlenut hamstack magpence
 =linnet|drumbee kettledrone pennyfox magpence
 =c1|quillbat raccoin pennyfox gobblestone
-=thorne|scuttlenut hollowjack guineafox glimmicorn ricklord|!32,33,34,34,35
+=thorne|scuttlenut heathhog pennyfox glimmicorn ricklord|!31,32,32,33,34
 =alder|mushamble barkhound timbeaver possember
 =hazel|bulbeetle candelabeetle panthicket spindoily
 =c2|guineafox quillbat wherewolf jarling
