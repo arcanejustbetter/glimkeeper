@@ -111,7 +111,7 @@ mile7|The Ferrywoman|ghostern kelpaladin krakelp krillowatt gullible|I used to r
 =mara|barnaclown gullible coralimp anchorite
 =perrin|anchorite kelpaladin cuddlefish krillowatt
 =wells|barnaclown ghostern gullible sirenade kelpaladin
-=ashby|jarling guineafox prismadrake reflectre candelabeetle scrivampire|!56,56,57,55,58,58`;
+=ashby|jarling guineafox prismadrake reflectre candelabeetle scrivampire|!56,56,55,55,58,58`;
   // who lives where:  room | name | what they say | what they press on you, once
   const HOMES = `
 saltmere_h1|Tilda|I keep the lamp in the window lit for whoever is late. It does not matter who. Somebody always is.|salve 2
