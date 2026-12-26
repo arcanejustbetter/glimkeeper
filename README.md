@@ -20,6 +20,7 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
     node tests/road.cjs             # how hard it is: win rates at every warden (also: roads, streak, rares, levels)
     node art/lands.cjs              # rebuild the big maps after changing art/places.cjs
     python3 tests/play.py           # a bot plays start to credits with each starter (needs Playwright and Chrome)
+    SKIP=far python3 tests/play.py   # the same bot, act three only (also SKIP=1 from Brasswick, SKIP=mile)
     python3 tests/shots.py out/     # screenshots of the main screens
     python3 tests/lantern.py out/   # every Blanktern form, and how they fare against each other
     python3 tests/showcase.py out/  # picture sheets of places and battles
@@ -54,6 +55,9 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 | `js/dance.js` | One line per Glim: its idle show, its strike and its cast. No two are alike, and `tests/poses.cjs` checks that |
 | `js/kit.js` | The second wave's drawing kit: sculpted shading, scales, fur, horns, dragon wings, claws, flowers, lips |
 | `js/beasts_<place>.js` | The second wave, 100 more, one file to a place, drawn one unit to one pixel |
+| `js/data4.js`, `js/dance2.js` | The third wave, 50 more, on the far side of the dark: ten to a place, the last of each an old light |
+| `js/far.js`, `js/farart.js` | Act three's places: names and behaviour, then palettes, trees, houses, landmarks, skies and battle backdrops |
+| `js/story3.js` | Act three: the ferry, wardens, townspeople, forty-nine keepers, the Night Porter and the ending |
 | `js/data3.js` | Everything else about the second wave, one line each: element, build, where it lives, attack and idle, description, own move. Add a creature by drawing `B.name` and adding a line here |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
 | `js/interiors.js` | Rooms, drawn whole by region and by trade |
@@ -69,7 +73,7 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 | `js/story.js` | People, dialogue, signs, pickups, objectives |
 | `js/sprites.js` | Creatures, people and tiles, drawn in code |
 | `js/band.js` | The band: 35 instruments and a drum kit worked out in code, the score reader, the room they play in |
-| `js/scores.js`, `js/scores2.js`, `js/scores3.js` | The scores, written out by hand: towns and shops, wild places, battles |
+| `js/scores.js` to `js/scores4.js` | The scores, written out by hand: towns and shops, wild places, battles, the far side |
 | `js/mix.js` | The mixing desk, written by `tests/balance.py write` and `tests/band.py out/ write` |
 | `js/audio.js` | Which music plays when, and sound effects |
 | `js/game.js` | Walking, lighting, battle screen, menus, saving, input |
@@ -85,11 +89,12 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 - Three items a battle against a keeper, four against Gloamaw. Wild battles have no limit. Wardens carry salves, swap out of a bad match and go for the finish.
 - Bring two or more rare Glims to a warden and the warden's team is a level higher.
 - Every creature learns one move nothing else can learn, at the level set in `js/signature.js`. Forms it grows into keep it.
+- No Glim grows past level 80 (`G.TOP`).
 - Extra move effects: `hits` (several blows), `first` (always goes first), `pierce` (ignores guard), `drain` (heals a share of the damage).
 - Lumen and gloam are strong against each other.
-- Old lights: each wild Glim that appears has a 0.1% chance to be the region's old light, 0.3% once every ordinary kind there is befriended. Once found it stays until befriended, and it cannot be knocked out.
+- Old lights: each wild Glim that appears has a 0.1% chance to be the region's old light, 0.3% once every ordinary kind there is befriended. Big places show more Glims at once, so the chance is spread over them (about 1% a visit). Once found it stays until befriended, and it cannot be knocked out.
 - Catching: wear a wild Glim down and throw a Glimlamp. The lamp list shows the real chance. Plain lamps (x1) are sold from the start; Brass (x1.5) after sailing, Silver (x2) once Lanternfold is lit, Star (x3) once Dunmarrow is. Old lights and fables run from about 1.5% with a plain lamp to 4.5% with a Star when nearly out, and never above 5%. `node tests/odds.cjs` and `node tests/hunt.cjs` measure it.
-- Roosts heal for free, swap Glims and sell lamps, health and cures. There is one in every town and on seven of the roads between (`js/roost.js`, which also holds every item and price).
+- Roosts heal for free, swap Glims and sell lamps, health and cures. There is one in every town and on ten of the roads between (`js/roost.js`, which also holds every item and price).
 - Blanktern is the one creature with a choice: at level 22 or above, hold it to a lit lamp and it takes that flame for good. Kiln Hollow ember, Brasswick tide, Wexmoor moss, Highcairn stone, Galehead gale, Dunmarrow lumen, Lanternfold gloam. Set in `G.FLAMES`.
 - Fables come only from their quests, and can be retried.
 
