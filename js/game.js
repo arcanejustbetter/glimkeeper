@@ -36,7 +36,7 @@
     const spots = [], people = new Set(folk().map((p) => p.x + ',' + p.y)); M.t.forEach((r, y) => [...r].forEach((c, x) => { if (G.GRASS.has(c) && !people.has(x + ',' + y) && Math.abs(x - S.x) + Math.abs(y - S.y) > 4) spots.push([x, y]); }));
     let calling = M.rare && !S.got[M.rare] && has('aw_' + S.map) && !motes.some((m) => m.rare); // found once, it stays until befriended
     while (n-- > 0 && spots.length) {
-      const [x, y] = spots.splice(Math.floor(Math.random() * spots.length), 1)[0], rare = calling || (M.rare && !S.got[M.rare] && !motes.some((m) => m.rare) && Math.random() < G.odds(S.map)); calling = false;
+      const [x, y] = spots.splice(Math.floor(Math.random() * spots.length), 1)[0], rare = calling || (M.rare && !S.got[M.rare] && !motes.some((m) => m.rare) && Math.random() < G.odds(S.map) * Math.min(1, 10 / (M.motes || 10))); calling = false;
       if (rare) { motes.push({ x, y, fx: x, fy: y, sp: M.rare, lvl: 0 | Math.min(G.TOP, 4 + Math.max(...M.wild.map((w) => w[3]))), t: 1, rare: 1 }); S.flags['aw_' + S.map] = 1; omen(); continue; }
       const bagged = M.wild.flatMap((w) => Array(w[1]).fill(w)), odd = Math.random(), lucky = M.rares?.[Math.floor(odd / G.RARE)], w = lucky ? [lucky[0], 1, lucky[1], lucky[2]] : pick(bagged); // each rare has its own one in twenty
       motes.push({ x, y, fx: x, fy: y, sp: w[0], lvl: Math.min(G.TOP, lucky ? w[2] + Math.floor(Math.random() * 3) : G.wildLevel(S.map, x, y, w[2], w[3])), t: Math.random() * 2 });
@@ -250,6 +250,7 @@
     crew();
     const ks = G.known(B.ally), fe = G.SPECIES[B.foe.sp].el;
     $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="${m.sig ? 'own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><b><span>${m.n}</span><span>${m.cost ? '●'.repeat(m.cost) : 'free'}</span></b><kbd>${ks.indexOf(k) + 1}</kbd><small>${f > 1 ? 'Strong here. ' : f < 1 ? 'Weak here. ' : ''}${f === 1 ? m.d : ''}</small></button>`; }).join('') + `<button data-g="1" style="--c:#6f86a0"><b><span>Guard</span><span>+1 ●</span></b><kbd>${ks.length + 1}</kbd><small>Take 60% less, save glow.</small></button>`;
+    for (const n of $('moves').querySelectorAll('b span:first-child')) { let q = 1; while (n.scrollWidth > n.clientWidth && q > 0.7) n.style.fontSize = (q -= 0.05) + 'em'; if (n.scrollWidth > n.clientWidth) { n.style.whiteSpace = 'normal'; n.style.lineHeight = 0.9; } } // long names are written smaller, or over two lines, and never cut off
     $('tools').innerHTML = [['lamp', `Lamp<i>${B.kind === 'keeper' ? '' : `× ${lamps().reduce((n, k) => n + S.bag[k], 0)}`}</i>`, B.kind === 'keeper'], ['bag', `Bag<i>${B.items < 9 ? B.items + ' left' : ''}</i>`, B.items < 1], ['swap', 'Swap', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'Run', B.kind === 'keeper']].map(([k, n, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${n}</button>`).join('');
     if (pc) { panel = $('fight').offsetHeight || panel; document.documentElement.style.setProperty('--panel', `${panel}px`); ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)'))?.focus({ preventScroll: true }); }
   };
