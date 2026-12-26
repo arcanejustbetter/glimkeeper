@@ -288,7 +288,7 @@
     }
     let r = B.over;
     if (r === 'friend') { const m = B.foe; if (kind === 'boss') m.hp = G.stats(m).hp; const full = S.party.length >= 4; api.join(m); speak(full ? `${G.SPECIES[m.sp].n} is waiting for you at the Roost.` : `${G.SPECIES[m.sp].n} joins your lantern.`); await wait(1300); }
-    if (r === 'win' && kind === 'wild') { S.shells += 5 + foes[0].lvl; }
+    if (r === 'win' && kind === 'wild') { S.shells += 5 + foes[0].lvl + Math.max(0, foes[0].lvl - 40) * 2; /* salves cost more out here, so the road pays more */ }
     show('fight', false); show('pa', false); show('pf', false); show('intent', false); show('walk'); mode = 'walk'; B = scene = null; held = []; $('rig').classList.remove('fighting'); fit();
     if (r === 'lose') { const loss = Math.floor(S.shells * 0.1); S.shells -= loss; healAll(); await passTo(S.home, 5, 5, 'door'); await say('', 'You wake up at the Roost. Someone carried your lantern in, and you with it.', loss ? `You dropped ${loss} shells on the way.` : 'Nothing lost but pride.'); }
     else G.audio.place(S.map);
