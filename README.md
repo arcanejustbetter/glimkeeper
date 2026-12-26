@@ -2,6 +2,12 @@
 
 An original creature-collecting RPG for the browser. You are a lampkeeper's apprentice on a coast that has gone dark. Befriend Glims (creatures made of old lamplight), relight three beacons and climb the lighthouse. Then sail to the mainland: six towns and cities, seven wild areas, a rival group, and four fables to finish.
 
+## Download
+
+**[Glimkeeper.exe for Windows 10 and 11](https://github.com/arcanejustbetter/glimkeeper/releases/latest/download/Glimkeeper.exe)**. Nothing to install, and it keeps itself up to date. To play with friends, open the menu, pick Friends, then host a game and give them the code.
+
+Windows may say it does not know the program: choose More info, then Run anyway.
+
 No build step and no image or sound files: all art and music is drawn and played by code.
 
 ## Run it
@@ -10,9 +16,9 @@ No build step and no image or sound files: all art and music is drawn and played
 
 ## The Windows program
 
-`desktop/` wraps the game in one `Glimkeeper.exe` for 64-bit Windows 10 and 11. The game and fonts are packed inside, and it needs no internet. It opens a window using WebView2, the web engine that comes with Windows; if that is missing it uses Edge, Chrome or Brave in app mode, then the default browser. Saves go to `%APPDATA%\Glimkeeper\save.json`, with the previous one beside it.
+`desktop/` wraps the game in one `Glimkeeper.exe` for 64-bit Windows 10 and 11. The game and fonts are packed inside. It uses the internet only for updates and for playing with friends. It opens a window using WebView2, the web engine that comes with Windows; if that is missing it uses Edge, Chrome or Brave in app mode, then the default browser. Saves go to `%APPDATA%\Glimkeeper\save.json`, with the previous one beside it.
 
-Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one folder, set the three `replace` paths in `desktop/go.mod` to it, then `python3 desktop/build.py <that folder> <output folder>` (needs Go, gcc and `x86_64-w64-mingw32-windres`). Add `test` at the end to build a copy for this machine, then run `python3 tests/desktop.py <output folder>/glimkeeper-test`.
+Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folder> <output folder>` (needs Go, gcc and `x86_64-w64-mingw32-windres`). Add `test` at the end to build a copy for this machine, then run `python3 tests/desktop.py <output folder>/glimkeeper-test`.
 
 ## Test it
 
