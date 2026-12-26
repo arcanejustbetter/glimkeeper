@@ -13,7 +13,11 @@ func main() {
 	if len(os.Args) > 2 {
 		a.fullscreen = func() { fmt.Println("FULLSCREEN") }
 	}
-	ownWindow(a, a.fullscreen != nil)
+	a.own = a.fullscreen != nil
+	a.browse = func(url string) { fmt.Println("BROWSE", url) }
+	if u := os.Getenv("GLIM_UPDATES"); u != "" { // the tests stand in for GitHub
+		a.game.base = u
+	}
 	url, err := a.start()
 	if err != nil {
 		panic(err)

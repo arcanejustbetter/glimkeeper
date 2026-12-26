@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 //go:embed web
@@ -26,7 +27,10 @@ type app struct {
 	dir        string            // where the save lives
 	store      map[string]string // exactly what the game keeps: the save and the options
 	fullscreen func()
-	index      []byte
+	browse     func(url string)
+	own        bool // the program looks after full screen, not the browser
+	full       bool
+	game       *keeper
 }
 
 func newApp(dir string) *app {
@@ -37,7 +41,12 @@ func newApp(dir string) *app {
 		}
 		a.store = map[string]string{}
 	}
-	a.index, _ = packed.ReadFile("web/index.html")
+	files, _ := fs.Sub(packed, "web")
+	inside, err := read(files)
+	if err != nil {
+		panic(err)
+	}
+	a.game = newKeeper(dir, inside)
 	return a
 }
 
@@ -70,11 +79,9 @@ func (a *app) start() (string, error) {
 		return "", err
 	}
 	root, host := "/"+hex.EncodeToString(key)+"/", l.Addr().String()
-	files, _ := fs.Sub(packed, "web")
 	mime.AddExtensionType(".css", "text/css; charset=utf-8")
 	mime.AddExtensionType(".js", "text/javascript; charset=utf-8")
 	mime.AddExtensionType(".woff2", "font/woff2")
-	static := http.StripPrefix(root, http.FileServer(http.FS(files)))
 	mux := http.NewServeMux()
 	mux.HandleFunc(root, func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != host {
@@ -88,7 +95,28 @@ func (a *app) start() (string, error) {
 			kept, _ := json.Marshal(a.store) // Marshal escapes < and >, so this is safe inside a script tag
 			a.mu.Unlock()
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.Write(bytes.Replace(a.index, []byte("/*KEPT*/{}"), kept, 1))
+			yes := func(v bool) []byte { b, _ := json.Marshal(v); return b }
+			page := bytes.Replace(a.game.current().files["index.html"], []byte("__OWN_WINDOW__"), yes(a.own), 1)
+			page = bytes.Replace(page, []byte("__IS_FULL__"), yes(a.full), 1)
+			w.Write(bytes.Replace(page, []byte("/*KEPT*/{}"), kept, 1))
+		case p == "update" && r.Method == http.MethodGet:
+			a.game.mu.Lock()
+			b, _ := json.Marshal(map[string]any{"v": a.game.now.V, "how": a.game.how})
+			a.game.mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			w.Write(b)
+		case p == "update" && r.Method == http.MethodPost:
+			if !a.game.take() {
+				http.Error(w, "nothing new", http.StatusConflict)
+			}
+		case p == "fine" && r.Method == http.MethodPost:
+			a.game.fine()
+		case p == "bad" && r.Method == http.MethodPost:
+			a.game.bad()
+		case p == "exe" && r.Method == http.MethodPost:
+			if a.browse != nil && a.game.base != "" {
+				a.browse(a.game.base + "latest")
+			}
 		case p == "keep" && r.Method == http.MethodPost:
 			b, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
 			next := map[string]string{}
@@ -112,11 +140,18 @@ func (a *app) start() (string, error) {
 				http.Error(w, "the page can do it itself", http.StatusNotImplemented)
 				return
 			}
+			a.full = !a.full
 			a.fullscreen()
 		default:
-			static.ServeHTTP(w, r)
+			b, ok := a.game.current().files[p]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			http.ServeContent(w, r, p, time.Time{}, bytes.NewReader(b))
 		}
 	})
 	go http.Serve(l, mux)
+	go a.game.watch(30 * time.Minute)
 	return "http://" + host + root, nil
 }

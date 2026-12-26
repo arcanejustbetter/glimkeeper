@@ -122,13 +122,18 @@ func main() {
 	}
 	dir := filepath.Join(base, "Glimkeeper")
 	a := newApp(dir)
+	a.browse = func(url string) {
+		c := exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+		c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+		c.Start()
+	}
 	// its own window, drawn by the web engine that is part of Windows
 	if v, err := webviewloader.GetInstalledVersion(); err == nil && v != "" && os.Getenv("GLIM_BROWSER") == "" {
 		os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
 		var w webview2.WebView
 		f := &frame{}
 		a.fullscreen = func() { w.Dispatch(func() { f.flip(uintptr(w.Window())) }) }
-		ownWindow(a, true)
+		a.own = true
 		url, err := a.start()
 		if err != nil {
 			tell("Glimkeeper could not start: " + err.Error())
@@ -148,7 +153,6 @@ func main() {
 		return
 	}
 	// without it, a browser in app mode does the same job
-	ownWindow(a, false)
 	url, err := a.start()
 	if err != nil {
 		tell("Glimkeeper could not start: " + err.Error())
@@ -165,8 +169,6 @@ func main() {
 			}
 		}
 	}
-	c := exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
-	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	c.Start()
+	a.browse(url)
 	tell("Glimkeeper is open in your web browser.\n\nLeave this message open while you play. Close it when you are finished.")
 }
