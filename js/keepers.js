@@ -111,7 +111,7 @@ mile7|The Ferrywoman|ghostern kelpaladin krakelp krillowatt gullible|I used to r
 =mara|barnaclown gullible coralimp anchorite
 =perrin|anchorite kelpaladin cuddlefish krillowatt
 =wells|barnaclown ghostern gullible sirenade kelpaladin
-=ashby|jarling guineafox prismadrake reflectre candelabeetle scrivampire|!55,56,56,57,57,58`;
+=ashby|jarling guineafox prismadrake reflectre candelabeetle scrivampire|!56,56,57,57,58,59`;
   // who lives where:  room | name | what they say | what they press on you, once
   const HOMES = `
 saltmere_h1|Tilda|I keep the lamp in the window lit for whoever is late. It does not matter who. Somebody always is.|salve 2
@@ -127,7 +127,7 @@ brass_h7|Jemima|The tide road is under water until somebody lights Dunmarrow. My
 brass_h8|Ernest|I have a map of the whole country. It is out of date. Everything got further apart.
 brass_h9|Little Kit|When I am big I am going to beat Odalys. I have a plan. The plan is to be big.
 wex_h3|Farmer Bly|The best thing for a mood like Thorne's is somebody else's bad day. Good luck!
-wex_h4|Hattie|A warden will not leave a Glim standing in front of the one that beats it. They swap. It tells you so. Hit whatever is coming in.|tonic 1
+wex_h4|Hattie|A warden will not leave a Glim standing in front of the one that beats it. They swap. It tells you so. Hit whatever is coming in. / And if you turn up with a bag of rare ones, they hear about it, and they train.|tonic 1
 wex_h5|Clover|I count the apples every night. There is one more every morning. I have not told anyone.
 wex_h6|Seth|Five posts in that wood, and I have only ever found three. I have only ever found my way out twice.|oil 2
 fold_h3|Paper Wen|Every lantern here is folded by hand. Somebody has to unfold them first, to let the light out. That is me.

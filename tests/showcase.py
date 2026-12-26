@@ -15,8 +15,8 @@ with sync_playwright() as p:
         for k,v in FF.items(): pg.route('**/f/'+k,functools.partial(lambda v,r:r.fulfill(path=os.path.join(F,v)),v))
     else: pg.route('**/fonts.g*/**',lambda r:r.abort())
     pg.goto(f'http://127.0.0.1:{srv.server_port}/'); pg.wait_for_timeout(500)
-    pg.evaluate("""()=>{const G=GK;G.fast=true;G.dbg.S={v:1,map:'saltmere',x:11,y:9,dir:'d',party:[G.make('kilnarch',14),G.make('brazern',30),G.make('skytern',30)],roost:[],bag:{salve:3},shells:90,flags:{starter:1,end:1,sailed:1,k_jory:1,brass:1,wex:1,posts:0},seen:{},got:{},been:{},home:'roost',tide:0};G.dbg.begin();G.fast=false;G.odds=()=>0}""")
-    names=[('saltmere',9,9,'d'),('marsh',13,7,'l'),('brass',18,16,'d'),('wex',16,14,'u'),('wood',15,19,'l'),('pass',19,34,'u'),('salt',16,17,'r'),('dun',18,15,'d'),('mile',19,12,'l'),('vesper',21,18,'d'),('hollow',12,9,'u'),('gale',10,7,'u'),('saltmere',9,7,'l'),('fold',15,15,'d'),('cairn',16,13,'d'),('keeper',5,5,'u'),('glass',27,20,'l'),('lamp',6,7,'u')]
+    pg.evaluate("""()=>{const G=GK;G.fast=true;G.dbg.S={v:1,map:'saltmere',x:33,y:23,dir:'d',party:[G.make('kilnarch',14),G.make('brazern',30),G.make('skytern',30)],roost:[],bag:{salve:3},shells:90,flags:{starter:1,end:1,sailed:1,k_jory:1,brass:1,wex:1,posts:0},seen:{},got:{},been:{},home:'roost',tide:0};G.dbg.begin();G.fast=false;G.odds=()=>0}""")
+    names=[('saltmere',9,9,'d'),('marsh',13,7,'l'),('brass',18,27,'d'),('wex',16,14,'u'),('wood',46,56,'l'),('pass',46,72,'u'),('salt',16,17,'r'),('dun',18,15,'d'),('mile',19,12,'l'),('vesper',21,18,'d'),('hollow',12,9,'u'),('gale',10,7,'u'),('saltmere',9,7,'l'),('fold',15,15,'d'),('cairn',16,13,'d'),('keeper',5,5,'u'),('glass',27,20,'l'),('lamp',6,7,'u')]
     shots=[]
     for i,(m,x,y,d) in enumerate(names):
         pg.evaluate("([m,x,y,d])=>{GK.dbg.enter(m,x,y,1);GK.dbg.S.dir=d;document.getElementById('place').classList.remove('on')}",[m,x,y,d]); pg.wait_for_timeout(420); f=f'{out}/p{i}.png'; pg.locator('#cv').screenshot(path=f); shots.append(f)

@@ -11,7 +11,7 @@ JS="""async([me,foe,move,fr,mood])=>{const D=GK.dbg,c=document.getElementById('c
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=b.new_page(viewport={'width':480,'height':860}); bad=[]; pg.on('pageerror',lambda e:(bad.append(1),print('ERR',e.stack[:400]))); pg.route('**/fonts.g*/**',lambda r:r.abort())
     pg.goto(f'http://127.0.0.1:{srv.server_port}/'); pg.wait_for_timeout(300)
-    pg.evaluate("()=>{const G=GK;G.fast=true;G.odds=()=>0;G.dbg.S={v:1,map:'saltmere',x:11,y:9,dir:'d',party:[G.make('kilnub',30)],roost:[],bag:{},shells:0,flags:{starter:1},seen:{},got:{},been:{},home:'roost',tide:0};G.dbg.begin();G.dbg.battle([G.make('cobblet',30)],'wild');0}"); pg.wait_for_timeout(200); pg.evaluate("GK.paused=true;GK.fast=false")
+    pg.evaluate("()=>{const G=GK;G.fast=true;G.odds=()=>0;G.dbg.S={v:1,map:'saltmere',x:33,y:23,dir:'d',party:[G.make('kilnub',30)],roost:[],bag:{},shells:0,flags:{starter:1},seen:{},got:{},been:{},home:'roost',tide:0};G.dbg.begin();G.dbg.battle([G.make('cobblet',30)],'wild');0}"); pg.wait_for_timeout(200); pg.evaluate("GK.paused=true;GK.fast=false")
     MOOD=['town','cliff','meadow','salt','snow','wood','city','sea']; sp=pg.evaluate("GK.ORDER"); shared=pg.evaluate("Object.keys(GK.MOVES).filter(k=>!GK.MOVES[k].sig)"); names=pg.evaluate("Object.fromEntries(Object.keys(GK.MOVES).map(k=>[k,GK.MOVES[k].n]))")
     def sheet(jobs,cols,name):
         s=Image.new('RGB',(cols*246,-(-len(jobs)//cols)*228),'#1b1226'); d=ImageDraw.Draw(s)

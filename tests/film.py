@@ -10,7 +10,7 @@ JS="""async([me,foe,move,side,n])=>{const D=GK.dbg,c=document.getElementById('cv
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=b.new_page(viewport={'width':1280,'height':760}); pg.on('pageerror',lambda e:print('ERR',e.stack[:600])); pg.route('**/fonts.g*/**',lambda r:r.abort())
     pg.goto(f'http://127.0.0.1:{srv.server_port}/'); pg.wait_for_timeout(300)
-    pg.evaluate("()=>{const G=GK;G.fast=true;G.odds=()=>0;G.dbg.S={v:1,map:'saltmere',x:11,y:9,dir:'d',party:[G.make('kilnub',30)],roost:[],bag:{},shells:0,flags:{starter:1},seen:{},got:{},been:{},home:'roost',tide:0};G.dbg.begin();G.dbg.battle([G.make('cobblet',30)],'wild');0}"); pg.wait_for_timeout(300); pg.evaluate("GK.paused=true;GK.fast=false")
+    pg.evaluate("()=>{const G=GK;G.fast=true;G.odds=()=>0;G.dbg.S={v:1,map:'saltmere',x:33,y:23,dir:'d',party:[G.make('kilnub',30)],roost:[],bag:{},shells:0,flags:{starter:1},seen:{},got:{},been:{},home:'roost',tide:0};G.dbg.begin();G.dbg.battle([G.make('cobblet',30)],'wild');0}"); pg.wait_for_timeout(300); pg.evaluate("GK.paused=true;GK.fast=false")
     rows=[]
     for j in jobs:
         me,foe,mv=j[:3]; mv='sig_'+me if mv=='sig' else mv

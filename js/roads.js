@@ -8,6 +8,8 @@
   G.CAPS = [['marsh', 11, 'the Reedmarsh beacon burns'], ['hollow', 17, 'the Kiln Hollow beacon burns'], ['gale', 23, 'the Galehead beacon burns'], ['end', 25, 'the great lamp burns'], ['brass', 29, 'the Brasswick lamp burns'], ['wex', 34, 'the Wexmoor lamp burns'], ['fold', 39, 'the Lanternfold lamp burns'], ['cairn', 44, 'the Highcairn lamp burns'], ['k_c4', 49, 'the Glassworks is shut'], ['dun', 51, 'the Dunmarrow lamp burns'], ['vesper', 56, 'Vesper is free']];
   G.GLOAMAW = 21;
   G.limit = (has) => G.CAPS.find(([f]) => !has(f)) || ['', 60, ''];
+  // wardens hear who you are bringing: a party of rare ones is met a level higher, and the thing in the lamp room feeds on it
+  G.wary = (party, boss) => { const n = party.filter((m) => G.SPECIES[m.sp].rare || G.SPECIES[m.sp].rank).length; return n > 1 ? (boss ? n : 1) : 0; };
   const H = [['WwwTTwwwwwW', 'WwwwwwwwBwW', 'WwwwwwwwBwW'], ['WwwwwwwTTwW', 'WBwwwwwwwwW', 'WBwwwwwwwwW'], ['WBwBwwwTwwW', 'WwwwwwwTwwW', 'WwwwwwwwwwW'], ['WTTwwwwwBwW', 'WwwwwwwwBwW', 'WwwTTwwwwwW']];
   let n = 0;
   for (const [id, l] of Object.entries(L)) {

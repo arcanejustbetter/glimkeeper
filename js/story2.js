@@ -148,7 +148,7 @@ P.push({ id: 'f2', m: 'fold', x: 19, y: 15, dir: 'l', look: look(), n: 'Lantern-
     if (at === 3) { g.val('b_seq', 0); await g.fable('hourhare', 46); }
   };
   // 4. The unlit road: befriend three kinds of gloam, then knock on a door with no handle
-  const GLOAM = ['quillbat', 'scrivampire', 'coffinch', 'jarling', 'gloamaw', 'knellusa'], dark = (g) => GLOAM.filter((k) => g.met(k)).length;
+  const dark = (g) => G.ORDER.filter((k) => G.SPECIES[k].el === 'gloam').filter((k) => g.met(k)).length;
   P.push({ id: 'ysolde', m: 'cairn_h1', x: 5, y: 4, dir: 'd', look: ['#4a3a60', '#e6e0dc', '#e8b58c'], n: 'Ysolde', talk: async (g) => {
     if (g.has('m_parasable')) return g.say('Ysolde', 'So it was you it walked home with. I am glad. I was worried it was lonely.');
     await g.say('Ysolde', 'When I was small I was lost on the pass, at night, in the snow. Something walked beside me the whole way down. It held something over my head.', 'I turned round at the door to say thank you. There was only the one set of footprints.', 'It lives under the mountain, behind a door with no handle. They say it only opens for someone the dark already trusts. Three kinds of gloam, at the least.'); g.set('q_dark');

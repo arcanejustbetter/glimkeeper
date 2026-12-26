@@ -9,7 +9,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=b.new_page(viewport={'width':1366,'height':768}); bad=[]; pg.on('pageerror',lambda e:bad.append(e.stack[:500])); pg.route('**/fonts.g*/**',lambda r:r.abort())
     pg.goto(f'http://127.0.0.1:{srv.server_port}/'); pg.wait_for_timeout(300)
     for me,foe in [('rushlin','pennip'),('barkhound','kettledrone'),('kilnossus','gloamaw')]:
-        pg.evaluate("([a,f])=>{const G=GK;G.odds=()=>0;G.dbg.S={v:1,map:'saltmere',x:11,y:9,dir:'d',party:[G.make(a,30)],roost:[],bag:{},shells:0,flags:{starter:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0};G.dbg.begin();G.dbg.battle([G.make(f,32)],'wild');window.F=[];let l=performance.now();const t=()=>{const n=performance.now();F.push(n-l);l=n;if(window.go!==0)requestAnimationFrame(t)};requestAnimationFrame(t);0}",[me,foe])
+        pg.evaluate("([a,f])=>{const G=GK;G.odds=()=>0;G.dbg.S={v:1,map:'saltmere',x:33,y:23,dir:'d',party:[G.make(a,30)],roost:[],bag:{},shells:0,flags:{starter:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0};G.dbg.begin();G.dbg.battle([G.make(f,32)],'wild');window.F=[];let l=performance.now();const t=()=>{const n=performance.now();F.push(n-l);l=n;if(window.go!==0)requestAnimationFrame(t)};requestAnimationFrame(t);0}",[me,foe])
         pg.wait_for_selector('#moves button:not([disabled])',timeout=15000); pg.wait_for_timeout(600)
         for r in range(3):
             q=pg.query_selector_all('#moves button:not([disabled])')

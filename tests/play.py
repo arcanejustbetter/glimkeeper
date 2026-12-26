@@ -1,10 +1,10 @@
 # Plays the whole game with a bot, start to credits. Run: python3 tests/play.py [starter]
-import sys, http.server, threading, functools
+import os, sys, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory='.')); threading.Thread(target=srv.serve_forever,daemon=True).start()
-BOT="""async (starter)=>{
+BOT="""async ([starter,SKIP])=>{
  const G=GK,D=G.dbg,log=[],Z=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>r();c.port2.postMessage(0)}),$=i=>document.getElementById(i); G.fast=true;G.paused=true; let turns=0,fights=0,steps=0,buyers=0; const lost={},wins={},T0=performance.now();
  const V={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]},ACT1=['marsh','hollow','gale','saltmere','keeper','shop','roost','cottage','lamp'];
  // the steady player from tests/road.cjs
@@ -35,24 +35,29 @@ BOT="""async (starter)=>{
  const walk1=async d=>{steps++;D.down(d);D.tick(.02);D.up(d);await settle();if(D.S.party.some(m=>m.hp<G.stats(m).hp*.55))patch()};
  const go=async(tx,ty,near)=>{const m=D.S.map;for(let n=0;n<400;n++){if(D.S.map!==m)return;let p=path(tx,ty,near);
    if(!p&&m==='mile'){ // search over position and tide together
-     const S=D.S,t0=S.tide,q=[[S.x,S.y,t0]],pr={[[S.x,S.y,t0]]:null},men=new Set(D.folk().map(p=>p.x+','+p.y));let hit=null;
+     const S=D.S,t0=S.tide,q=[[S.x,S.y,t0]],pr={[[S.x,S.y,t0]]:null},men=new Set(D.folk().map(p=>p.x+','+p.y).concat(G.PICKUPS.filter(i=>i[0]===m&&!D.has('i_'+i.slice(0,3))).map(i=>i[1]+','+i[2])));let hit=null;
      for(let i=0;i<q.length&&!hit;i++){const [x,y,t]=q[i];if(near?Math.abs(x-tx)+Math.abs(y-ty)===1:x===tx&&y===ty){hit=[x,y,t];break}S.tide=t;
        for(const d in V){const a=x+V[d][0],b=y+V[d][1],c=D.tileAt(a,b);if(c==='J'&&!([x,y,t^1] in pr)&&D.tileAt(x,y)!=='~'){pr[[x,y,t^1]]=[[x,y,t],'ring',d];q.push([x,y,t^1])}if(!c||G.SOLID.has(c)||men.has(a+','+b)||[a,b,t] in pr||(G.MAPS.mile.exits[a+','+b]&&!(a===tx&&b===ty)))continue;pr[[a,b,t]]=[[x,y,t],'walk',d];q.push([a,b,t])}}
      S.tide=t0;if(!hit)throw Error('tide puzzle has no answer from '+S.x+','+S.y+' tide '+t0+' to '+tx+','+ty);let k=hit;const plan=[];while(pr[k]){plan.unshift([pr[k][1],pr[k][2],pr[k][0]]);k=pr[k][0]}
      for(const [w,d,from] of plan){if(D.S.map!==m||D.S.x!==from[0]||D.S.y!==from[1])break;if(w==='ring'){S.dir=d;D.act();await settle()}else await walk1(d)}if(D.S.map===m&&(near?Math.abs(D.S.x-tx)+Math.abs(D.S.y-ty)===1:D.S.x===tx&&D.S.y===ty))return;continue}
-   if(!p)throw Error('no path to '+tx+','+ty+' on '+D.S.map+' from '+D.S.x+','+D.S.y);if(!p.length)return;let x=D.S.x,y=D.S.y;for(const d of p){await walk1(d);x+=V[d][0];y+=V[d][1];if(D.S.map!==m||D.S.x!==x||D.S.y!==y)break}}throw Error('walk loop')};
+   if(!p)throw Error('no path to '+tx+','+ty+' on '+D.S.map+' from '+D.S.x+','+D.S.y);if(!p.length)return;let x=D.S.x,y=D.S.y;for(const d of p){await walk1(d);x+=V[d][0];y+=V[d][1];if(D.S.map!==m||D.S.x!==x||D.S.y!==y)break}}throw Error('walk loop on '+m+' at '+D.S.x+','+D.S.y+' for '+tx+','+ty+' tide '+D.S.tide+' '+D.doing)};
  const use=async(tx,ty)=>{const M0=D.S.map;for(let n=0;n<40;n++){await go(tx,ty,1);if(D.S.map===M0)break;patch();await to(M0)}if(D.S.map!==M0)throw Error('never reached '+tx+','+ty+' on '+M0);D.S.dir=Object.keys(V).find(d=>D.S.x+V[d][0]===tx&&D.S.y+V[d][1]===ty);D.act();await settle()};
  const hop=map=>{const R={},q=[D.S.map];R[D.S.map]=null;while(q.length){const c=q.shift();for(const [k,e] of Object.entries(G.MAPS[c].exits))if(!(e[0] in R)){R[e[0]]=[c,k];q.push(e[0])}}let c=map,k=null;while(R[c]){k=R[c][1];c=R[c][0]}return k};
- const to=async map=>{for(let n=0;n<160&&D.S.map!==map;n++){const k=hop(map);if(!k){const t=ACT1.includes(map)?'saltmere':'brass';D.enter(t,...G.MAPS[t].arrive);continue}const was=D.S.map,[x,y]=k.split(',').map(Number);await go(x,y);if(/roost$/.test(D.S.map))patch()}if(D.S.map!==map)throw Error('never got to '+map)};
- const lead=()=>D.S.party[0].lvl,low=()=>Math.min(...D.S.party.map(m=>m.lvl)),note=t=>console.log('BOT '+Math.round((performance.now()-T0)/1000)+'s '+t+' | party '+D.S.party.map(m=>m.sp+m.lvl).join(' ')+' | shells '+D.S.shells+' | steps '+steps+' turns '+turns);
+ const inn=async map=>{const m=D.S.map,r=m==='saltmere'?'roost':m+'_roost';if(!G.MAPS[r]||D.S.home===r||G.MAPS[m].inside||m===map&&0)return;const k=Object.entries(G.MAPS[m].exits).find(([,e])=>e[0]===r)[0].split(',').map(Number);if(m!=='mile'&&!path(...k))return;await go(...k);if(D.S.map!==r)return;await use(5,2);patch();const e=Object.keys(G.MAPS[r].exits)[0].split(',').map(Number);await go(...e)};
+ const to=async map=>{for(let n=0;n<160&&D.S.map!==map;n++){await inn(map);const k=hop(map);if(!k){const t=ACT1.includes(map)?'saltmere':'brass';D.enter(t,...G.MAPS[t].arrive);continue}const was=D.S.map,[x,y]=k.split(',').map(Number);await go(x,y);if(/roost$/.test(D.S.map))patch()}if(D.S.map!==map)throw Error('never got to '+map)};
+ const lead=()=>D.S.party[0].lvl,low=()=>Math.min(...D.S.party.map(m=>m.lvl)),note=t=>console.log('BOT '+Math.round((performance.now()-T0)/1000)+'s '+t+' | party '+D.S.party.map(m=>m.sp+m.lvl).join(' ')+' | shells '+D.S.shells+' | lost '+Object.entries(lost).map(e=>e.join(':')).join(' ')+' | steps '+steps+' turns '+turns);
  const team=()=>{const all=D.S.party.concat(D.S.roost).sort((a,b)=>b.lvl-a.lvl||G.SPECIES[b.sp].s.reduce((x,y)=>x+y)-G.SPECIES[a.sp].s.reduce((x,y)=>x+y));const mine=[],els={};for(const m of all){const e=G.SPECIES[m.sp].el;if(mine.length<4&&!els[e]&&(m.lvl>=all[0].lvl-6)){els[e]=1;mine.push(m)}}for(const m of all)if(mine.length<4&&!mine.includes(m))mine.push(m);D.S.party=mine;D.S.roost=all.filter(m=>!mine.includes(m))};
  const find=(m,c)=>{const r=[];G.MAPS[m].t.forEach((q,y)=>[...q].forEach((t,x)=>t===c&&r.push([x,y])));return r}, who=id=>G.PEOPLE.find(p=>p.id===id);
- const chat=async id=>{const p=who(id);await to(p.m);await use(p.x,p.y)}, touch=async(m,c,i=0)=>{await to(m);await use(...find(m,c)[i])};
+ const chat=async id=>{const p=who(id);await to(p.m);await use(...(p.moved&&D.has('k_'+id)?p.moved:[p.x,p.y]))}, touch=async(m,c,i=0)=>{await to(m);await use(...find(m,c)[i])};
  // meet wild ones on the map you are on until the weakest is level l, then go on. all: catch one of everything
- const grind=async(map,l,all)=>{const kinds=G.MAPS[map].wild.map(w=>w[0]);D.skip=0;for(let n=0;n<160;n++){const need=all?kinds.filter(k=>!D.S.got[k]):[];if(low()>=Math.min(l,G.cap())&&!need.length)break;if(D.S.map!==map)await to(map);D.S.party.forEach(m=>m.hp=G.stats(m).hp);const ms=D.motes.filter(m=>(low()<l||need.includes(m.sp)));if(!ms.length){D.enter(map,D.S.x,D.S.y);continue}fights++;D.meet(ms[0]);await settle();team()}D.skip=1};
- const beat=async(id,map)=>{for(let n=0;n<30&&!D.has('k_'+id);n++){const p=who(id);await to(p.m);if(D.has('k_'+id))break;await use(p.x,p.y);if(D.has('k_'+id)){wins[id]=n+1;break}lost[id]=(lost[id]||0)+1;patch();if(map&&n%3===2)await grind(map,Math.min(G.cap(),low()+1),0)}if(!D.has('k_'+id))throw Error('cannot beat '+id+' with '+D.S.party.map(m=>m.sp+m.lvl))};
+ const grind=async(map,l,all)=>{D.doing='grind '+map;const kinds=G.MAPS[map].wild.map(w=>w[0]);D.skip=0;for(let n=0;n<160;n++){const need=all?kinds.filter(k=>!D.S.got[k]):[];if(low()>=Math.min(l,G.cap())&&!need.length)break;if(D.S.map!==map)await to(map);D.S.party.forEach(m=>m.hp=G.stats(m).hp);const ms=D.motes.filter(m=>(low()<l||need.includes(m.sp)));if(!ms.length){D.enter(map,D.S.x,D.S.y);continue}fights++;D.meet(ms[0]);await settle();if(!D.keepTeam)team()}D.skip=1};
+ const earn=async map=>{D.doing='earn on '+map;await to(map);D.skip=0;for(let n=0;n<14&&D.S.shells<450;n++){if(D.S.map!==map)await to(map);patch();const m=D.motes[0];if(!m){D.enter(map,D.S.x,D.S.y);continue}fights++;D.meet(m);await settle()}D.skip=1;await inn(map)};
+ // after a second loss, do what a person would: sit down at the Roost and think about who to bring
+ const rethink=(id)=>{const p=who(id),all=D.S.party.concat(D.S.roost).sort((a,b)=>b.lvl-a.lvl).slice(0,14),bag=D.S.bag,cap=G.cap();if(all.length<5)return;let best=null,top=-1;for(let n=0;n<70;n++){const pick=n?all.slice().sort(()=>Math.random()-.5).slice(0,4):D.S.party;let w=0;for(let i=0;i<5;i++){D.S.bag={...bag};const b=new G.Battle({party:pick.map(m=>{const c=G.make(m.sp,Math.max(m.lvl,cap-1));if(m.set)c.set=m.set;return c}),foes:p.team.map(t=>G.make(...t)),kind:'keeper',smart:p.warden?2:1});let k=0;while(!b.over&&k++<200)b.turn(think(b));w+=b.over==='win'}if(w>top){top=w;best=pick}}D.S.bag=bag;const rest=all.concat(D.S.party,D.S.roost).filter((m,i,a)=>a.indexOf(m)===i&&!best.includes(m));D.S.party=best.slice();D.S.roost=rest;D.keepTeam=1};
+ const beat=async(id,map)=>{D.doing='beat '+id;for(let n=0;n<30&&!D.has('k_'+id);n++){const p=who(id);await to(p.m);if(D.has('k_'+id))break;await use(p.x,p.y);if(D.has('k_'+id)){wins[id]=n+1;D.keepTeam=0;break}lost[id]=(lost[id]||0)+1;patch();if(n%3===1)rethink(id);if(map&&D.S.shells<250)await earn(map);if(map&&n%3===2)await grind(map,Math.min(G.cap(),low()+1),0)}if(!D.has('k_'+id))throw Error('cannot beat '+id+' with '+D.S.party.map(m=>m.sp+m.lvl))};
  const o0=G.Battle.prototype.turn;void o0;
- $('bNew').click(); await settle(); D.S.me=GK.me.random(true); note('chose starter');
+ const fly=async m=>{D.enter(m,...G.MAPS[m].arrive);await settle()};
+ $('bNew').click(); await settle(); D.S.me=GK.me.random(true); note('chose starter'); const beatT=setInterval(()=>note('... '+D.S.map+' '+D.S.x+','+D.S.y+' '+D.mode+' '+D.doing),30000); if(!SKIP){
  await to('shop'); await use(4,3); await to('cottage'); await use(4,4); for(const p of G.PEOPLE.filter(p=>/^saltmere_h/.test(p.m)))await chat(p.id);
  await beat('jory'); await grind('marsh',8,0); note('trained'); await beat('tamsin','marsh'); await touch('marsh','L'); note('marsh lit '+D.has('marsh'));
  await to('hollow'); await grind('hollow',14,0); await beat('ignace','hollow'); await touch('hollow','L'); note('hollow lit '+D.has('hollow'));
@@ -60,12 +65,14 @@ BOT="""async (starter)=>{
  let tries=0; while(!D.has('end')&&tries++<25){await to('roost');patch();await to('lamp');if(D.S.map==='lamp'&&!D.has('end'))await go(6,5);await settle();if(!D.has('end'))lost.gloamaw=(lost.gloamaw||0)+1} note('ending '+D.has('end')+' after '+tries+' tries'); if(!D.has('end'))throw Error('no ending');
  await to('keeper'); await use(4,3); for(const i of G.PICKUPS.filter(i=>ACT1.includes(i[0])&&!i[5])){await to(i[0]);if(!D.has('i_'+i.slice(0,3)))await use(i[1],i[2])} note('old coast searched');
  await chat('nan'); await chat('fisher'); note('sailed to '+D.S.map); if(D.S.map!=='brass')throw Error('no boat');
- for(const k of ['brass1','brass2','brass3','brass4'])await beat(k); await beat('odalys'); await touch('brass','L'); note('brass lit '+D.has('brass')); await to('brass_post'); await use(4,3);
+ }else if(SKIP!=='mile'){for(const f of ['starter','marsh','hollow','gale','end','sailed','k_jory','k_tamsin','k_ignace','k_wren'])D.S.flags[f]=1;D.S.party=[[starter,24],['geodger',23],['huffin',23],['beaconda',23]].map(x=>{const m=G.make(...x);for(let q=0;q<2;q++){const g=G.SPECIES[m.sp].grow;if(g&&m.lvl>=g[1])m.sp=g[0]}return m});D.S.shells=700;D.S.home='brass_roost';D.enter('brass',18,29);await settle()}
+ if(SKIP!=='mile'){for(const k of ['brass1','brass2','brass3','brass4'])await beat(k); await beat('odalys'); await touch('brass','L'); note('brass lit '+D.has('brass')); await to('brass_post'); await use(4,3);
  await to('toll'); await grind('toll',31,1); await beat('thorne','toll'); await touch('wex','L'); await to('wex_h1'); await use(5,4); note('wex lit '+D.has('wex'));
  await to('wood'); await grind('wood',36,1); for(let i=0;i<find('wood','P').length;i++)await touch('wood','P',i); await beat('isaura','wood'); await touch('fold','L'); await to('fold_h1'); await use(5,4); note('fold lit '+D.has('fold')+' posts '+D.has('posts'));
  await to('pass'); await grind('pass',41,1); await beat('brannoch','pass'); await touch('cairn','L'); await to('cairn_h1'); await use(5,4); await to('cairn_h2'); await use(5,4); await to('under'); await grind('under',44,1); await beat('c3','under'); note('cairn lit '+D.has('cairn'));
- const fly=async m=>{D.enter(m,...G.MAPS[m].arrive);await settle()}; await fly('brass'); await to('salt'); await grind('salt',46,1); await to('dun_h1'); await use(5,4); await to('dun_hall'); await use(5,2); if(D.has('k_safiya'))throw Error('safiya skipped the gate');
+ await fly('brass'); await to('salt'); await grind('salt',46,1); await to('dun_h1'); await use(5,4); await to('dun_hall'); await use(5,2); if(D.has('k_safiya'))throw Error('safiya skipped the gate');
  await to('glass'); await grind('glass',48,1); await beat('c4','glass'); await beat('safiya','glass'); await touch('dun','L'); note('dun lit '+D.has('dun'));
+ }else{for(const f of ['starter','marsh','hollow','gale','end','sailed','brass','wex','posts','fold','cairn','dun','k_jory','k_tamsin','k_ignace','k_wren','k_odalys','k_thorne','k_isaura','k_brannoch','k_c4','k_safiya','q_match','q_post','q_bells','q_dark','l_w1','l_c5','l_d1'])D.S.flags[f]=1;D.S.party=[[starter,51],['geckiln',50],['ossikit',50],['djinnger',50]].map(x=>{const m=G.make(...x);for(let q=0;q<2;q++){const g=G.SPECIES[m.sp].grow;if(g&&m.lvl>=g[1])m.sp=g[0]}return m});D.S.shells=3000;for(const k of ['quillbat','jarling'])D.S.got[k]=1}
  await fly('brass'); await to('mile'); await grind('mile',53,1); await to('vesper'); note('reached vesper'); await beat('ashby','mile'); note('vesper free '+D.has('vesper'));
  // the four fables
  const fable=async(sp,f)=>{for(let n=0;n<16&&!D.has('m_'+sp);n++){patch();D.S.party.forEach(m=>m.hp=G.stats(m).hp);await f()}if(!D.has('m_'+sp))throw Error('no '+sp);note('fable '+sp)};
@@ -86,7 +93,7 @@ with sync_playwright() as p:
         pg.on('pageerror',lambda e:print('PAGE ERROR',e.stack[:500],flush=True)); pg.on('console',lambda m:m.text.startswith('BOT') and print(m.text,flush=True)); pg.goto(f'http://127.0.0.1:{srv.server_port}/'); pg.wait_for_timeout(200)
         try:
             pg.evaluate("()=>{const o=GK.Battle.prototype.odds;GK.Battle.prototype.odds=function(){return this.rank?1:o.call(this)}}") # rare ones are certain here, to keep the run short; tests/hunt.cjs measures them
-            r=pg.evaluate(BOT,st); print('\n'.join(r.pop('log'))); print(st,r)
+            r=pg.evaluate(BOT,[st,os.environ.get('SKIP','')]); print('\n'.join(r.pop('log'))); print(st,r)
         except Exception as e: errs=1; print(st,'FAILED',str(e)[:400])
     b.close()
 sys.exit(errs)

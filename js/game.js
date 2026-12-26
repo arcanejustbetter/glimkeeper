@@ -85,7 +85,7 @@
     say, ask, has, give, val: (f, v) => (v === undefined ? S.flags[f] : (S.flags[f] = v)), met: (sp) => !!S.got[sp], count: (it) => S.bag[it] || 0, tide: () => { S.tide ^= 1; fx('lamp'); }, set: (f) => { S.flags[f] = 1; save(); }, shells: (n) => { S.shells += n; },
     owns: (sp) => S.party.concat(S.roost).some((m) => m.sp === sp),
     join: (sp, lvl) => { const m = typeof sp === 'string' ? G.make(sp, lvl) : sp; m.hp = Math.max(1, m.hp); S.got[m.sp] = S.seen[m.sp] = 1; (S.party.length < 4 ? S.party : S.roost).push(m); return m; },
-    fight: (team, kind, name, smart) => { const up = Math.max(0, Math.max(...S.party.map((m) => m.lvl)) - G.cap()); return battle(team.map(([s, l]) => G.make(s, Math.min(60, l + up))), kind, name, smart); }, // a team from before the limits meets keepers who have kept up
+    fight: (team, kind, name, smart) => { const up = Math.max(0, Math.max(...S.party.map((m) => m.lvl)) - G.cap()) + (smart || kind === 'boss' ? G.wary(S.party, kind === 'boss') : 0); return battle(team.map(([s, l]) => G.make(s, Math.min(60, l + up))), kind, name, smart); }, // a team from before the limits meets keepers who have kept up
     fable: async (sp, lvl) => { fx('omen'); await wait(900); const r = await battle([G.make(sp, lvl)], 'wild', '', false, 'fable'); if (r === 'friend') { S.flags['m_' + sp] = 1; save(); await say('', `${G.SPECIES[sp].n} is a fable. It is also, now, a friend.`); } else if (r !== 'lose') await say('', 'It is gone, for now. Do the same thing again, and it will come back.'); return r; },
     travel: async (m, x, y) => { S.home = m === 'saltmere' ? 'roost' : m + '_roost'; $('place').classList.remove('on'); show('dlg', false); await passTo(m, x, y, 'sail'); await wait(150); },
     glory: async () => { fx('lamp'); healAll(); await wait(1800); },
@@ -287,7 +287,7 @@
     }
     let r = B.over;
     if (r === 'friend') { const m = B.foe; if (kind === 'boss') m.hp = G.stats(m).hp; const full = S.party.length >= 4; api.join(m); speak(full ? `${G.SPECIES[m.sp].n} is waiting for you at the Roost.` : `${G.SPECIES[m.sp].n} joins your lantern.`); await wait(1300); }
-    if (r === 'win' && kind === 'wild') { S.shells += 5 + Math.round(foes[0].lvl / 2); }
+    if (r === 'win' && kind === 'wild') { S.shells += 5 + foes[0].lvl; }
     show('fight', false); show('pa', false); show('pf', false); show('intent', false); show('walk'); mode = 'walk'; B = scene = null; held = []; $('rig').classList.remove('fighting'); fit();
     if (r === 'lose') { const loss = Math.floor(S.shells * 0.2); S.shells -= loss; healAll(); await passTo(S.home, 5, 5, 'door'); await say('', 'You wake up at the Roost. Someone carried your lantern in, and you with it.', loss ? `You dropped ${loss} shells on the way.` : 'Nothing lost but pride.'); }
     else G.audio.place(S.map);

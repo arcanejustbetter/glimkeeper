@@ -16,7 +16,9 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 
 ## Test it
 
-    node tests/check.mjs            # map integrity, data checks, battle win rates
+    node tests/check.mjs            # is every map whole and everybody in it reachable
+    node tests/road.cjs             # how hard it is: win rates at every warden (also: roads, streak, rares, levels)
+    node art/lands.cjs              # rebuild the big maps after changing art/places.cjs
     python3 tests/play.py           # a bot plays start to credits with each starter (needs Playwright and Chrome)
     python3 tests/shots.py out/     # screenshots of the main screens
     python3 tests/lantern.py out/   # every Blanktern form, and how they fare against each other
@@ -59,6 +61,10 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 | `js/signature.js` | One signature move per creature, and the effect script for every move |
 | `js/fx.js` | Effect steps, small pictures and props, attack stances, open-mouth frames |
 | `js/battle.js` | Battle rules, with no drawing code |
+| `art/places.cjs` | The plan of every town and wild place: rooms, trails, islands, houses, hiding places |
+| `art/lands.cjs` | Turns the plans into maps, stands keepers where the road is narrow, writes `js/lands.js` |
+| `js/roads.js` | Lays the big maps over the old ones; wild levels, level limits, how wary wardens are |
+| `js/keepers.js` | Seventy keepers, every team in the game, thirty-four residents, hidden items. One line each |
 | `js/maps.js` | Maps as text grids, exits, wild Glims |
 | `js/story.js` | People, dialogue, signs, pickups, objectives |
 | `js/sprites.js` | Creatures, people and tiles, drawn in code |
@@ -75,6 +81,9 @@ Build: clone `jchv/go-webview2`, `jchv/go-winloader` and `golang/sys` into one f
 - You can always run from a wild Glim, old lights, fables and Gloamaw included, even while choosing who goes next. Only other keepers hold you to a fight. `python3 tests/run.py` checks it.
 - The foe always shows its next action. Heavy hits are meant to be guarded or dazed.
 
+- A Glim cannot outgrow the coast: each beacon or lamp raises the level limit (`G.CAPS` in `js/roads.js`). At the limit it earns no experience.
+- Three items a battle against a keeper, four against Gloamaw. Wild battles have no limit. Wardens carry salves, swap out of a bad match and go for the finish.
+- Bring two or more rare Glims to a warden and the warden's team is a level higher.
 - Every creature learns one move nothing else can learn, at the level set in `js/signature.js`. Forms it grows into keep it.
 - Extra move effects: `hits` (several blows), `first` (always goes first), `pierce` (ignores guard), `drain` (heals a share of the damage).
 - Lumen and gloam are strong against each other.
