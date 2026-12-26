@@ -21,7 +21,7 @@ with sync_playwright() as p:
     def shot(n): pg.wait_for_timeout(250); f=f'{out}/menu_{n}.png'; pg.screenshot(path=f); fs.append(f)
     pg.click('#bM'); shot('List'); pg.keyboard.press('ArrowDown'); assert pg.evaluate("GK.dbg.pause")==1; pg.keyboard.press('ArrowUp'); pg.keyboard.press('Enter'); shot('Glims'); pg.click('[data-k=m0]'); shot('Glim'); pg.click('[data-k=moves]'); shot('Moves'); [pg.click('#sx') for _ in range(3)]
     for i,t in enumerate(['Bag','Map','Notes','Keeper']): pg.click(f'#list button:nth-child({i+2})'); shot(t); pg.click('#sx'); assert pg.evaluate("GK.dbg.pause")==i+1
-    pg.click('#list button:nth-child(6)'); print('save says', pg.inner_text('#tip')); pg.click('#list button:nth-child(7)'); shot('Options'); pg.click('#sx'); pg.click('#list button:nth-child(8)'); assert pg.evaluate("GK.dbg.pause")==-1; shot('Walk')
+    pg.click('#list button:nth-child(7)'); print('save says', pg.inner_text('#tip')); pg.click('#list button:nth-child(8)'); shot('Options'); pg.click('#sx'); pg.click('#list button:nth-child(9)'); assert pg.evaluate("GK.dbg.pause")==-1; shot('Walk')
     pg.evaluate("GK.dbg.battle([GK.make('barkhound',31)],'wild');0"); pg.wait_for_function('!!GK.choose&&!GK.dbg.scene.op',timeout=15000); shot('Fight'); pg.evaluate("GK.choose({flee:1})")
     pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1500); shot('Title'); pg.click('#bS'); shot('Start')
     print('body overflow', pg.evaluate("document.documentElement.scrollWidth")); b.close()

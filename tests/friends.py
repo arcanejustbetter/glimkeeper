@@ -62,6 +62,6 @@ with sync_playwright() as p:
     # leaving, losing the line
     m.close(run_before_unload=True); a.wait_for_timeout(900); ok('gone when they close it','Maya' not in [q['n'] for q in f(a)]); a.evaluate("cut(false)"); a.wait_for_timeout(100); a.keyboard.press('t'); ok('no line, no chat box',not a.is_visible('#chat')); a.evaluate("cut(true)")
     a.evaluate("()=>{GK.dbg.toTitle();0}"); a.wait_for_timeout(300); ok('leaving for the title takes you out of the world',a.evaluate("!('at' in mine())"),a.evaluate("mine().at")); a.close()
-    d=b.new_page(); d.on('pageerror',lambda e:err.append(str(e.stack)[:300])); d.goto(url); d.wait_for_timeout(700); d.evaluate(SET,['Solo','saltmere',33,24,{'saltmere':1},0]); d.wait_for_timeout(300); d.keyboard.press('Escape'); ok('without a room it is the same game as before',d.locator('#list button').count()==8 and not d.is_visible('#kT') and not d.is_visible('#who'))
+    d=b.new_page(); d.on('pageerror',lambda e:err.append(str(e.stack)[:300])); d.goto(url); d.wait_for_timeout(700); d.evaluate(SET,['Solo','saltmere',33,24,{'saltmere':1},0]); d.wait_for_timeout(300); d.keyboard.press('Escape'); ok('without a room it is the same game as before',d.locator('#list button').count()==9 and not d.is_visible('#kT') and not d.is_visible('#who'))
     ok('no errors',not err,err[:3]); b.close()
 print(bad,'failed'); sys.exit(bad>0)
