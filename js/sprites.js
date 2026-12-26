@@ -88,11 +88,15 @@
   // the drawing to show at time t: twenty-four to a loop up close, eight out on the map, a blink now and then, and every other loop the creature's own moment
   G.span = (sp) => (G.gait(sp)[1] < 1.6 ? 2 : 1); // how many loops its own moment lasts
   G.live = (sp, t, seed = 0, k = 2, behind = false) => { if (still) return G.frame(sp, 0, false, false, k, behind); const n = k > 1 ? LOOP : 8, u = t / G.gait(sp)[1] + seed * 0.37, c = Math.floor(u); if (k > 1 && !G.fast) { const long = G.span(sp), w = Math.floor(u / long); if (w % 2) return G.actFrame(sp, 'own', u / long - w, behind); } return G.frame(sp, k > 1 ? G.loopF(Math.floor((u - c) * n)) : Math.floor((u - c) * n), !behind && (t + seed * 1.7) % 3.6 < 0.14, false, k, behind); };
-  const urls = {};
+  const urls = {}; G.wide = {}; // how many pixels across each portrait is, so menus can blow it up by whole numbers
   // menu portraits: the middle of the page, cut close, and always the same cut so a moving one does not jump about
   const mids = {}, wides = {}, mid = (sp) => (mids[sp] ??= (() => { const p = G.plotBeast(sp, {}), S = p.S; let a = S, b = 0; p.g.forEach((v, i) => { if (v) { const x = i % S; if (x < a) a = x; if (x > b) b = x; } }); wides[sp] = b - a + 1; return Math.round((a + b + 1 - S) / 2); })());
-  const cut = (sp, c) => { const small = G.EM.has(sp), n = small ? (mid(sp), Math.max(80, G.tall(sp) + 6, wides[sp] + 2)) : G.inkSize(sp) + PAD * 4; /* a very tall or a very wide one gets a bigger cut rather than losing its top or its tail */ if (c.width <= n) return c.toDataURL(); const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').drawImage(c, ((n - c.width) >> 1) - (small ? mid(sp) : 0), n - c.height); return o.toDataURL(); };
-  G.liveURL = (sp, t) => { const c = G.live(sp, t); return (c.url ??= cut(sp, c)); };
+  const cutTo = (sp) => (G.EM.has(sp) ? (mid(sp), Math.max(80, G.tall(sp) + 6, wides[sp] + 2)) : G.inkSize(sp) + PAD * 4); // a very tall or a very wide one gets a bigger cut rather than losing its top or its tail
+  const cut = (sp, c) => { const small = G.EM.has(sp), n = cutTo(sp); G.wide[sp] = Math.min(c.width, n); if (c.width <= n) return c.toDataURL(); const o = document.createElement('canvas'); o.width = o.height = n; o.getContext('2d').drawImage(c, ((n - c.width) >> 1) - (small ? mid(sp) : 0), n - c.height); return o.toDataURL(); };
+  // small portraits are drawn three times over and shrunk by the browser, so every pixel comes out the same width whatever the size
+  const thrice = (sp, c) => { const n = Math.min(c.width, cutTo(sp)), small = G.EM.has(sp), o = document.createElement('canvas'); o.width = o.height = n * 3; const x = o.getContext('2d'); x.imageSmoothingEnabled = false; x.scale(3, 3); if (c.width <= n) x.drawImage(c, 0, 0); else x.drawImage(c, ((n - c.width) >> 1) - (small ? mid(sp) : 0), n - c.height); return o.toDataURL(); }, bigs = {};
+  G.liveURL = (sp, t, fine) => { const c = G.live(sp, t); return fine ? (c.url3 ??= thrice(sp, c)) : (c.url ??= cut(sp, c)); };
+  G.fineURL = (sp) => { G.spriteURL(sp); return (bigs[sp] ??= thrice(sp, G.frame(sp, 0))); };
   G.spriteURL = (sp) => (urls[sp] ??= cut(sp, G.frame(sp, 0)));
   G.drawn = (sp) => !!urls[sp];
 

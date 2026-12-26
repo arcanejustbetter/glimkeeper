@@ -2,9 +2,9 @@
 # libs folder: clones of jchv/go-webview2, jchv/go-winloader and golang/sys. Also needs Go and x86_64-w64-mingw32-windres.
 import os, re, shutil, struct, subprocess, sys
 here=os.path.dirname(os.path.abspath(__file__)); root=os.path.dirname(here); libs,out=map(os.path.abspath,sys.argv[1:3]); web=here+'/web'
-shutil.rmtree(web,ignore_errors=True); shutil.copytree(root+'/js',web+'/js'); shutil.copytree(here+'/fonts',web+'/fonts')
-s=open(root+'/index.html',encoding='utf8').read(); faces=''.join(f"@font-face{{font-family:'{n}';font-weight:{w};src:url(fonts/{f}) format('woff2')}}" for n,w,f in [('Atkinson Hyperlegible',400,'atkinson-hyperlegible-latin-400-normal.woff2'),('Atkinson Hyperlegible',700,'atkinson-hyperlegible-latin-700-normal.woff2'),('Jersey 10',400,'jersey-10-latin-400-normal.woff2')])
-s=re.sub(r'<link[^>]*fonts\.g[^>]*>\n?','',s); assert 'googleapis' not in s and '<style>' in s; s=s.replace('<style>','<style>'+faces,1); s=s.replace('<script src="js/data.js">','<script>'+open(here+'/app.js',encoding='utf8').read()+'</script><script src="js/data.js">',1); assert '/*KEPT*/{}' in s
+shutil.rmtree(web,ignore_errors=True); shutil.copytree(root+'/js',web+'/js'); shutil.copytree(root+'/css',web+'/css'); shutil.copytree(here+'/fonts',web+'/fonts')
+s=open(root+'/index.html',encoding='utf8').read(); faces=''.join(f"@font-face{{font-family:'{n}';font-weight:{w};src:url(fonts/{f}) format('woff2')}}" for n,w,f in [('Jersey 10',400,'jersey-10-latin-400-normal.woff2'),('Jersey 20',400,'jersey-20-latin-400-normal.woff2')])
+s=re.sub(r'<link[^>]*fonts\.g[^>]*>\n?','',s); s=s.replace('<link rel="stylesheet" href="css/ui.css">','<style>'+faces+'</style><link rel="stylesheet" href="css/ui.css">',1); assert 'googleapis' not in s and faces in s; s=s.replace('<script src="js/data.js">','<script>'+open(here+'/app.js',encoding='utf8').read()+'</script><script src="js/data.js">',1); assert '/*KEPT*/{}' in s
 if '<title>' not in s: s=s.replace('<style>','<title>Glimkeeper</title><style>',1)
 open(web+'/index.html','w',encoding='utf8').write(s)
 if len(sys.argv)>3: # a build for this machine, for the tests

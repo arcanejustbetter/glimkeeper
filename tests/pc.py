@@ -6,8 +6,8 @@ out=sys.argv[1]; F=sys.argv[2] if len(sys.argv)>2 else ''
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory='.')); threading.Thread(target=srv.serve_forever,daemon=True).start()
-FF={'j.woff2':'jersey-10/files/jersey-10-latin-400-normal.woff2','a.woff2':'atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2','b.woff2':'atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2'}
-CSS='@font-face{font-family:"Jersey 10";src:url(/f/j.woff2)}@font-face{font-family:"Atkinson Hyperlegible";src:url(/f/a.woff2)}@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;src:url(/f/b.woff2)}'
+FF={'j.woff2':'jersey-10/files/jersey-10-latin-400-normal.woff2','a.woff2':'jersey-20/files/jersey-20-latin-400-normal.woff2'}
+CSS='@font-face{font-family:"Jersey 10";src:url(/f/j.woff2)}@font-face{font-family:"Jersey 20";src:url(/f/a.woff2)}'
 SAVE="""()=>{const G=GK,on=l=>Object.fromEntries(l.split(' ').map(k=>[k,1])),P=[['vanehart',34,1],['kilnossus',32,.8],['scrivampire',30,.35],['eiderdrake',30,0]].map(([s,l,h])=>{const m=G.make(s,l);m.hp=Math.round(G.stats(m).hp*h);m.xp=G.need(l)*.4|0;return m});G.fast=true;G.odds=()=>0;
  G.dbg.S={v:1,map:'saltmere',x:33,y:23,dir:'d',party:P,roost:[],bag:{salve:4,deep:3,dawn:1,chime:2,oil:2,match:3},shells:1240,flags:on('starter end sailed marsh hollow gale brass wex fold posts q_match q_post l_wren l_w1 q_bells k_c1 k_c2 k_jory'),seen:on('kilnub kilnarch kilnossus rushlin puddlark pennip skytern blanktern quillbat scrivampire eiderdrake barkhound cobblet mirelune vanehart'),got:on('kilnub kilnarch kilnossus rushlin puddlark skytern blanktern quillbat scrivampire eiderdrake vanehart'),been:on('saltmere marsh hollow gale brass toll wex wood fold pass cairn'),home:'cairn_roost',tide:0,secs:5000};G.dbg.begin();G.fast=false}"""
 with sync_playwright() as p:

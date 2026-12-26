@@ -14,7 +14,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':1264,'height':741}); g=c.new_page(); g.errs=[]; g.out=[]; g.on('pageerror',lambda e:g.errs.append(str(e))); g.on('request',lambda r:None if r.url.startswith(u) or r.url.startswith('data:') or r.url.startswith('blob:') else g.out.append(r.url)); g.on('requestfailed',lambda r:g.errs.append(r.url)); g.on('response',lambda r:g.errs.append(r.url) if r.status>=400 and 'favicon' not in r.url else None); g.goto(u); g.wait_for_timeout(1500); return g
     q,u=run(); g=page(u)
     ok('loads clean',not g.errs,g.errs); ok('asks the internet for nothing',not g.out,g.out)
-    ok('all three fonts load',g.evaluate("async()=>{await Promise.all(['400 16px \"Atkinson Hyperlegible\"','700 16px \"Atkinson Hyperlegible\"','16px \"Jersey 10\"'].map(f=>document.fonts.load(f)));return [...document.fonts].filter(f=>f.status==='loaded').length}")==3)
+    ok('both fonts load',g.evaluate("async()=>{await Promise.all(['16px \"Jersey 20\"','16px \"Jersey 10\"'].map(f=>document.fonts.load(f)));return [...document.fonts].filter(f=>f.status==='loaded').length}")==2)
     ok('title music starts by itself',True,g.evaluate("()=>JSON.stringify(GK.audio.state())")); g.screenshot(path='/tmp/exe/title.png')
     g.evaluate("()=>{GK.fast=true;localStorage.setItem('glimkeeper-save-1',JSON.stringify({probe:'</script><b>é'}));localStorage.setItem('glimkeeper-options','{\"a\":1}')}"); g.wait_for_timeout(500)
     ok('save file written',json.load(open(d+'/save.json'))['glimkeeper-options']=='{"a":1}')

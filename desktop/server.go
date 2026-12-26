@@ -71,6 +71,7 @@ func (a *app) start() (string, error) {
 	}
 	root, host := "/"+hex.EncodeToString(key)+"/", l.Addr().String()
 	files, _ := fs.Sub(packed, "web")
+	mime.AddExtensionType(".css", "text/css; charset=utf-8")
 	mime.AddExtensionType(".js", "text/javascript; charset=utf-8")
 	mime.AddExtensionType(".woff2", "font/woff2")
 	static := http.StripPrefix(root, http.FileServer(http.FS(files)))
