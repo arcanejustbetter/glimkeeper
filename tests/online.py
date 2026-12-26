@@ -21,10 +21,11 @@ try:
     m.evaluate("GK.dbg.down('l')"); m.wait_for_timeout(600); m.evaluate("GK.dbg.up('l')"); m.wait_for_timeout(700); w=m.evaluate("[GK.dbg.S.x,GK.dbg.S.y]"); ok('everyone sees Maya walk',all(g.evaluate("(()=>{const f=GK.net.friends.find(f=>f.name==='Maya');return [f.px,f.py]})()")==w for g in (a,t)) and w[0]<35,w)
     m.keyboard.press('t'); m.keyboard.type('hello from maya'); m.keyboard.press('Enter'); a.wait_for_timeout(500); ok('and hears her','hello from maya' in a.inner_text('#tags') and 'hello from maya' in t.inner_text('#tags')); snap(a,'o4')
     # a guest cannot speak for somebody else, or flood
-    m.evaluate("()=>{const c=[...Object.values(GK.__up||{})];}"); t.evaluate("()=>{for(let i=0;i<400;i++)GK.net.say('spam '+i)}"); a.wait_for_timeout(600); ok('a flood does not bury anyone',a.locator('#log p').count()<=5 and names(a)==['Maya','Theo'])
+    t.evaluate("()=>{for(let i=0;i<400;i++)GK.net.say('spam '+i)}"); a.wait_for_timeout(600); ok('a flood does not bury anyone',a.locator('#log p').count()<=5 and names(a)==['Maya','Theo'])
     t.close(run_before_unload=True); a.wait_for_timeout(1200); ok('Theo leaves',names(a)==['Maya'] and names(m)==['Ash'],(names(a),names(m)))
+    m.evaluate("GK.online.leave()"); a.wait_for_timeout(900); ok('Maya leaves too, and Ash still hosts',names(a)==[] and a.evaluate("GK.online.state")=='host'); m.evaluate("GK.online.join(%r)"%code); m.wait_for_function("GK.online.state==='guest'",timeout=25000)
     srv.terminate(); a.wait_for_timeout(1500); m.evaluate("GK.dbg.enter('saltmere',30,30)"); a.wait_for_timeout(600); ok('losing the meeting server does not end the game',names(a)==['Maya'] and a.evaluate("GK.net.friends[0].x")==30)
-    friends(a); a.click('[data-k=leave]'); m.wait_for_function("GK.online.state==='off'",timeout=8000); friends(m); ok('the host stops, and Maya is told','host closed' in m.inner_text('#body') and names(m)==[] and names(a)==[],m.evaluate("GK.online.why")); snap(m,'o5')
+    friends(a); a.click('[data-k=leave]'); m.wait_for_timeout(1500); ok('the host leaves, and Maya keeps the game even without the meeting server',m.evaluate("GK.online.state")=='host' and names(m)==[] and names(a)==[]); friends(m); snap(m,'o5'); m.click('[data-k=leave]'); m.wait_for_timeout(300)
     m.click('[data-k=host]'); m.wait_for_function("GK.online.state==='off'",timeout=20000); ok('no meeting server is explained too','meeting server' in m.inner_text('#body'),m.evaluate("GK.online.why")); m.keyboard.press('Escape'); ok('and the game carries on',m.evaluate("GK.dbg.mode")=='walk' and not m.is_visible('#kT'))
     ok('no errors',not err,err[:3]); b.close()
 finally:
