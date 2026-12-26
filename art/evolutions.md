@@ -1,0 +1,17 @@
+# The evolutions, as planned
+
+Everybody except the old lights, the fables and Gloamaw. A grown form keeps its base form's idea (never turns into another animal), is bigger, has its own idle, strike, cast and signature move. Drawn in `js/beasts_evo_<place>.js`, written up in `js/data5.js`, danced in `js/dance3.js`.
+Drawing checklist: mouth shut at rest; legs under the hips (`quad`, `sit`); matching eyes; nothing off the page (set `G.GROWN`); not everything with something on its back; flames, water, mist and hair move.
+
+- toll 35/40, 108/120: milestoat Erminence, scuttlenut Squirrealm, magpence Magpound, hamstack Haymaster, trundlebug Wagonaut, tollgander Gandarme, gobblestone Gobbelisk, scaredycrow Scarecrown, raccoin Racketoon, llamplight Chandellama, tolltroll Trollbridge, hollowjack Pumpkaiser, glimmicorn Glimmalicorn, hoardling Hoardragon
+- wood 40/44, 110/122: barkhound Barkserker, spindoily Tarantulace, knockwood Totemplar, possember Pyrossum, antler Antlerion, wherewolf Therewolf, nightinglow Nightingloria, panthicket Panthorn, timbeaver Dambassador, rustlewyrm Octobrake, pageist Phantome, entwig Entirety, glimfae Titanifae
+- pass 45/49, 112/124: mittenkin Gauntlynx, eiderdrake Quiltdrake, snowslump Snowtorious, flurrimp Flurrifiend, lemmidrop Lemmagnolia, yetiny Yetitan, rimewyrm Glaciathan, wintergeist Blizzghast, avalumph Mammothrone, auroryx Auroracle
+- under 49/52, 114/126: coffinch Funeraven, stalagmole Stalagmoloch, ossikit Catacomb, urnest Amphorage, crypfin Coelacrypt, torchimp Torchbaron, ossidrake Ossidread, knightshade Knightfall, mimichest Mimicastle, gargrowl Gargantower
+- salt 50/54, 115/127: whirligust ?, cactoad Toaguaro, dialtoise Tortemporal, scorchion Scorpyre, dustdevling Twisterror, saltling Saltitan, scarabask Scaradiant, dunewyrm Saharagon, mummirage Pharaoasis, djinnger Djinnfinite, riddlynx Enigmane
+- glass 53/56, 118/130: glassowary Glazeraptor, slagsnail Magmollusk, jarling ?, geckiln Kilnmodo, bottlimp Bottleship, cullet Cullossus, marblob Marblord, prismadrake Spectragon, reflectre Mirroreaper, slagolem Slagoliath, pegaglass Pegasolarium
+- mile 57/60, 120/132: anchorite Anchoreign, barnaclown Barnaclysm, gullible Seagulliver, merpup Poseidog, krillowatt Krilluminati, cuddlefish Huggernaut, coralimp Reefiend, leviathimble Leviathunder, ghostern Armadoom, sirenade Sirenaissance, krakelp Kelpocalypse
+- briar 64/66, 122/134: snapdragoon Snapdraconis, ribbeth Macribbeth, hobthimble Hobgoliath, duskerie Duskeraphim, gingerbeast Gingerbrute, talewing Epeacock, briardrake Briareign, spindelle Spindestiny, grandmawl Grandmawful
+- court 68/69, 123/135: jellabra Medusabra, hippolance Hippocampion, gargill Leviagoyle, puffoon Harlequill, squidire Cavalamari, axolord Axolotsar, nautilord Ammonarch, wraithelmina Phantomajesty, tritonne Megatritonne
+- cinder 73/74, 124/136: eggnite Eggsplosaur, cerbasalt Cerberupt, candlewight Candlelich, geyserpent Geysovereign, pitayrex Pitayrannus, opalatrice Basilopal, calderagon Krakatoan, wyrmraith Wyrmageddon, forgetaur Hephaestaur
+- storm 76/77, 126/138: nimbull Stormpede, kitewyrm Festiwyrm, hailfellow Hailmighty, boltergeist Voltergeist, beanstalker Jaguarden, cawmulus Cawtastrophe, fulgurwyrm Fulgurion, valkyrine Valkyregal, cumulossus Cumulopolis
+- last 79/80, 128/140: cometot Halleylujah, moonster Moonarch, meteorc Asterogre, slumbermare Nightmareign, orryx Planetaryx, nebulotus Supernovaria, andromedrake Andromedragon, constellion Leonova, astronaught Cosmonaught
