@@ -25,7 +25,7 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -yq binutils-mingw-w64-x86-64
           python3 -m venv /tmp/py && /tmp/py/bin/pip install -q playwright
           sh desktop/libs.sh /tmp/libs
-          npm install --silent --prefix /tmp/pj peerjs@1.5.5 peer@1.0.2
+          npm install --silent --prefix /tmp/pj peerjs@1.5.5 peer@1.0.2 aedes@2.2.1 ws@8.23.4
       - name: Check the game
         run: |
           node tests/check.mjs
@@ -36,6 +36,7 @@ jobs:
           /tmp/py/bin/python tests/sideways.py /tmp/exe/glimkeeper-test '' 844x390,667x375
           /tmp/py/bin/python tests/account.py /tmp/exe/glimkeeper-test
           /tmp/py/bin/python tests/web.py /tmp/exe /tmp/pj
+          /tmp/py/bin/python tests/relay.py /tmp/exe/glimkeeper-test /tmp/pj
       - name: Pack it
         run: |
           (cd desktop && go test -mod=mod -modfile=/tmp/exe/build.mod .)

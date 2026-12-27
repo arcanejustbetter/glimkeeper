@@ -18,7 +18,7 @@ No build step and no image or sound files: all art and music is drawn and played
 
 ## The Windows program
 
-`desktop/` wraps the game in one `Glimkeeper.exe` for 64-bit Windows 10 and 11. The game and fonts are packed inside. It uses the internet only for updates and for playing with friends. It opens a window using WebView2, the web engine that comes with Windows; if that is missing it uses Edge, Chrome or Brave in app mode, then the default browser. Saves go to `%APPDATA%\Glimkeeper\save.json`, with the previous one beside it.
+`desktop/` wraps the game in one `Glimkeeper.exe` for 64-bit Windows 10 and 11. The game and fonts are packed inside. It uses the internet only for updates and for playing with friends. Friends' games talk straight to each other when their networks allow it, and otherwise through free public MQTT servers (`js/relay.js`), scrambled so that nobody there can read along. It opens a window using WebView2, the web engine that comes with Windows; if that is missing it uses Edge, Chrome or Brave in app mode, then the default browser. Saves go to `%APPDATA%\Glimkeeper\save.json`, with the previous one beside it.
 
 Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folder> <output folder>` (needs Go, gcc and `x86_64-w64-mingw32-windres`). Add `test` at the end to build a copy for this machine, then run `python3 tests/desktop.py <output folder>/glimkeeper-test`.
 
