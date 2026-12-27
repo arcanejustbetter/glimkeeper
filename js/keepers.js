@@ -80,7 +80,7 @@ mile7|The Ferrywoman|ghostern kelpaladin krakelp krillowatt gullible|I used to r
 =jory|pennip|!5
 =dot|rushlin pennip
 =abel|puddlark muddlin
-=tamsin|puddlark eelumen fendeer reedrake|!8,9,10,10
+=tamsin|puddlark eelumen fendeer reedrake|!8,8,9,10
 =hesper|sootmoth cobblet clinket
 =tull|geodger porcelynx coalt
 =ignace|geodger giraflue robrick golemug kilndrake|!15,16,16,16,17

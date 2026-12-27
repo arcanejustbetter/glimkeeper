@@ -11,8 +11,10 @@
   const show = (id, on = true) => { $(id).hidden = !on; };
 
   // ---------- saving ----------
-  const fresh = () => ({ v: 1, map: 'keeper', x: 5, y: 5, dir: 'u', party: [], roost: [], bag: {}, shells: 40, flags: {}, seen: {}, got: {}, been: {}, home: 'roost', tide: 0, lamps: 1, land: 2 });
-  const heal1 = (s) => { if (s.me) s.me = G.me.tidy(s.me); s.been ??= { saltmere: 1, ...(s.flags.marsh || s.flags.k_dot || s.flags.k_abel || s.flags.k_tamsin ? { marsh: 1 } : {}), ...(s.flags.marsh ? { hollow: 1 } : {}), ...(s.flags.hollow ? { gale: 1 } : {}) }; s.home ??= 'roost'; s.tide ??= 0; if (s.flags.starter && !s.lamps) s.bag.lamp = (s.bag.lamp || 0) + 10; s.lamps = 1; if (s.land !== 2) { s.land = 2; if (!G.MAPS[s.map].inside) Object.assign(s, { map: G.MAPS[s.home] ? s.home : 'roost', x: 5, y: 5, dir: 'u' }); } return s; }; // the world grew: anyone left standing in a field wakes up at their Roost
+  const fresh = () => ({ v: 1, map: 'keeper', x: 5, y: 5, dir: 'u', party: [], roost: [], bag: {}, shells: 40, flags: {}, seen: {}, got: {}, been: {}, home: 'roost', tide: 0, lamps: 1, land: 2, four: 1 });
+  // Nudge used to come along on top of four chosen moves. Whoever had chosen fewer keeps it as one of the four
+  const four4 = (s) => { if (!s.four) for (const m of [...s.party, ...s.roost]) if (m.set?.length && m.set.length < 4 && !m.set.includes('nudge')) m.set.push('nudge'); s.four = 1; };
+  const heal1 = (s) => { four4(s); if (s.me) s.me = G.me.tidy(s.me); s.been ??= { saltmere: 1, ...(s.flags.marsh || s.flags.k_dot || s.flags.k_abel || s.flags.k_tamsin ? { marsh: 1 } : {}), ...(s.flags.marsh ? { hollow: 1 } : {}), ...(s.flags.hollow ? { gale: 1 } : {}) }; s.home ??= 'roost'; s.tide ??= 0; if (s.flags.starter && !s.lamps) s.bag.lamp = (s.bag.lamp || 0) + 10; s.lamps = 1; if (s.land !== 2) { s.land = 2; if (!G.MAPS[s.map].inside) Object.assign(s, { map: G.MAPS[s.home] ? s.home : 'roost', x: 5, y: 5, dir: 'u' }); } return s; }; // the world grew: anyone left standing in a field wakes up at their Roost
   const brighter = () => say('', `Your Glims can burn brighter now: up to level ${G.cap()}.`);
   // // older saves
   const save = () => { if (!S || mode === 'battle' || mode === 'evolve') return false; crew(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
@@ -267,7 +269,7 @@
         for (const r of e.res) {
           const m = B.party[e.i], nm = G.SPECIES[m.sp].n;
           if (r.t === 'lvl') { fx('win'); speak(`${r.lvl}! Level up.`); }
-          if (r.t === 'move') { const M = G.MOVES[r.move]; if (M.sig) fx('own'); speak(M.sig ? `It learns ${M.n}. Nothing else alive can do that!` : `It learns ${M.n}.`); if (M.sig) await wait(700); }
+          if (r.t === 'move') { const M = G.MOVES[r.move]; if (M.sig) fx('own'); speak(m.learn?.includes(r.move) ? `It can learn ${M.n}! Choose after the fight.` : M.sig ? `It learns ${M.n}. Nothing else alive can do that!` : `It learns ${M.n}.`); if (M.sig) await wait(700); }
           await wait(900);
         }
         continue;
@@ -283,10 +285,10 @@
   const controls = () => {
     crew(); troops();
     const ks = G.known(B.ally), fe = G.SPECIES[B.foe.sp].el;
-    $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="mvb${m.sig ? ' own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><i class="ei">${ic(m.el)}<kbd>${ks.indexOf(k) + 1}</kbd></i><b><span>${m.n}</span><span class="cost">${m.cost ? flames(m.cost) : 'free'}</span></b><small>${m.pow ? `<span>Power ${power(m)}</span>` : `<span>${m.heal ? 'Heals' : m.up ? 'Boost' : 'Trick'}</span>`}${f > 1 ? `<em class="good">${ic('up')}Strong</em>` : f < 1 ? `<em class="bad">${ic('down')}Weak</em>` : ''}<q>${m.d}</q></small></button>`; }).join('') + `<button data-g="1" class="mvb gd" style="--c:#7f9ac8"><i class="ei">${ic('guard')}<kbd>${ks.length + 1}</kbd></i><b><span>Guard</span><span class="cost">+${flames(1)}</span></b><small><span>Take 60% less</span></small></button>`;
+    $('moves').innerHTML = ks.map((k) => { const m = G.MOVES[k], f = m.pow ? G.eff(m.el, fe) : 1; return `<button data-m="${k}" class="mvb${m.sig ? ' own' : ''}" style="--c:${el(m.el).c}" ${m.cost > B.a.glow ? 'disabled' : ''}><i class="ei">${ic(m.el)}<kbd>${ks.indexOf(k) + 1}</kbd></i><b><span>${m.n}</span><span class="cost">${m.cost ? flames(m.cost) : 'free'}</span></b><small>${m.pow ? `<span>Power ${power(m)}</span>` : `<span>${m.heal ? 'Heals' : m.up ? 'Boost' : 'Trick'}</span>`}${f > 1 ? `<em class="good">${ic('up')}Strong</em>` : f < 1 ? `<em class="bad">${ic('down')}Weak</em>` : ''}<q>${m.d}</q></small></button>`; }).join('') + '<button class="mvb none" disabled>Empty</button>'.repeat(4 - ks.length);
     for (const n of $('moves').querySelectorAll('b span:first-child')) { let q = 1; while (n.scrollWidth > n.clientWidth && q > 0.72) n.style.fontSize = (q -= 0.05) + 'em'; if (n.scrollWidth > n.clientWidth) { n.style.whiteSpace = 'normal'; n.style.lineHeight = 0.9; while (n.scrollWidth > n.clientWidth && q > 0.5) n.style.fontSize = (q -= 0.04) + 'em'; } } // long names are written smaller, or over two lines, and never cut off
-    const left = lamps().reduce((n, k) => n + S.bag[k], 0); $('tools').innerHTML = [['lamp', 'lamp', 'Lamp', B.kind === 'keeper' ? '' : `× ${left}`, B.kind === 'keeper'], ['bag', 'Bag', 'Bag', B.items < 9 ? B.items + ' left' : '', B.items < 1], ['swap', 'swap', 'Swap', '', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'run', 'Run', '', B.kind === 'keeper']].map(([k, i, n, s, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${ic(i)}<span>${n}</span><i>${s}</i></button>`).join('');
-    if (pc) { panel = $('fight').offsetHeight || panel; document.documentElement.style.setProperty('--panel', `${panel}px`); ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)'))?.focus({ preventScroll: true }); }
+    const left = lamps().reduce((n, k) => n + S.bag[k], 0); $('tools').innerHTML = `<button data-g="1">${ic('guard')}<span>Guard</span><i>+${flames(1)}</i><kbd>5</kbd></button>` + [['lamp', 'lamp', 'Lamp', B.kind === 'keeper' ? '' : `× ${left}`, B.kind === 'keeper'], ['bag', 'Bag', 'Bag', B.items < 9 ? B.items + ' left' : '', B.items < 1], ['swap', 'swap', 'Swap', '', !B.party.some((m, i) => i !== B.ai && m.hp > 0)], ['flee', 'run', 'Run', '', B.kind === 'keeper']].map(([k, i, n, s, off]) => `<button data-t="${k}" ${off ? 'disabled' : ''}>${ic(i)}<span>${n}</span><i>${s}</i></button>`).join('');
+    if (pc) { panel = $('fight').offsetHeight || panel; document.documentElement.style.setProperty('--panel', `${panel}px`); ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)') || $('tools').firstChild)?.focus({ preventScroll: true }); }
   };
   const choice = () => new Promise((res) => {
     controls(); intent(); const done = (a) => { $('fight').onclick = null; $('moves').innerHTML = $('tools').innerHTML = ''; res(a); };
@@ -323,10 +325,23 @@
     let r = B.over;
     if (r === 'friend') { const m = B.foe; if (kind === 'boss') m.hp = G.stats(m).hp; const full = S.party.length >= 4; api.join(m); speak(full ? `${G.SPECIES[m.sp].n} is waiting for you at the Roost.` : `${G.SPECIES[m.sp].n} joins your lantern.`); await wait(1300); }
     if (r === 'win' && kind === 'wild') { S.shells += 5 + foes[0].lvl + Math.max(0, foes[0].lvl - 40) * 2; /* salves cost more out here, so the road pays more */ }
-    show('fight', false); show('pa', false); show('pf', false); show('intent', false); if (r !== 'lose') await growUp(); show('walk'); mode = 'walk'; B = scene = null; held = []; $('rig').classList.remove('fighting'); fit();
+    show('fight', false); show('pa', false); show('pf', false); show('intent', false); if (r !== 'lose') await growUp(); show('walk'); mode = 'walk'; B = scene = null; held = []; $('rig').classList.remove('fighting'); fit(); if (r !== 'lose') await learnAll();
     if (r === 'lose') { const loss = Math.floor(S.shells * 0.1); S.shells -= loss; healAll(); await passTo(S.home, 5, 5, 'door'); await say('', 'You wake up at the Roost. Someone carried your lantern in, and you with it.', loss ? `You dropped ${loss} shells on the way.` : 'Nothing lost but pride.'); }
     else G.audio.place(S.map);
     save(); return r;
+  };
+
+  // ---------- a fifth move: one of the four has to make room ----------
+  const learnAll = async () => {
+    const was = busy; busy = true; for (const m of S.party) while (m.learn?.length) {
+      const k = m.learn.shift(), on = G.known(m), n = G.SPECIES[m.sp].n; if (on.includes(k) || !G.movesAt(m.sp, m.lvl).includes(k)) continue;
+      if (on.length < 4) { m.set = [...on, k]; continue; } if (G.fast) { if (G.MOVES[k].sig || G.MOVES[k].pow) { const i = on.findIndex((q) => !G.MOVES[q].sig && G.MOVES[q].cost > 1); on[i < 0 ? 0 : i] = k; m.set = on; } continue; }
+      const got = await new Promise((res) => sheet(`${n} can learn a new move`, (b) => {
+        page(b, 'pg-moves pg-learn', `<div class="panel tally">${stand(m.sp)}<div><h3>New move</h3><p>${n} has four already. Which one makes room?</p></div>${moveCard(k, m)}<button data-k="">Keep the four it has</button></div><div class="choices">${on.map((q) => `<button class="mvp on" data-k="${q}"><i class="tick">${ic('swap')}</i>${moveCard(q, m)}</button>`).join('')}<p class="lead">Nothing is forgotten. You can change its moves at any time: Menu, Glims, Change moves.</p></div>`);
+        setTimeout(() => { land(b, '[data-k=""]'); onpick(b, (q) => { fx('tap'); closeSheet(); res(q); }); }, 350); // so that whoever is still pressing keys from the fight does not choose by accident
+      }, { lock: true, icon: 'fist' }));
+      if (got) { on[on.indexOf(got)] = k; m.set = on; if (G.MOVES[k].sig) fx('own'); await say('', `${n} puts ${G.MOVES[got].n} away and learns ${G.MOVES[k].n}.`); }
+    } busy = was; S.party.forEach((m) => delete m.learn);
   };
 
   // ---------- growing up: js/evolve.js draws it, this tells it when ----------
@@ -341,7 +356,7 @@
     const until = async (t) => { while (E.t < t) await wait(16); }; await until(E.T.white); if (!told) tell(`${A.n} is changing!`); await until(E.T.burst); show('dlg', false); await until(E.T.reveal); press = null; G.audio.play('grown'); fx('own');
     await until(E.T.done); const news = res.filter((r) => r.t === 'move').map((r) => r.move);
     $('grown').innerHTML = `<small>${A.n} became</small><h2>${Z.n}</h2><p>${tag(Z.el)}<b>Lv ${m.lvl}</b></p><div class="gains">${Object.entries(NAMES).map(([k, [i, n]], j) => `<span>${ic(i)}${n}</span><i>${st[k]}</i><b>${now[k]}</b><em class="${now[k] >= st[k] ? 'good' : 'bad'}" style="--d:${j}">${now[k] >= st[k] ? '+' : '−'}${Math.abs(now[k] - st[k])}</em>`).join('')}</div>${news.map((k) => `<small>New move</small>${moveCard(k, m)}`).join('')}`; show('grown'); evo.slide = 1; for (let i = 0; i < 4; i++) setTimeout(() => evo && fx('note'), 350 + i * 130);
-    await until(E.T.show); await say('', `${A.n} became ${Z.n}!`, ...news.map((k) => (G.MOVES[k].sig ? `It learned ${G.MOVES[k].n}. Nothing else alive can do that!` : `It learned ${G.MOVES[k].n}.`)));
+    await until(E.T.show); await say('', `${A.n} became ${Z.n}!`, ...news.map((k) => (m.learn?.includes(k) ? `It can learn ${G.MOVES[k].n}!` : G.MOVES[k].sig ? `It learned ${G.MOVES[k].n}. Nothing else alive can do that!` : `It learned ${G.MOVES[k].n}.`)));
     show('grown', false); evo.shut = 0.001; while (evo.shut < 1) await wait(16); evo = null; open1 = 1; G.tidy(); $('rig').classList.remove('growing');
   };
   const drawEvolve = (dt) => {
@@ -369,7 +384,7 @@
   const open = (n) => sheet(label(n), PAGES[n], { tab: n }), turn = (n) => { if (!tabOn || n === tabOn) return; fx('tap'); if (back) pause0 = LIST.findIndex(([m]) => m === n); open(n); };
   $('tabs').onclick = (e) => { const n = e.target.closest('button')?.dataset.tab; if (n) turn(n); };
   $('body').addEventListener('focusin', (e) => { const n = e.target.closest('[data-k]'); if (n) peek?.(n); });
-  const closeSheet = (stay) => { show('sheet', false); const f = onClose; onClose = null; upTo = null; tabOn = null; f?.(); save(); if (back) { back = false; if (stay !== true) pauseMenu(pause0); } if (pc && mode === 'battle') ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)'))?.focus(); };
+  const closeSheet = (stay) => { show('sheet', false); const f = onClose; onClose = null; upTo = null; tabOn = null; f?.(); save(); if (back) { back = false; if (stay !== true) pauseMenu(pause0); } if (pc && mode === 'battle') ($('moves').querySelector(`[data-m="${controls.last}"]:not(:disabled)`) || $('moves').querySelector('button:not(:disabled)') || $('tools').firstChild)?.focus?.(); };
   const goBack = () => { if ($('sx').hidden) return; fx('tap'); if (upTo) { const f = upTo; upTo = null; f(); } else closeSheet(); };
   $('sx').onclick = goBack;
   const inner = (title, up, b, c, html) => { page(b, c, html); titled(title); upTo = up; };
@@ -398,9 +413,9 @@
   };
   const moveCard = (k, m, brag = true) => { const v = G.MOVES[k], own = brag && v.sig ? (v.sig === m.sp ? `Only ${G.SPECIES[v.sig].n} knows this.` : `Kept from its days as ${G.SPECIES[v.sig].n}.`) : ''; return `<span class="mv${v.sig ? ' own' : ''}" style="--c:${el(v.el).c}"><i class="ei">${ic(v.el)}</i><span class="txt"><b>${v.n}</b><small>${v.d}${own ? ` <u>${own}</u>` : ''}</small></span><span class="mr"><em>${v.pow ? power(v) : v.heal ? 'Heals' : v.up ? 'Boost' : 'Trick'}</em><span>${v.cost ? flames(v.cost) : 'free'}</span></span></span>`; };
   const moves = (b, m, up, note, sel) => { // pick up to four
-    const all = [...new Set(G.movesAt(m.sp, m.lvl))].filter((k) => k !== 'nudge'), on = G.known(m).slice(1), top = b.scrollTop;
-    inner(`${G.SPECIES[m.sp].n}'s moves`, up, b, 'pg-moves', `<div class="panel tally">${stand(m.sp)}<div><h3>${on.length} of 4 chosen</h3><p class="fl4">${[0, 1, 2, 3].map((i) => ic(i < on.length ? 'lamp' : 'dead')).join('')}</p><p class="${note ? 'bad' : ''}">${note || 'Nudge always comes along for free.'}</p></div></div><div class="choices">${all.map((k) => `<button class="mvp${on.includes(k) ? ' on' : ''}" data-k="${k}" aria-pressed="${on.includes(k)}"><i class="tick">${on.includes(k) ? ic('tick') : ''}</i>${moveCard(k, m)}</button>`).join('')}</div>`); b.scrollTop = note ? 0 : top; land(b, sel);
-    onpick(b, (k) => { const at = on.indexOf(k), s = `[data-k="${k}"]`; fx('tap'); if (at >= 0) { if (on.length < 2) return moves(b, m, up, 'It needs at least one.', s); on.splice(at, 1); } else if (on.length < 4) on.push(k); else return moves(b, m, up, 'That is already four. Drop one first.', s); m.set = on; moves(b, m, up, '', s); });
+    const all = [...new Set(G.movesAt(m.sp, m.lvl))], on = G.known(m), top = b.scrollTop;
+    inner(`${G.SPECIES[m.sp].n}'s moves`, up, b, 'pg-moves', `<div class="panel tally">${stand(m.sp)}<div><h3>${on.length} of 4 chosen</h3><p class="fl4">${[0, 1, 2, 3].map((i) => ic(i < on.length ? 'lamp' : 'dead')).join('')}</p><p class="${note ? 'bad' : ''}">${note || (all.length > 4 ? 'Pick any four. The rest stay learned.' : 'It learns more as it grows.')}</p></div></div><div class="choices">${all.map((k) => `<button class="mvp${on.includes(k) ? ' on' : ''}" data-k="${k}" aria-pressed="${on.includes(k)}"><i class="tick">${on.includes(k) ? ic('tick') : ''}</i>${moveCard(k, m)}</button>`).join('')}</div>`); b.scrollTop = note ? 0 : top; land(b, sel);
+    onpick(b, (k) => { const at = on.indexOf(k), s = `[data-k="${k}"]`; fx('tap'); if (at >= 0) { if (on.length < 2) return moves(b, m, up, 'It needs at least one.', s); on.splice(at, 1); } else if (on.length < 4) on.push(k); else return moves(b, m, up, 'That is already four. Drop one first.', s); m.set = on; delete m.learn; moves(b, m, up, '', s); });
   };
   // where it came from and what it turns into
   const family = (sp, now) => { let a = sp; while (G.SPECIES[a].from) a = G.SPECIES[a].from; const l = [a]; while (G.SPECIES[l[l.length - 1]].grow) l.push(G.SPECIES[l[l.length - 1]].grow[0]); if (!l.includes(sp)) l.push(sp); return l.length < 2 ? '<p class="lead">This one never changes. It is already all it will ever be.</p>' : `<div class="line">${l.map((k, i) => `${i ? `<i><b>Lv ${G.SPECIES[l[i - 1]].grow?.[1] ?? '?'}</b></i>` : ''}<span class="${k === now ? 'now' : ''}" style="--c:${el(G.SPECIES[k].el).c}"><span class="${S.seen[k] || k === now ? '' : 'unk'}">${mini(k, false)}</span><small>${S.seen[k] || k === now ? G.SPECIES[k].n : '???'}</small></span>`).join('')}</div>`; };
@@ -737,7 +752,7 @@
     if (['Enter', ' ', 'z', 'e'].includes(k) && !e.repeat) { if (press) { e.preventDefault(); return act(); } if (document.activeElement?.tagName === 'BUTTON' && !['bA', 'bM'].includes(document.activeElement.id) && !document.activeElement.closest('#pad')) return; if (mode === 'walk') { e.preventDefault(); act(); } }
     if ((k === 'm' || k === 'x' || k === 'Escape') && mode === 'walk') menu();
     if (G.net.on && mode === 'walk' && !busy && pause < 0 && !e.repeat) { if (k === 't') { e.preventDefault(); return chat(); } if (/^[1-6]$/.test(k)) return speak2(null, k - 1); }
-    if (mode === 'battle' && /^[1-9]$/.test(k)) $('moves').children[k - 1]?.click();
+    if (mode === 'battle' && /^[1-5]$/.test(k)) (k === '5' ? $('tools').querySelector('[data-g]') : $('moves').children[k - 1])?.click();
   });
   const full = () => { const D = document; if (D.fullscreenElement) return D.exitFullscreen(); D.documentElement.requestFullscreen?.().catch(() => {}); };
   addEventListener('keyup', (e) => { if (e.key === 'Shift') run = false; const d = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (d) up(d); });

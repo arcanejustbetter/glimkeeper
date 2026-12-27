@@ -31,6 +31,7 @@ jobs:
           mkdir -p /tmp/exe && python3 desktop/build.py /tmp/libs /tmp/exe test
           /tmp/py/bin/python tests/desktop.py /tmp/exe/glimkeeper-test
           /tmp/py/bin/python tests/update.py /tmp/exe
+          /tmp/py/bin/python tests/four.py /tmp/exe/glimkeeper-test
       - name: Pack it
         run: |
           (cd desktop && go test -mod=mod -modfile=/tmp/exe/build.mod .)

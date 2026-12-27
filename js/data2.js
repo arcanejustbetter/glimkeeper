@@ -87,7 +87,4 @@
 
   G.ORDER = ['kilnub', 'kilnarch', 'kilnossus', 'belbrine', 'knellcrab', 'carillobster', 'thatchet', 'ricklord', 'barnemoth', ...Object.keys(sp).filter((k) => !sp[k].rank && !/^(kiln|belb|knellc|caril|that|rick|barnem|gloamaw)/.test(k)), 'gloamaw', ...Object.keys(sp).filter((k) => sp[k].rank)];
   Object.assign(G.ITEMS, { deep: { n: 'Deep salve', d: 'Restores 90 health to one Glim.', price: 65, heal: 90, late: 1 }, dawn: { n: 'Daybreaker', d: 'Wakes a dimmed Glim at full health.', price: 130, revive: 1, late: 1 } });
-
-  // Which moves a Glim brings to a fight: the free shove plus four, chosen by you or the newest four.
-  G.known = (m) => { const all = [...new Set(G.movesAt(m.sp, m.lvl))].filter((k) => k !== 'nudge'), set = (m.set || []).filter((k) => all.includes(k)); return ['nudge', ...(set.length ? set : all.slice(-4))]; };
 })(globalThis.GK = globalThis.GK || {});

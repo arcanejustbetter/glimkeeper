@@ -91,6 +91,7 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 
 - Elements: ember > moss > stone > gale > tide > ember. Strong is x1.6, weak is x0.6.
 - Moves cost glow. You gain 1 a turn, up to 5. Guarding takes 60% off damage and gains 1 more.
+- A Glim carries four moves, never more. When it could learn a fifth it asks which one makes room; nothing is forgotten, and the four can be changed in the menu. Guard is not a move: everybody can always do it.
 - You can always run from a wild Glim, old lights, fables and Gloamaw included, even while choosing who goes next. Only other keepers hold you to a fight. `python3 tests/run.py` checks it.
 - The foe always shows its next action. Heavy hits are meant to be guarded or dazed.
 

@@ -27,6 +27,7 @@
     plan() { // choose what the foe will do next, and show it
       const f = this.foe, me = this.f, max = G.stats(f).hp, r = this.rng, S = this.smart, last = this.intent?.k, set = (I) => void (this.intent = I);
       const all = G.known(f), can = all.filter((k) => G.MOVES[k].cost <= me.glow), low = f.hp < max * 0.4;
+      if (!can.length) return set({ k: 'gather' });
       const big = all.filter((k) => G.MOVES[k].cost >= 3 && G.MOVES[k].pow);
       if (S > 1 && this.salves && low && r() < 0.85) return set({ k: 'salve' });
       if (S > 1 && this.kind === 'keeper' && this.turnNo > (this.swapped || 0) + 2 && !me.atk) { // a warden does not leave a Glim standing in front of the thing that beats it
@@ -91,11 +92,11 @@
       const me = this.f, I = this.intent;
       if (this.foe.hp <= 0 || this.over) return;
       if (me.daze) { me.daze = 0; me.calm = 3; return this.ev('msg', { text: `${this.name('f')} is too dazed to act.` }); }
-      if (I.k === 'gather') { me.glow = Math.min(CAP, me.glow + 1); return this.ev('gather', { w: 'f', text: `${this.name('f')} gathers its glow.` }); }
+      if (I.k === 'gather' || (I.k === 'move' && G.MOVES[I.move].cost > me.glow)) { me.glow = Math.min(CAP, me.glow + 1); return this.ev('gather', { w: 'f', text: `${this.name('f')} gathers its glow.` }); }
       if (I.k === 'guard') return;
       if (I.k === 'swap') { if (this.foes[I.to]?.hp > 0) { this.swapped = this.turnNo; this.fi = I.to; const g = me.glow; this.f = side(Math.max(2, g)); this.ev('enter', { w: 'f', text: `Come back. Go on, ${this.name('f')}.` }); } return; }
       if (I.k === 'salve') { this.salves--; const max = G.stats(this.foe).hp, h = Math.min(max - this.foe.hp, Math.round(max * 0.45)); this.foe.hp += h; return this.ev('heal', { w: 'f', dmg: h, text: `${this.name('f')} is given a salve, and recovers ${h}.` }); }
-      this.useMove('f', G.MOVES[I.move].cost <= me.glow ? I.move : 'nudge');
+      this.useMove('f', I.move);
     }
 
     settle() { // fainting, on either side. Returns true if the turn is cut short.

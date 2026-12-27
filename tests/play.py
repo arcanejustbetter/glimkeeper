@@ -10,7 +10,7 @@ BOT="""async ([starter,SKIP])=>{
  // the steady player from tests/road.cjs
  const eff=(m,t)=>Math.max(...G.known(m).filter(k=>G.MOVES[k].pow).map(k=>G.eff(G.MOVES[k].el,G.SPECIES[t.sp].el)));
  const healer=()=>['salve','deep','sun'].filter(k=>D.S.bag[k]>0);
- const think=b=>{const me=b.ally,max=G.stats(me).hp,I=b.intent,can=G.known(me).filter(k=>G.MOVES[k].cost<=b.a.glow),live=b.party.map((m,i)=>[m,i]).filter(([m,i])=>i!==b.ai&&m.hp>0),val=k=>b.guess('a',k);
+ const think=b=>{const me=b.ally,max=G.stats(me).hp,I=b.intent,can=G.known(me).filter(k=>G.MOVES[k].cost<=b.a.glow),live=b.party.map((m,i)=>[m,i]).filter(([m,i])=>i!==b.ai&&m.hp>0),val=k=>b.guess('a',k);if(!b.mustSwap&&!can.length)return {guard:1};
   if(b.mustSwap)return{swap:live.sort((x,y)=>b.match(y[0],b.foe)-b.match(x[0],b.foe)||y[0].hp-x[0].hp)[0][1]};
   if(b.kind==='wild'&&D.skip&&!(b.rank)&&D.S.got[b.foe.sp])return{flee:1};
   const heavy=I.k==='move'&&G.MOVES[I.move],coming=heavy&&!b.f.daze?b.guess('f',I.move):0,best=can.slice().sort((x,y)=>val(y)-val(x))[0],dmg=val(best),h=healer();
