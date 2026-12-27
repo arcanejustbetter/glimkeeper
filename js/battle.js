@@ -200,7 +200,7 @@
     // The chance, 0 to 1, that a lamp holds right now. Common kinds are easy once they are worn down; the old lights and the fables never are.
     odds(k = 'lamp') {
       const f = this.foe, w = G.SPECIES[f.sp].wide, hurt = 1 - f.hp / G.stats(f).hp, help = (this.f.daze ? 1.25 : 1) * (this.chime ? 1.35 : 1) * (G.ITEMS[k].lamp || 1);
-      if (this.rank) return Math.min(0.05, (0.002 + 0.014 * hurt ** 1.2) * help); // nearly out: about 1.5% with a plain lamp, 4.5% with a Star, and never more than 5%
+      if (this.rank) return Math.min(0.05, (0.002 + 0.014 * hurt ** 1.2) * help); // nearly out: about 1.5% with a plain lamp, 4% with a Star, and never more than 5%
       if (this.kind === 'boss') return Math.min(0.2, 0.1 * hurt * help); // met only once, so a little kinder
       return Math.min(0.95, w * (1.5 + 2.5 * hurt) * help);
     }

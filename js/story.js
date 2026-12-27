@@ -10,6 +10,7 @@
       await g.say(n, ...before);
       if ((await g.fight(team, 'keeper', n, !!extra.warden)) !== 'win') return;
       g.set('k_' + id); g.shells(pay); await g.say(n, ...after, `${pay} shells change hands.`);
+      if (extra.warden) await G.prized?.(g, id, n);
       if (extra.won) await extra.won(g);
     },
   });

@@ -1,11 +1,12 @@
 // The Roost: a place to rest, swap and stock up, the same wherever you find one. Also everything that can be bought, and when it starts being sold.
 (function (G) {
-  // `from` is the story step that puts it on the shelf. `lamp` is how much luck a lamp brings.
+  // `from` is the story step that puts it on the shelf. `lamp` is how many times likelier a lamp is to hold.
+  // The three better lamps are won: the `by` warden hands over the first few, and from then on every Roost sells them.
   G.ITEMS = {
     lamp: { n: 'Glimlamp', d: 'A small lamp for a wild Glim to live in. Throw one in battle to catch it.', price: 10, lamp: 1 },
-    brasslamp: { n: 'Brass Glimlamp', d: 'Polished and warm. One and a half times the luck.', price: 35, lamp: 1.5, from: 'sailed' },
-    silverlamp: { n: 'Silver Glimlamp', d: 'Wild Glims can see it from miles off. Twice the luck.', price: 80, lamp: 2, from: 'fold' },
-    starlamp: { n: 'Star Glimlamp', d: 'There is a real one in there. Three times the luck.', price: 160, lamp: 3, from: 'dun' },
+    brasslamp: { n: 'Brass Glimlamp', d: 'Polished and warm. 1.25 times the catch rate.', price: 20, lamp: 1.25, from: 'k_tamsin', by: 'Warden Tamsin', at: 'Reedmarsh', gift: 5 },
+    silverlamp: { n: 'Silver Glimlamp', d: 'Wild Glims see it from miles off. 1.75 times the catch rate.', price: 50, lamp: 1.75, from: 'k_odalys', by: 'Warden Odalys', at: 'Brasswick', gift: 5 },
+    starlamp: { n: 'Star Glimlamp', d: 'There is a real one in there. 2.5 times the catch rate.', price: 120, lamp: 2.5, from: 'k_safiya', by: 'Warden Safiya', at: 'Dunmarrow', gift: 5 },
     salve: { ...G.ITEMS.salve }, deep: { ...G.ITEMS.deep, from: 'sailed' }, sun: { n: 'Sun salve', d: 'Restores one Glim to full health.', price: 140, heal: 999, from: 'cairn' },
     rekindle: { ...G.ITEMS.rekindle }, dawn: { ...G.ITEMS.dawn, from: 'sailed' },
     balm: { n: 'Cool balm', d: 'Puts out a burn, and keeps your Glim from burning again this battle.', price: 15, cure: 'burn' },
@@ -16,6 +17,14 @@
   G.SHELVES = [['Glimlamps', (I) => I.lamp], ['Health', (I) => I.heal || I.revive], ['Cures', (I) => I.cure], ['For battle', (I) => I.glow || I.chime]];
   G.sold = (has) => Object.keys(G.ITEMS).filter((k) => !G.ITEMS[k].key && (!G.ITEMS[k].from || has(G.ITEMS[k].from)));
 
+  G.PRIZES = Object.keys(G.ITEMS).filter((k) => G.ITEMS[k].by);
+  const HAND = { // what each of them says as they hand theirs over
+    k_tamsin: ['Wait. These were in the beacon store, behind the ladder.', 'Brass. It holds a warmth that tin does not, and Glims can tell.'],
+    k_odalys: ['Hold out your hands. No, both of them.', 'Silver, from the bell foundry. A wild Glim will cross a whole field to look at one.'],
+    k_safiya: ['One more thing. The first good glass we have blown since the jars stopped.', 'We put a piece of a star in each. Nobody has asked which star, so do not ask which star.'],
+  };
+  G.prized = async (g, id, n) => { const k = G.PRIZES.find((q) => G.ITEMS[q].from === 'k_' + id); if (!k || g.has('z_' + k)) return; await g.say(n, ...HAND['k_' + id]); await g.prize(k); };
+
   const M = G.MAPS, P = G.PEOPLE;
   // wild country gets Roosts too: the corner of the house. Its door opens onto the road
   const OUT = { marsh: [9, 11, 'Hob', 'Sedge', 'Mind the wet floor. It is always wet.'], gale: [12, 14, 'Nerys', 'Gull', 'Hold the door, or the wind has it.'], toll: [26, 5, 'Tolly', 'Penn', 'Half way to anywhere. Sit down.'], wood: [18, 27, 'Alder', 'Moth', 'You came through the trees? In the dark? Sit.'], pass: [14, 19, 'Brida', 'Flint', 'Boots off, frost out, fire is there.'], salt: [20, 10, 'Zafi', 'Dune', 'Shade, water, and a chair. In that order.'], mile: [42, 5, 'Wrack', 'Kittiwake', 'You have about an hour before the road goes under.'], briar: [50, 46, 'Bramwell', 'Rosehip', 'We are the only house in this wood that is just a house. Come in, come in.'], cinder: [52, 48, 'Aska', 'Ember', 'That is not thunder, it is the floor. Sit, sit.'], storm: [67, 42, 'Fleece', 'Mizzle', 'It is a cloud, but it is a very well made cloud.'] };
@@ -25,7 +34,7 @@
   let n = 0;
   const open = (id, room, healer, seller, line) => {
     M[room].t = [...INSIDE]; for (let i = P.length; i--;) if (P[i].m === room) P.splice(i, 1); const i = n++ % 4;
-    P.push({ id: room + '_h', m: room, x: 5, y: 2, dir: 'd', look: LOOKS[i], n: healer, talk: talk(healer, line) }, { id: room + '_s', m: room, x: 8, y: 3, dir: 'd', look: SELL[i], n: seller, talk: async (g) => { await g.say(seller, g.has('dun') ? 'Star lamps are in. Do not ask how.' : g.has('fold') ? 'We have silver lamps now. They go quickly.' : g.has('sailed') ? 'Brass lamps, fresh off the boat. Luckier than the plain ones.' : 'Glimlamps, salves, something for burns. Never go out without lamps.'); await g.shop('roost'); } });
+    P.push({ id: room + '_h', m: room, x: 5, y: 2, dir: 'd', look: LOOKS[i], n: healer, talk: talk(healer, line) }, { id: room + '_s', m: room, x: 8, y: 3, dir: 'd', look: SELL[i], n: seller, talk: async (g) => { await g.say(seller, g.has('k_safiya') ? 'Star lamps are in. Do not ask how.' : g.has('k_odalys') ? 'We have silver lamps now, thanks to you. They go quickly.' : g.has('k_tamsin') ? 'Tamsin says you have earned brass lamps. They hold better than the plain ones.' : 'Glimlamps, salves, something for burns. Never go out without lamps.'); await g.shop('roost'); } });
   };
   for (const [id, [x0, y0, a, b, line]] of Object.entries(OUT)) {
     const [x, y] = G.LANDS?.[id].inn || [x0, y0];
