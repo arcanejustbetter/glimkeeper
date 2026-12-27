@@ -1,0 +1,7 @@
+// The whole game is kept on the phone, one copy per version, so it opens at once and without a connection.
+// A new version is fetched whole beside the old one and waits; the page decides when to change over (desktop/updates.js).
+const V = '__VERSION__', FILES = __FILES__, ME = 'glimkeeper-' + V;
+addEventListener('install', (e) => e.waitUntil((async () => { const c = await caches.open(ME); for (let i = 0; i < FILES.length; i += 8) await Promise.all(FILES.slice(i, i + 8).map(async (f) => { const r = await fetch(f + '?v=' + V, { cache: 'reload' }); if (!r.ok) throw Error(f); await c.put(f, new Response(await r.blob(), { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } })); })); })()));
+addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('glimkeeper-') && k !== ME) await caches.delete(k); await clients.claim(); })()));
+addEventListener('message', (e) => e.data === 'take' && skipWaiting());
+addEventListener('fetch', (e) => { const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/version.json')) return; e.respondWith((async () => { const c = await caches.open(ME), f = u.pathname.slice(new URL(registration.scope).pathname.length) || 'index.html'; return (await c.match(e.request.mode === 'navigate' ? 'index.html' : f)) || fetch(e.request); })()); });

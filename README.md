@@ -6,6 +6,8 @@ An original creature-collecting RPG for the browser. You are a lampkeeper's appr
 
 **[Glimkeeper.exe for Windows 10 and 11](https://github.com/arcanejustbetter/glimkeeper/releases/latest/download/Glimkeeper.exe)**. Nothing to install, and it keeps itself up to date. To play with friends, open the menu, pick Friends, then host a game and give them the code.
 
+**On a phone or tablet:** open **[the phone version](https://arcanejustbetter.github.io/glimkeeper/)**, hold it sideways, and add it to your Home Screen for full screen (iPhone: Share, Add to Home Screen; Android: Install). It works without a connection and plays online with the Windows version.
+
 Windows may say it does not know the program: choose More info, then Run anyway.
 
 No build step and no image or sound files: all art and music is drawn and played by code.
@@ -171,3 +173,11 @@ Every push to the main branch is sent out to everyone who has `Glimkeeper.exe` (
 - The newest program for new players is always at `releases/latest/download/Glimkeeper.exe`.
 - To stop a bad release: delete it on GitHub before people open the game, or push a fix. The program never goes back to an older version by itself unless the new one will not start.
 - If you change the program itself (the `.go` files) in a way new games depend on, raise `SHELL` in `desktop/update.go`: old programs then tell people to get the new exe.
+
+## The phone version
+
+The same game as a web page that installs (`web/`, built by `python3 desktop/build.py <libs> <out> web`). The workflow puts it on the `gh-pages` branch with the same version number as the Windows program, so both can be in one online game. `css/phone.css` is the sideways layout, `js/game.js` has the stick, and `tests/sideways.py` checks every screen with fingers only.
+
+## Accounts
+
+One save on every device, with an email and a password (`js/account.js`). They stay hidden until `js/account-where.js` names a Firebase project: see `account/README.md`. The save on the device is always the one being played; the account holds a copy, and a device that is behind can never write over newer progress. `tests/account.py` plays it all through against a stand-in.
