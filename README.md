@@ -68,6 +68,7 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 | `js/story3.js` | Act three: the ferry, wardens, townspeople, forty-nine keepers, the Night Porter and the ending |
 | `js/data3.js` | Everything else about the second wave, one line each: element, build, where it lives, attack and idle, description, own move. Add a creature by drawing `B.name` and adding a line here |
 | `js/data5.js` | The 169 evolutions, one line each: who grows into whom, looks, own move. Level and strength are set per area at the head of each list |
+| `js/types.js` | What beats what, every Glim's one or two types, the moves of the newer types, and who learns what from where |
 | `js/grow.js` | Turns those lines into species: element, build, rarity and old moves come from the smaller form |
 | `js/beasts_evo_*.js`, `js/kit2.js`, `js/dance3.js` | The grown forms drawn, the extra drawing tools they use, and their animations |
 | `js/title.js` | Logo, Vanehart the mascot, and the 5 x 7 pixel typeface |
@@ -91,7 +92,7 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 
 ## Rules in brief
 
-- Elements: ember > moss > stone > gale > tide > ember. Strong is x1.6, weak is x0.6.
+- Eighteen types, in `js/types.js`: plain, ember, tide, moss, bolt, frost, gale, stone, iron, brawl, venom, swarm, dream, spirit, gloam, lumen, fey and drake. Strong is x1.6, weak is x0.6, and a few do nothing at all. A Glim can have two types, and both count. Its own types' moves, and its own move, hit 25% harder than moves from elsewhere.
 - Moves cost glow. You gain 1 a turn, up to 5. Guarding takes 60% off damage and gains 1 more.
 - A Glim carries four moves, never more. When it could learn a fifth it asks which one makes room; nothing is forgotten, and the four can be changed in the menu. Guard is not a move: everybody can always do it.
 - You can always run from a wild Glim, old lights, fables and Gloamaw included, even while choosing who goes next. Only other keepers hold you to a fight. `python3 tests/run.py` checks it.

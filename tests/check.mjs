@@ -1,5 +1,5 @@
 // Is every map whole, is everybody reachable, does every move work. Run: node tests/check.mjs
-import '../js/data.js'; import '../js/data2.js'; import '../js/battle.js'; import '../js/maps.js'; import '../js/world.js'; import '../js/far.js'; import '../js/lands.js'; import '../js/roads.js'; import '../js/data4.js'; import '../js/data3.js'; import '../js/data5.js'; import '../js/grow.js'; import '../js/signature.js'; import '../js/fx.js'; import '../js/story.js'; import '../js/keepers.js'; import '../js/story3.js'; import '../js/story2.js'; import '../js/roost.js';
+import '../js/data.js'; import '../js/data2.js'; import '../js/battle.js'; import '../js/maps.js'; import '../js/world.js'; import '../js/far.js'; import '../js/lands.js'; import '../js/roads.js'; import '../js/data4.js'; import '../js/data3.js'; import '../js/data5.js'; import '../js/grow.js'; import '../js/types.js'; import '../js/signature.js'; import '../js/fx.js'; import '../js/story.js'; import '../js/keepers.js'; import '../js/story3.js'; import '../js/story2.js'; import '../js/roost.js';
 const G = globalThis.GK; let bad = 0; const fail = (m) => { bad++; console.log('FAIL', m); };
 for (const [id, m] of Object.entries(G.MAPS)) {
   m.t.forEach((r, i) => r.length === m.t[0].length || fail(`${id} row ${i} is ${r.length}, want ${m.t[0].length}`));
@@ -19,7 +19,7 @@ for (const [id, m] of Object.entries(G.MAPS)) {
 }
 for (const [k, s] of Object.entries(G.SPECIES)) {
   s.m.forEach(([, mv]) => G.MOVES[mv] || fail(`${k} move ${mv}`)); if (!s.sig) { fail(`${k} has no move of its own`); continue; }
-  const same = s.m.filter((x) => x[0] === s.sig[0] && x[1] !== s.sig[1] && x[0] > 1); if (same.length) fail(`${k} learns two moves at level ${s.sig[0]}`);
+  const same = s.m.filter((x) => x[0] === s.sig[0] && x[1] !== s.sig[1] && x[0] > 1); if (same.length) fail(`${k} learns two moves at level ${s.sig[0]}`); if (new Set(s.m.filter((x) => x[0] > 1).map((x) => x[0])).size !== s.m.filter((x) => x[0] > 1).length) fail(`${k} learns two moves at once`); if (s.el2 === s.el || !G.EL[s.el]) fail(`${k} has odd types`);
   if (s.grow && s.sig[0] >= s.grow[1]) fail(`${k} grows before learning its own move`); if (!G.STANCE[k]) fail(`${k} has no stance`);
 }
 for (const k in G.MOVES) { if (!G.FX[k]) fail(`${k} has no effect`); try { const c = G.script(k); if (c.hit > c.end) fail(`${k} lands after it ends`); } catch (e) { fail(e.message); } }

@@ -93,16 +93,19 @@
 
   for (const [k, { sig: [lvl, n, cost, pow, x, d, fx] }] of Object.entries(G.NEW || {})) S(k, lvl, n, cost, pow, x, d, fx);
 
+  Object.assign(G.FX, G.TYPEFX);
+
   // An evolved Glim keeps the signature of the form it grew from. Lists are kept in level order.
   const sp = G.SPECIES; for (const k in sp) if (sp[k].sig) sp[k].m.push([...sp[k].sig]);
   for (const k in sp) if (sp[k].grow) { const to = sp[k].grow[0]; for (const e of sp[k].m.filter((x) => x[1].startsWith('sig_'))) if (!sp[to].m.some((x) => x[1] === e[1])) sp[to].m.push([...e]); }
-  for (const k in sp) sp[k].m.sort((a, b) => a[0] - b[0]);
+  // one new move a level: whatever shares a level with a signature moves to the nearest free one
+  for (const k in sp) { const used = new Set(sp[k].m.filter((x) => x[1].startsWith('sig_')).map((x) => x[0])); for (const x of sp[k].m) if (x[0] > 1 && !x[1].startsWith('sig_')) { let l = x[0]; while (used.has(l) && l < 80) l++; while (used.has(l)) l--; x[0] = l; used.add(l); } sp[k].m.sort((a, b) => a[0] - b[0]); }
 
-  // Four moves, never more. `m.set` is what was chosen; without one it is the newest four, always with its own move and always with something it can afford every turn
+  // Four moves, never more. `m.set` is what was chosen; without one it is its own move, something it can afford every turn, its best of its own types (the second one, if its own move is of the first), and the newest thing it has learned
   const cheap = (k) => G.MOVES[k].pow && G.MOVES[k].cost < 2, kept = new Map();
   const auto = (id, lvl, all) => {
-    const key = id + lvl; if (kept.has(key)) return kept.get(key); const own = sp[id].sig && lvl >= sp[id].sig[0] && sp[id].sig[1]; let out = all.slice(-4); if (own && !out.includes(own)) out = [...out.slice(-3), own];
-    if (!out.some(cheap)) { const c = all.filter(cheap).sort((a, b) => G.MOVES[b].pow - G.MOVES[a].pow)[0]; if (c) out[out.findIndex((k) => k !== own)] = c; } kept.set(key, out); return out;
+    const key = id + lvl; if (kept.has(key)) return kept.get(key); const own = sp[id].sig && lvl >= sp[id].sig[0] && sp[id].sig[1]; let out = []; const new1 = all.slice().reverse(), take = (f) => { const k = new1.find((q) => !out.includes(q) && f(q)); if (k && out.length < 4) out.push(k); }, hits = (k) => G.MOVES[k].pow && G.MOVES[k].cost > 1, two = G.types(id), sat = own && G.MOVES[own].el;
+    if (own) out.push(own); take((k) => cheap(k) && G.MOVES[k].cost && two.includes(G.MOVES[k].el)); if (!out.some(cheap)) take(cheap); take((k) => hits(k) && two.includes(G.MOVES[k].el) && (two.length < 2 || G.MOVES[k].el !== sat)); take((k) => k !== own); while (out.length < Math.min(4, all.length)) take(() => true); kept.set(key, out); return out;
   };
   G.known = (m) => { const all = [...new Set(G.movesAt(m.sp, m.lvl))], set = (m.set || []).filter((k) => all.includes(k)).slice(0, 4); return set.length ? set : [...auto(m.sp, m.lvl, all)]; };
   // Learning. With room it simply learns it; with four already it goes on `m.learn`, and the game asks which one to put away

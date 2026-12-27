@@ -38,6 +38,7 @@ jobs:
           /tmp/py/bin/python tests/web.py /tmp/exe /tmp/pj
           /tmp/py/bin/python tests/relay.py /tmp/exe/glimkeeper-test /tmp/pj
           /tmp/py/bin/python tests/lamps.py /tmp/exe/glimkeeper-test
+          /tmp/py/bin/python tests/kinds.py /tmp/exe/glimkeeper-test
       - name: Pack it
         run: |
           (cd desktop && go test -mod=mod -modfile=/tmp/exe/build.mod .)

@@ -21,9 +21,9 @@
     name(w) { return G.SPECIES[(w === 'a' ? this.ally : this.foe).sp].n; }
 
     // what a move would do to whoever is standing opposite, on average
-    guess(w, key) { const o = w === 'a' ? 'f' : 'a', M = G.MOVES[key], m = w === 'a' ? this.ally : this.foe, t = w === 'a' ? this.foe : this.ally; if (!M.pow) return 0; const A = G.stats(m).atk * mul(this[w].atk), D = G.stats(t).def * mul(this[o].def); return (M.pow * 2 / 100) * A * (A / (A + D)) * G.eff(M.el, G.SPECIES[t.sp].el) * (M.hits || 1); }
+    guess(w, key) { const o = w === 'a' ? 'f' : 'a', M = G.MOVES[key], m = w === 'a' ? this.ally : this.foe, t = w === 'a' ? this.foe : this.ally; if (!M.pow) return 0; const A = G.stats(m).atk * mul(this[w].atk), D = G.stats(t).def * mul(this[o].def); return (M.pow * 2 / 100) * A * (A / (A + D)) * G.punch(m.sp, key, t.sp) * (M.hits || 1); }
     // how well one Glim stands against another: what it can do to it, less what it would take
-    match(m, t) { const best = (x, y) => Math.max(...G.known(x).filter((k) => G.MOVES[k].pow).map((k) => G.eff(G.MOVES[k].el, G.SPECIES[y.sp].el))); return best(m, t) - best(t, m); }
+    match(m, t) { const best = (x, y) => Math.max(...G.known(x).filter((k) => G.MOVES[k].pow).map((k) => G.punch(x.sp, k, y.sp))); return best(m, t) - best(t, m); }
     plan() { // choose what the foe will do next, and show it
       const f = this.foe, me = this.f, max = G.stats(f).hp, r = this.rng, S = this.smart, last = this.intent?.k, set = (I) => void (this.intent = I);
       const all = G.known(f), can = all.filter((k) => G.MOVES[k].cost <= me.glow), low = f.hp < max * 0.4;
@@ -46,7 +46,7 @@
         if (m.heal && !m.pow) return f.hp < max * 0.5 && (f.mends || 0) < 2 ? (S > 1 ? 150 : 90) : 0;
         if (m.up) return Object.keys(m.up).every((s) => me[s] < 1) && (!S || f.hp > max * 0.6) ? (S > 1 && this.turnNo < 4 ? 90 : 35) : 0;
         if (S > 1 && m.daze && !this.a.calm && !this.a.daze) return 110;
-        const v = m.pow * (m.hits || 1) * G.eff(m.el, G.SPECIES[this.ally.sp].el) * (S && this.a.guard && !m.pierce ? 0.7 : 1);
+        const v = m.pow * (m.hits || 1) * G.punch(f.sp, k, this.ally.sp) * (S && this.a.guard && !m.pierce ? 0.7 : 1);
         return S > 1 ? v * v * v / 9000 : S ? v * v / 60 : v; // keepers favour the move that hurts, and wardens hardly ever choose another
       });
       let t = r() * w.reduce((x, y) => x + y, 0), i = 0;
@@ -62,13 +62,14 @@
       this.ev('use', { w, move: key, text: `${this.name(w)} uses ${M.n}.` });
       let dealt = 0;
       for (let hit = 0; M.pow && hit < (M.hits || 1) && t.hp > 0; hit++) {
-        const A = G.stats(m).atk * mul(me.atk), D = G.stats(t).def * mul(them.def), e = G.eff(M.el, G.SPECIES[t.sp].el);
-        let d = (M.pow * 2 / 100) * A * (A / (A + D)) * e * (0.92 + this.rng() * 0.16);
+        const A = G.stats(m).atk * mul(me.atk), D = G.stats(t).def * mul(them.def), e = G.eff(M.el, G.types(t.sp));
+        let d = (M.pow * 2 / 100) * A * (A / (A + D)) * G.punch(m.sp, key, t.sp) * (0.92 + this.rng() * 0.16);
         if (them.guard && !M.pierce) d *= 0.4;
+        if (!e) { this.ev('msg', { text: `It does nothing at all to ${this.name(o)}.` }); return; }
         d = Math.max(1, Math.round(d));
         const low = this.rank && o === 'f' ? 1 : 0; // the rare ones can be worn down, never put out
         t.hp = Math.max(low, t.hp - d); dealt += d;
-        this.ev('hit', { w: o, dmg: d, e, el: M.el, multi: M.hits && hit < M.hits - 1, text: hit ? '' : them.guard && M.pierce ? 'Straight through the guard.' : e > 1 ? 'It bites deep.' : e < 1 ? 'It barely takes.' : '' });
+        this.ev('hit', { w: o, dmg: d, e, el: M.el, multi: M.hits && hit < M.hits - 1, text: hit ? '' : them.guard && M.pierce ? 'Straight through the guard.' : e > 2 ? 'It bites very deep!' : e > 1 ? 'It bites deep.' : e < 0.5 ? 'It hardly notices.' : e < 1 ? 'It barely takes.' : '' });
         if (low && t.hp === 1 && dealt === d) this.ev('msg', { text: 'It will not go out. It is waiting to hear you.' });
       }
       if (M.drain && dealt && m.hp > 0) { const max = G.stats(m).hp, h = Math.min(max - m.hp, Math.round(dealt * M.drain)); if (h > 0) { m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} takes back ${h}.` }); } }
@@ -79,7 +80,7 @@
       if (M.up) { for (const s in M.up) me[s] = Math.min(2, me[s] + M.up[s]); this.ev('stat', { w, up: 1, text: `${this.name(w)} sharpens up.` }); }
       if (t.hp > 0) {
         if (M.down) { for (const s in M.down) them[s] = Math.max(-2, them[s] - M.down[s]); this.ev('stat', { w: o, up: 0, text: `${this.name(o)}'s guard slips.` }); }
-        if (M.burn && them.cool) this.ev('msg', { text: `The balm holds. ${this.name(o)} does not catch.` }); else if (M.burn) { them.burn = M.burn; this.ev('stat', { w: o, up: 0, text: `${this.name(o)} catches light.` }); }
+        if (M.burn && them.cool) this.ev('msg', { text: `The balm holds. ${this.name(o)} does not catch.` }); else if (M.burn) { const rot = M.el === 'venom', safe = G.types(t.sp).some((k) => (rot ? k === 'venom' || k === 'iron' : k === 'ember')); if (safe) this.ev('msg', { text: rot ? `${this.name(o)} cannot be poisoned.` : `${this.name(o)} does not burn.` }); else { them.burn = M.burn; them.rot = rot; this.ev('stat', { w: o, up: 0, text: rot ? `${this.name(o)} is poisoned.` : `${this.name(o)} catches light.` }); } }
         if (M.steal && them.glow > 0) { them.glow--; me.glow = Math.min(CAP, me.glow + 1); this.ev('stat', { w: o, up: 0, text: 'A little of your light goes missing.' }); }
         if (M.daze) {
           if (them.calm) this.ev('msg', { text: `${this.name(o)} is ready for it this time.` });
@@ -183,7 +184,7 @@
         const m = w === 'a' ? this.ally : this.foe;
         if (this[w].burn && m.hp > 0) {
           this[w].burn--; const d = Math.max(1, Math.round(G.stats(m).hp * 0.07));
-          m.hp = Math.max(this.rank && w === 'f' ? 1 : 0, m.hp - d); this.ev('hit', { w, dmg: d, e: 1, el: 'ember', text: `${this.name(w)} is still burning.` });
+          m.hp = Math.max(this.rank && w === 'f' ? 1 : 0, m.hp - d); this.ev('hit', { w, dmg: d, e: 1, el: this[w].rot ? 'venom' : 'ember', text: `${this.name(w)} is still ${this[w].rot ? 'poisoned' : 'burning'}.` });
           this.settle(); if (this.over) return;
         }
       }
