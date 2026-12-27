@@ -52,3 +52,8 @@ html,body{overscroll-behavior:none}body.touch{touch-action:manipulation;-webkit-
 #get{position:absolute;right:calc(var(--sr) + 1rem);bottom:calc(var(--sb) + .7rem);z-index:3;font:400 1.15rem/1.1 'Jersey 20',sans-serif;color:#efe9ff;text-shadow:0 1px 0 #000c,0 0 6px #000}#get[hidden]{display:none}#get p{margin:0;background:#17123ab0;padding:.4rem .8rem}#get b{color:var(--gold)}#get button{min-height:3.4rem;font:1.5rem/1 var(--px);padding:0 1.2rem}
 #up{left:calc(var(--sl) + 1rem)!important;bottom:calc(var(--sb) + .6rem)!important}
 .pc.touch #who{top:calc(var(--st) + 12px + 5.6rem);right:calc(var(--sr) + 1rem)}
+#turn{display:none;color:var(--gold)}body.touch:not(.pc) #turn{display:block}
+@media(max-width:1000px){.pc:not(.low) #sheet header{gap:.5rem;padding-left:1rem;padding-right:1rem}.pc:not(.low) #tabs kbd{display:none}.pc:not(.low) #tabs button{padding:.2rem .3rem}.pc:not(.low) #sheet h2{font-size:2.1rem}.pc:not(.low) #hi{display:none}}
+.pc.low #body.pg-first{gap:.8rem;align-content:stretch}.pc.low .pick{padding:.3rem .8rem .5rem;gap:.3rem}.pc.low .pick .stand{--s:var(--s2);min-height:0;flex:1}.pc.low .pick .txt{font-size:1.2rem;gap:.2rem}.pc.low .pick .txt>b{font-size:1.9rem}
+.pc.low .pg-learn .tally .stand{min-height:6rem;--s:var(--s1)}
+.low .tally>button{min-height:3.6rem;padding:0 1.2rem}.low #sheet header{min-height:3.4rem}

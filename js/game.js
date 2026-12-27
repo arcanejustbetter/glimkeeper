@@ -736,7 +736,7 @@
     if (clock - blink > 0) for (let i = 0; i < 9; i++) { const a = t * 0.5 + i * 2.4, x = (i * 53 + Math.sin(a) * 16 + W) % W, y = 150 + (i * 29) % 44 + Math.cos(a * 1.3) * 6; if (Math.sin(t * 2.2 + i * 1.9) > -0.2) { r(x - 1, y, 3, 1, '#ffb347'); r(x, y - 1, 1, 3, '#ffb347'); r(x, y, 1, 1, '#ffffff'); } }
     const fl = Math.sin(t * 9) * 2 + Math.sin(t * 5.3) * 2;
     cx.restore(); G.relight(cx, W, H, [0.86, 0.8, 0.98], [{ x: sx + 78, y: yo + sy + 40, r: 96 + fl, k: 0.8, c: G.rgb('#ffd890') }, { x: 24, y: yo + SEA - 38, r: 40, k: 0.7, c: G.rgb('#ffdc90') }, { x: 24, y: yo + SEA - 38, r: 190, k: 0.55, c: G.rgb('#ffe0a0'), cone: Math.sin(t * 0.4) * 0.5 - 0.16, wide: 0.05, spill: 0 }], light || big);
-    const g = G.logo(); cx.drawImage(g, W > 320 ? Math.max(8, Math.round((sx - g.width) / 2) + 2) : Math.round((W - g.width) / 2), W > 320 ? Math.round(H * 0.14) : 1); if (!pc && $('sheet').hidden && (still || clock % 1.3 < 0.9) && !started) { G.text(cx, 'PRESS START', 8, 197, '#fff6d0', '#1a1030'); }
+    const g = G.logo(); cx.drawImage(g, W > 320 ? Math.max(8, Math.round((sx - g.width) / 2) + 2) : Math.round((W - g.width) / 2), W > 320 ? Math.round(H * 0.14) : 1);
   };
   let started = false, run = false; const blink = 0;
 

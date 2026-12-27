@@ -43,7 +43,17 @@ try:
         ev(SAVE); g.wait_for_timeout(300); ev("()=>{GK.odds=()=>0;GK.fast=true;GK.dbg.battle([GK.make('ossidrake',45)],'wild');0}"); g.wait_for_function('!!GK.choose',timeout=20000); ev("()=>{GK.fast=false;0}"); shot('battle',900)
         for t in ('lamp','swap','bag'): g.tap(f'[data-t={t}]'); shot('battle_'+t); back()
         g.tap('#moves button:not(:disabled)'); shot('battle_hit',900)
-        ev(SAVE); g.wait_for_timeout(300); ev("()=>{const m=GK.dbg.S.party[0];m.set=GK.known(m);m.learn=['nudge'];0}")
+        ev(SAVE); g.wait_for_timeout(300); ev("()=>{GK.fast=false;GK.dbg.S.party[0]=Object.assign(GK.make('quiltdrake',46));const m=GK.dbg.S.party[0];m.set=GK.known(m);m.learn=GK.movesAt(m.sp,m.lvl).filter(k=>!m.set.includes(k)&&k!=='nudge').slice(0,1);GK.dbg.battle([GK.make('pennip',3)],'wild');0}")
+        for _ in range(80):
+            if g.locator('.pg-learn').count(): break
+            if ev("GK.dbg.mode==='battle'&&!!document.querySelector('#tools [data-t=flee]')&&!document.getElementById('fight').classList.contains('hush')"): ev("()=>{document.querySelector('#tools [data-t=flee]').click();0}")
+            g.wait_for_timeout(150)
+        ok(f'{W}x{H} a new move is offered',g.locator('.pg-learn').count()==1); shot('learn',700); ev("()=>{document.querySelector('.pg-learn [data-k=\"\"]')?.click();0}")
+        g.reload(); g.add_style_tag(content=':root{--sl:%dpx;--sr:%dpx;--st:%dpx;--sb:%dpx}'%inset); g.wait_for_timeout(700); g.tap('#bS'); g.wait_for_timeout(300); g.tap('#bNew'); g.wait_for_timeout(200); g.is_visible('#sheet') or g.tap('#bNew'); g.wait_for_timeout(500); g.tap('[data-a=done]')
+        for _ in range(40):
+            if g.locator('.pg-first').count(): break
+            g.touchscreen.tap(W/2,H/3); g.wait_for_timeout(250)
+        shot('first',500)
         ok(f'{W}x{H} no errors',not er,er[:2]); c.close()
     # the stick, by hand
     c=br.new_context(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,device_scale_factor=2); g=c.new_page(); g.goto(url); g.wait_for_timeout(800); g.evaluate(SAVE); g.evaluate("()=>{GK.dbg.enter('saltmere',33,24);0}"); g.wait_for_timeout(900); cd=c.new_cdp_session(g); T=lambda k,*pt:cd.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pt)]}); at=lambda:g.evaluate("[GK.dbg.S.x,GK.dbg.S.y,GK.dbg.S.dir]")
