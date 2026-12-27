@@ -19,7 +19,7 @@ try:
         want=sorted(g.nm for g in gs); t=time.time()
         while time.time()-t<secs:
             s=[st(g) for g in gs]
-            if s.count('host')==1 and s.count('guest')==len(gs)-1 and all(sorted(names(g)+[g.nm])==want for g in gs) and next(g for g in gs if st(g)=='host').evaluate("GK.online.listed"): return round(time.time()-t,1)
+            if s.count('host')==1 and s.count('guest')==len(gs)-1 and all(sorted(names(g)+[g.nm])==want for g in gs) and next(g for g in gs if st(g)=='host').evaluate("GK.online.listed"): return max(.1,round(time.time()-t,1))
             gs[0].wait_for_timeout(100)
         print('   ',[(g.nm,st(g),names(g),g.evaluate("[GK.online.code,GK.online.listed,GK.online.why]")) for g in gs]); return 0
     host=lambda gs:next(g for g in gs if st(g)=='host'); codes=lambda gs:{g.evaluate("GK.online.code") for g in gs}; fresh=lambda gs:[g.evaluate("NEWS.length=0") for g in gs]; news=lambda gs:[g.evaluate("[...NEWS]") for g in gs]
