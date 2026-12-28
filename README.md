@@ -59,7 +59,7 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 | `js/passives.js` | The four fables: what each of them is always doing, and their own moves |
 | `js/shiny.js` | Shiny Glims: 24 coats, who wears which, and how likely one is |
 | `js/late.js` | What there is to learn after level 40: three moves for every type, and the new things moves can do (recoil, spending every glow, landing later, handing over) |
-| `js/radiant.js`, `js/beasts_radiant1.js`, `js/beasts_radiant2.js`, `js/dance5.js` | Radiant forms: 24 of them, one line each (types, added strength, what it is always doing, its move), then drawn, then animated. `python3 tests/radiant.py` tries them |
+| `js/radiant.js`, `js/beasts_radiant1.js` to `js/beasts_radiant4.js`, `js/dance5.js` | Radiant forms: 40 of them, one line each (types, added strength, what it is always doing, its move), then drawn, then animated. `python3 tests/radiant.py` tries them |
 | `js/minimap.js` | The map in the corner, the map of where you are, and the flying scene |
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
@@ -116,7 +116,7 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 - Every creature learns one move nothing else can learn, at the level set in `js/signature.js`. Forms it grows into keep it.
 - No Glim grows past level 80 (`G.TOP`). From about 43 on each type has three big late moves; at level 60 a Glim knows its own move by heart, and it hits a fifth harder.
 - Every Glim has a passive, shared by its family and like nobody else's. It is shown as a banner when a Glim comes out and whenever it does something. Mister Hush, in the trees at the bottom left corner of Mothlight, sells a Legendary charm and a Shiny charm for 1000 shells each: each doubles that chance for wild Glims (`G.CHARMS` in `js/roost.js`).
-- Radiant: once a fight, one of 24 kinds can take its Radiant form until the fight ends, from level 45 and with the stone cut for it. Garnet sells all the stones in Mothlight (2,000 shells, 3,000 for the rare ones), eight are lost along the coast and five wardens give theirs away when beaten (`js/roost.js`). A form is a species called `r_<name>` that is kept out of every list; `G.kindle` and `G.unkindle` turn a Glim into it and back. Wardens do it too.
+- Radiant: once a fight, one of 40 kinds (every legendary and fable among them) can take its Radiant form until the fight ends, from level 45 and with the stone cut for it. Garnet sells all the stones in Mothlight (2,000 shells, 3,000 for the rare ones, 5,000 for legendaries and fables), eight are lost along the coast and five wardens give theirs away when beaten (`js/roost.js`). A form is a species called `r_<name>` that is kept out of every list; `G.kindle` and `G.unkindle` turn a Glim into it and back. Wardens do it too.
 - Extra move effects: `hits` (several blows), `first` (always goes first), `pierce` (ignores guard), `drain` (heals a share of the damage).
 - Lumen and gloam are strong against each other.
 - Old lights: each wild Glim that appears has a 0.1% chance to be the region's old light, 0.3% once every ordinary kind there is befriended. Big places show more Glims at once, so the chance is spread over them (about 1% a visit). Once found it stays until befriended, and it cannot be knocked out.

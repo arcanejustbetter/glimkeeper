@@ -7,7 +7,6 @@
     early: ['Always early', 'It goes first, whatever anybody else is. Every third turn it finds the time to do it again.'],
     shelter: ['Room for one more', 'It takes a quarter less from everything, and whoever is waiting their turn mends a little every round.'],
   });
-  for (const [k, R] of Object.entries(G.RADIANT)) { T['r_' + k] = [R.gn, R.gd]; S[R.id].m = [...S[k].m.map((q) => [...q]), [1, 'sig_' + R.id]].sort((a, b) => a[0] - b[0]); } // everything it knew, and one thing it did not
   const own = (sp, id, lvl, n, el, cost, pow, x, d, fx, main) => { G.MOVES[id] = { n, el, cost, d, sig: sp, ...(pow ? { pow } : {}), ...x }; G.FX[id] = fx; S[sp].m = S[sp].m.filter((q) => q[1] !== id); S[sp].m.push([lvl, id]); if (main) S[sp].sig = [lvl, id]; };
   for (const [k, gift, s] of [['matchkin', 'relight', [30, 44, 26, 42]], ['epistrel', 'return', [35, 38, 33, 40]], ['hourhare', 'early', [34, 40, 30, 42]], ['parasable', 'shelter', [40, 38, 40, 28]]]) Object.assign(S[k], { gift, s });
 
@@ -20,4 +19,5 @@
   own('parasable', 'sig_parasable', 1, 'Nobody walks home alone', 'gloam', 4, 118, { team: 0.25 }, 'It opens, and everything it has ever kept the rain off comes out. The whole team gets a quarter of its health back.', 'tint 0 2.1 gloam; rain 0 .9 star n24; rise .2 .9 lantern n8 @u; vortex .5 .7 gloam n30; beam .7 .5 lumen w16 @sky; burst 1 .6 gloam n28 @v; ring 1 .6 gold n5 @v; shake 1 .5 w5; hit 1.02', 1);
   own('parasable', 'drystep', 1, 'Under here', 'fey', 1, 0, { clear: 1, up: { def: 2 } }, 'Shakes off anything unpleasant, and raises defence sharply.', 'cloud 0 .6 smoke n6 @sky; rain .05 .7 drop n16 @u; ring .2 .6 petal n4 @u; lift .3 .6 star n8 @u');
   for (const k of ['matchkin', 'epistrel', 'hourhare', 'parasable']) S[k].m.sort((a, b) => a[0] - b[0]);
+  for (const [k, R] of Object.entries(G.RADIANT)) { T['r_' + k] = [R.gn, R.gd]; S[R.id].s = S[k].s.map((v, i) => v + (i ? R.plus[i] : 0)); S[R.id].m = [...S[k].m.map((q) => [...q]), [1, 'sig_' + R.id]].sort((a, b) => a[0] - b[0]); } // after the fables are settled. Everything it knew, and one thing it did not
 })(globalThis.GK = globalThis.GK || {});

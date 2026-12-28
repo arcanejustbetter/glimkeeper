@@ -21,7 +21,8 @@
     }
     ev(t, o = {}) { this.log.push({ t, ...o, s: this.snap() }); }
     // what the fables always do, without being asked: see js/passives.js
-    gift(w) { const m = w === 'a' ? this.ally : this.foe; return m.hp > 0 && G.does(m.sp); }
+    gift(w) { const m = w === 'a' ? this.ally : this.foe; return (m.hp > 0 && G.does(m.sp)) || ''; }
+    has(w, k) { return this.gift(w).split(' ').includes(k); }
     once(m, k) { const id = m.id + k; if (this.did.has(id)) return false; this.did.add(id); return true; }
     name(w) { const s = G.SPECIES[(w === 'a' ? this.ally : this.foe).sp]; return s.short || s.n; }
     canShine(w) { return w === 'a' ? !!this.wick && G.canRadiate(this.ally) && (this.wick === true || this.wick.includes(this.ally.sp)) : this.theirs && G.canRadiate(this.foe); }
@@ -58,7 +59,7 @@
         if ((m.hp <= 0 && at !== 'out') || (g.half && m.hp >= G.stats(m).hp / 2) || (g.p < 1 && this.rng() >= g.p)) continue; const words = [], after = [];
         for (const [k, n] of g.does) {
           if (N[k]) { const [f, name] = N[k], v = Math.max(-2, Math.min(2, me[f] + n)); if (v !== me[f]) { me[f] = v; words.push(`${X}'s ${name} goes ${n > 0 ? 'up' : 'down'}.`); } }
-          else if (N[k.toLowerCase()]) { const [f, name] = N[k.toLowerCase()]; if (t.hp <= 0 || this.pas(o).nostat || this.gift(o) === 'calm') continue; const v = Math.max(-2, T[f] + n); if (v !== T[f]) { T[f] = v; words.push(`${Y}'s ${name} goes down.`); } }
+          else if (N[k.toLowerCase()]) { const [f, name] = N[k.toLowerCase()]; if (t.hp <= 0 || this.pas(o).nostat || this.has(o, 'calm')) continue; const v = Math.max(-2, T[f] + n); if (v !== T[f]) { T[f] = v; words.push(`${Y}'s ${name} goes down.`); } }
           else if (k === 'g') { const v = Math.min(CAP, me.glow + n); if (v !== me.glow) { me.glow = v; words.push(`${X} gains glow.`); } }
           else if (k === 'G') { if (t.hp > 0 && T.glow > 0) { T.glow--; words.push(`${Y} loses a glow.`); } }
           else if (k === 'h') { const max = G.stats(m).hp, h = Math.min(max - m.hp, Math.max(1, Math.round(max * n / 100))); if (h > 0 && m.hp > 0) { m.hp += h; after.push(['heal', { w, dmg: h, nm: this.pas(w).n, text: `${X} mends ${h}.` }]); } }
@@ -71,13 +72,13 @@
     }
     // burns, poison and dazes, wherever they come from. Returns what to say, or nothing if it does not take
     hurt(o, k, n) {
-      const T = this[o], t = o === 'a' ? this.ally : this.foe, Q = this.pas(o); if (this.gift(o) === 'calm' || t.hp <= 0) return '';
+      const T = this[o], t = o === 'a' ? this.ally : this.foe, Q = this.pas(o); if (this.has(o, 'calm') || t.hp <= 0) return '';
       if (k === 'daze') { if (Q.nodaze || T.calm || T.daze) return ''; T.daze = 1; return `${this.name(o)} is dazed.`; }
       if (T.cool || Q.noburn || T.burn || G.types(t.sp).some((q) => (k === 'rot' ? q === 'venom' || q === 'iron' : q === 'ember'))) return ''; T.burn = n; T.rot = k === 'rot'; return k === 'rot' ? `${this.name(o)} is poisoned.` : `${this.name(o)} catches light.`;
     }
     shine(w) { const m = w === 'a' ? this.ally : this.foe; if (!this.canShine(w)) return; if (w === 'a') this.wick = false; else this.theirs = false; const from = G.skin(m); G.kindle(m); this.ev('radiant', { w, from, to: G.skin(m), text: `${this.name(w)} lets all of its light out!` }); this.greet(w); }
     // some of them are felt before they have done anything
-    greet(w) { if (this.gift(w) !== 'chill') return; const o = w === 'a' ? 'f' : 'a', T = this[o]; if ((o === 'a' ? this.ally : this.foe).hp <= 0 || this.gift(o) === 'calm') return; T.spd = Math.max(-2, T.spd - 1); this.ev('passive', { w, text: `${this.name(o)} thinks twice. Its speed goes down.` }); }
+    greet(w) { if (!this.has(w, 'chill')) return; const o = w === 'a' ? 'f' : 'a', T = this[o]; if ((o === 'a' ? this.ally : this.foe).hp <= 0 || this.has(o, 'calm')) return; T.spd = Math.max(-2, T.spd - 1); this.ev('passive', { w, text: `${this.name(o)} thinks twice. Its speed goes down.` }); }
 
     // what a move would do to whoever is standing opposite, on average
     guess(w, key) { const o = w === 'a' ? 'f' : 'a', M = G.MOVES[key], m = w === 'a' ? this.ally : this.foe, t = w === 'a' ? this.foe : this.ally; if (!M.pow) return 0; const A = G.stats(m).atk * mul(this.pas(o).unaware ? Math.min(0, this[w].atk) : this[w].atk), D = G.stats(t).def * mul(this.pas(w).unaware ? Math.min(0, this[o].def) : this[o].def); return this.edge(w, key) * (this.might(w, key) * 2 / 100) * A * (A / (A + D)) * G.punch(m.sp, key, t.sp) * (M.hits || 1); }
@@ -131,8 +132,8 @@
       for (let hit = 0; M.pow && hit < (M.hits || 1) && t.hp > 0; hit++) {
         const A = G.stats(m).atk * mul(Q.unaware ? Math.min(0, me.atk) : me.atk), D = G.stats(t).def * mul(P.unaware ? Math.min(0, them.def) : them.def), e = G.eff(M.el, G.types(t.sp));
         let d = (might * 2 / 100) * A * (A / (A + D)) * G.punch(m.sp, key, t.sp) * (0.92 + this.rng() * 0.16);
-        const through = M.pierce || this.gift(w) === 'pierce'; if (them.guard && !through) d *= P.pierce ? 0.8 : Q.wall ? 0.2 : 0.4; d *= edge; const lucky = P.crit && this.rng() < P.crit / 100; if (lucky) d *= 1.5; if (echo) d *= echo; if (this.gift(o) === 'shelter') d *= 0.75; if (e > 1 && this.gift(o) === 'solid') d *= 0.67;
-        const back = this.gift(o) === 'return' && this.once(t, 'return'); if (back) d *= 0.5;
+        const through = M.pierce || this.has(w, 'pierce'); if (them.guard && !through) d *= P.pierce ? 0.8 : Q.wall ? 0.2 : 0.4; d *= edge; const lucky = P.crit && this.rng() < P.crit / 100; if (lucky) d *= 1.5; if (echo) d *= echo; if (this.has(o, 'shelter')) d *= 0.75; if (e > 1 && this.has(o, 'solid')) d *= 0.67;
+        const back = this.has(o, 'return') && this.once(t, 'return'); if (back) d *= 0.5;
         if (!e) { this.ev('msg', { text: `It does nothing at all to ${this.name(o)}.` }); return; }
         d = Math.max(1, Math.round(d));
         const low = this.rank && o === 'f' ? 1 : 0; // the rare ones can be worn down, never put out
@@ -144,7 +145,7 @@
           if (Q.lives && (this.did.lives = this.did.lives || new Map(), this.did.lives.get(t) || 0) < 3 && this.rng() < Q.lives / 100) { this.did.lives.set(t, (this.did.lives.get(t) || 0) + 1); t.hp = 1; this.say(o, `${this.name(o)} was not using that one.`); break; }
           if (Q.relight && this.once(t, 'up')) { const h = Math.round(G.stats(t).hp * Q.relight / 100); t.hp = Math.max(1, h); this.say(o, `${this.name(o)} goes out, sighs, and gets back up.`); this.ev('heal', { w: o, dmg: h, text: 'It has done this before.' }); break; }
         }
-        if (t.hp <= low && this.gift2(t) === 'relight' && this.once(t, 'relight')) { const h = Math.round(G.stats(t).hp / 3); t.hp = Math.max(1, h); this.ev('passive', { w: o, text: `${this.name(o)} goes out. ${this.name(o)} does not stay out.` }); this.ev('heal', { w: o, dmg: h, text: 'It catches light again, all by itself!' }); if (!G.types(m.sp).includes('ember') && !me.cool) { me.burn = 3; me.rot = false; this.ev('stat', { w, up: 0, text: `${this.name(w)} was standing too close, and catches light.` }); } break; }
+        if (t.hp <= low && (G.does(t.sp) || '').includes('relight') && this.once(t, 'relight')) { const h = Math.round(G.stats(t).hp / 3); t.hp = Math.max(1, h); this.ev('passive', { w: o, text: `${this.name(o)} goes out. ${this.name(o)} does not stay out.` }); this.ev('heal', { w: o, dmg: h, text: 'It catches light again, all by itself!' }); if (!G.types(m.sp).includes('ember') && !me.cool) { me.burn = 3; me.rot = false; this.ev('stat', { w, up: 0, text: `${this.name(w)} was standing too close, and catches light.` }); } break; }
         if (low && t.hp === 1 && dealt === d) this.ev('msg', { text: 'It will not go out. It is waiting to hear you.' });
       }
       if (dealt) them.struck++; if (dealt && !then) me.chain++;
@@ -154,11 +155,11 @@
         if (Q.thorn) { const b = Math.min(m.hp - 1, Math.max(1, Math.round(dealt * Q.thorn / 100))); if (b > 0) { m.hp -= b; this.ev('hit', { w, dmg: b, e: 1, el: G.SPECIES[t.sp].el, nm: Q.n, text: `${this.name(w)} gets ${b} of it back.` }); } }
         this.spark(w, 'deal'); if (!echo) this.spark(o, 'hit'); }
       if (dealt && t.hp > 0 && t.hp < G.stats(t).hp / 3 && Q.on.low && this.once(t, 'low')) this.spark(o, 'low'); if (hp0 >= G.stats(m).hp / 3 && m.hp > 0 && m.hp < G.stats(m).hp / 3 && P.on.low && this.once(m, 'low')) this.spark(w, 'low');
-      if (dealt && t.hp > 0 && !then) { const g = this.gift(o); // what being hit does to some of them, and to whoever did it
-        if (g === 'grudge' && them.atk < 2) { them.atk++; this.ev('passive', { w: o, text: `${this.name(o)} liked that. Its attack goes up.` }); }
-        if (g === 'scorch' && !me.burn && !me.cool && m.hp > 0 && this.gift(w) !== 'calm' && !G.types(m.sp).includes('ember')) { me.burn = 2; me.rot = false; this.ev('passive', { w: o, text: `${this.name(w)} got too close, and catches light.` }); }
-        if (g === 'thorns' && m.hp > 1) { const b = Math.min(m.hp - 1, Math.max(1, Math.round(dealt / 6))); m.hp -= b; this.ev('passive', { w: o, text: 'Mind the thorns.' }); this.ev('hit', { w, dmg: b, e: 1, el: 'moss', text: '' }); } }
-      if (this.gift(w) === 'feast' && !M.drain && dealt && m.hp > 0 && !then) { const h = Math.min(G.stats(m).hp - m.hp, Math.round(dealt * 0.2)); if (h > 0) { m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} takes back ${h}.` }); } }
+      if (dealt && t.hp > 0 && !then) { // what being hit does to some of them, and to whoever did it
+        if (this.has(o, 'grudge') && them.atk < 2) { them.atk++; this.ev('passive', { w: o, text: `${this.name(o)} liked that. Its attack goes up.` }); }
+        if (this.has(o, 'scorch') && !me.burn && !me.cool && m.hp > 0 && !this.has(w, 'calm') && !G.types(m.sp).includes('ember')) { me.burn = 2; me.rot = false; this.ev('passive', { w: o, text: `${this.name(w)} got too close, and catches light.` }); }
+        if (this.has(o, 'thorns') && m.hp > 1) { const b = Math.min(m.hp - 1, Math.max(1, Math.round(dealt / 6))); m.hp -= b; this.ev('passive', { w: o, text: t.sp === 'r_panthorn' ? 'Mind the thorns.' : 'Some of that goes straight back.' }); this.ev('hit', { w, dmg: b, e: 1, el: 'moss', text: '' }); } }
+      if (this.has(w, 'feast') && !M.drain && dealt && m.hp > 0 && !then) { const h = Math.min(G.stats(m).hp - m.hp, Math.round(dealt * 0.2)); if (h > 0) { m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} takes back ${h}.` }); } }
       if (Q.noheal && (M.heal || M.drain) && t.hp > 0 && m.hp > 0) this.say(o, `Not in front of ${this.name(o)}. Nobody mends.`);
       if (M.drain && dealt && m.hp > 0 && !(Q.noheal && t.hp > 0)) { const max = G.stats(m).hp, h = Math.min(max - m.hp, Math.round(dealt * M.drain)); if (h > 0) { m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} takes back ${h}.` }); } }
       if (M.recoil && dealt && m.hp > 1 && !then) { const b = Math.min(m.hp - 1, Math.max(1, Math.round(dealt * M.recoil))); m.hp -= b; this.ev('hit', { w, dmg: b, e: 1, el: M.el, text: `It costs ${this.name(w)} something as well.` }); }
@@ -170,7 +171,7 @@
         m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} recovers ${h}.` });
       }
       if (M.up) { for (const s in M.up) me[s] = Math.min(2, me[s] + M.up[s]); this.ev('stat', { w, up: 1, text: `${this.name(w)} sharpens up.` }); }
-      if (t.hp > 0 && this.gift(o) === 'calm' && !M.steal && (M.down || M.burn || M.daze)) this.ev('msg', { text: `${this.name(o)} does not so much as blink.` });
+      if (t.hp > 0 && this.has(o, 'calm') && !M.steal && (M.down || M.burn || M.daze)) this.ev('msg', { text: `${this.name(o)} does not so much as blink.` });
       else if (t.hp > 0) { const back = Q.mirror && (M.down || M.burn || M.daze) && m.hp > 0;
         if (M.down && Q.nostat) this.say(o, `Nothing about ${this.name(o)} goes down.`); else if (M.down) { for (const s in M.down) them[s] = Math.max(-2, them[s] - M.down[s]); this.ev('stat', { w: o, up: 0, text: `${this.name(o)}'s guard slips.` }); }
         if (M.burn && Q.noburn) this.say(o, `It does not take. ${this.name(o)} is fine.`); else if (M.burn && them.cool) this.ev('msg', { text: `The balm holds. ${this.name(o)} does not catch.` }); else if (M.burn) { const rot = M.el === 'venom', safe = G.types(t.sp).some((k) => (rot ? k === 'venom' || k === 'iron' : k === 'ember')); if (safe) this.ev('msg', { text: rot ? `${this.name(o)} cannot be poisoned.` : `${this.name(o)} does not burn.` }); else { them.burn = M.burn; them.rot = rot; this.ev('stat', { w: o, up: 0, text: rot ? `${this.name(o)} is poisoned.` : `${this.name(o)} catches light.` }); } }
@@ -189,9 +190,8 @@
       if (w === 'a') { this.ev('msg', { text: `${this.name('a')} steps back. Somebody else's turn.` }); this.mustSwap = 'out'; return; }
       this.leave('f'); this.fi = rest.map(([i, q]) => [i, this.match(q, this.ally)]).sort((x, y) => y[1] - x[1])[0][0]; const g = this.f.glow; this.f = side(Math.max(2, g)); this.swapped = this.turnNo; this.ev('enter', { w: 'f', text: `${this.name('f')} takes over.` }); this.arrive('f');
     }
-    gift2(m) { return G.does(m.sp); }
     twice(w, key) { const n = this.pas(w).again, t0 = w === 'a' ? this.foe : this.ally; if (n && G.MOVES[key].pow && !G.MOVES[key].later && !this.over && t0.hp > 0 && (w === 'a' ? this.ally : this.foe).hp > 0 && this.rng() < n / 100) { this.say(w, 'And again!'); this.useMove(w, key, 0.4); return; }
-      if (this.gift(w) !== 'early' || this.turnNo % 3 || !G.MOVES[key].pow || this.over || (w === 'a' ? this.foe : this.ally).hp <= 0) return; this.useMove(w, key, 0.6); } // every third turn it has time for another
+      if (!this.has(w, 'early') || this.turnNo % 3 || !G.MOVES[key].pow || this.over || (w === 'a' ? this.foe : this.ally).hp <= 0) return; this.useMove(w, key, 0.6); } // every third turn it has time for another
 
     foeActs() {
       const me = this.f, I = this.intent;
@@ -275,7 +275,7 @@
       }
       const sa = G.stats(this.ally).spd * mul(this.a.spd), sf = G.stats(this.foe).spd * mul(this.f.spd);
       const fa = 'move' in act && G.MOVES[act.move].first && !this.pas('f').noqueue, ff = this.intent.k === 'move' && G.MOVES[this.intent.move].first && !this.pas('a').noqueue;
-      const soon = (w) => ['early', 'swift'].includes(this.gift(w)), ea = soon('a') && 'move' in act, ef = soon('f'); const first = mine && (fa !== ff ? !!fa : ea !== ef ? ea : sa === sf ? this.rng() < 0.5 : sa > sf);
+      const soon = (w) => this.has(w, 'early') || this.has(w, 'swift'), ea = soon('a') && 'move' in act, ef = soon('f'); const first = mine && (fa !== ff ? !!fa : ea !== ef ? ea : sa === sf ? this.rng() < 0.5 : sa > sf);
       if (first) { mine(); if (this.settle() || this.cut) return this.mustSwap === 'out' && !this.over ? this.log : (this.endTurn(!this.over && !this.mustSwap), this.log); if (this.mustSwap === 'out') { this.kept = true; return this.log; } }
       this.foeActs(); if (this.settle()) return this.endTurn(false), this.log;
       if (mine && !first) { mine(); if (this.settle()) return this.endTurn(false), this.log; if (this.mustSwap === 'out') return this.log; }
@@ -298,11 +298,11 @@
         this.rage = 1; const max = G.stats(this.foe).hp, h = Math.round(max * 0.2); this.foe.hp += h; Object.assign(this.f, { atk: 1, def: 0, spd: 0, burn: 0, daze: 0, calm: 3, glow: 3 });
         this.ev('msg', { text: 'Gloamaw swallows the last of the lamplight. The room goes completely dark.' }); this.ev('heal', { w: 'f', dmg: h, text: 'It gets back up, and it is bigger.' }); this.ev('stat', { w: 'f', up: 1, text: 'Everything about it sharpens.' });
       }
-      for (const [w, l] of [['a', this.party], ['f', this.foes]]) if (this.gift(w) === 'shelter') { const cur = w === 'a' ? this.ally : this.foe; let n = 0; for (const m of l) if (m !== cur && m.hp > 0 && m.hp < G.stats(m).hp) { m.hp = Math.min(G.stats(m).hp, m.hp + Math.ceil(G.stats(m).hp * 0.06)); n++; } if (n) this.ev('passive', { w, text: `There is room under ${this.name(w)} for everybody who is waiting. They mend a little.` }); }
+      for (const [w, l] of [['a', this.party], ['f', this.foes]]) if (this.has(w, 'shelter')) { const cur = w === 'a' ? this.ally : this.foe; let n = 0; for (const m of l) if (m !== cur && m.hp > 0 && m.hp < G.stats(m).hp) { m.hp = Math.min(G.stats(m).hp, m.hp + Math.ceil(G.stats(m).hp * 0.06)); n++; } if (n) this.ev('passive', { w, text: `There is room under ${this.name(w)} for everybody who is waiting. They mend a little.` }); }
       for (const m of [this.ally, this.foe]) { const l = this.past.get(m) || []; l.push(m.hp); while (l.length > 2) l.shift(); this.past.set(m, l); }
       if (ticks) for (const w of ['f', 'a']) if (!this.over && !this.mustSwap && (!this.cut || w === 'a')) this.spark(w, 'turn');
-      for (const w of ['a', 'f']) if (this.gift(w) === 'bask') { const m = w === 'a' ? this.ally : this.foe, max = G.stats(m).hp, h = Math.min(max - m.hp, Math.round(max * 0.07)); if (h > 0) { m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} mends in the light.` }); } }
-      for (const w of ['a', 'f']) { this[w].glow = Math.min(CAP, this[w].glow + (this.gift(w) === 'spring' ? 2 : 1)); this[w].t++; if (this[w].calm) this[w].calm--; }
+      for (const w of ['a', 'f']) if (this.has(w, 'bask')) { const m = w === 'a' ? this.ally : this.foe, max = G.stats(m).hp, h = Math.min(max - m.hp, Math.round(max * 0.07)); if (h > 0) { m.hp += h; this.ev('heal', { w, dmg: h, text: `${this.name(w)} mends in the light.` }); } }
+      for (const w of ['a', 'f']) { this[w].glow = Math.min(CAP, this[w].glow + (this.has(w, 'spring') ? 2 : 1)); this[w].t++; if (this[w].calm) this[w].calm--; }
       this.turnNo++;
       this.plan();
       this.ev('ready');
