@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory='.')); threading.Thread(target=srv.serve_forever,daemon=True).start()
-SAVE="""([i,k,m,x,y,dir,lead])=>{const G=GK;const s={v:1,map:m,x,y,dir:dir||'d',party:[['hedgemony',60],['kelpaladin',60]].map(q=>G.make(...q)),roost:[],bag:{lamp:9,salve:5},shells:400,flags:{starter:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0,lamps:1,land:2,four:1,types:2,quick:true};if(i!==null)s.tale={from:i};for(let j=0;j<(i??0);j++)for(const [f] of G.TALES[j].then||[])s.flags[f]=1;if(s.flags.end)s.flags.sailed=1;for(const f of ['lib_open','home_open','ball_open'])s.flags[f]=1;if(i!==null)s.flags['t_'+G.TALES[i].id]=k;Object.assign(s.flags,lead||{});localStorage.setItem('glimkeeper-save-1',JSON.stringify(s));G.carryOn();}"""
+SAVE="""([i,k,m,x,y,dir,lead])=>{const G=GK;const s={v:1,map:m,x,y,dir:dir||'d',party:[['hedgemony',60],['kelpaladin',60]].map(q=>G.make(...q)),roost:[],bag:{lamp:9,salve:5},shells:400,flags:{starter:1,wick:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0,lamps:1,land:2,four:1,types:2,quick:true};if(i!==null)s.tale={from:i};for(let j=0;j<(i??0);j++)for(const [f] of G.TALES[j].then||[])s.flags[f]=1;if(s.flags.end)s.flags.sailed=1;for(const f of ['lib_open','home_open','ball_open'])s.flags[f]=1;if(i!==null)s.flags['t_'+G.TALES[i].id]=k;Object.assign(s.flags,lead||{});localStorage.setItem('glimkeeper-save-1',JSON.stringify(s));G.carryOn();}"""
 bad=0
 def ok(n,v):
     global bad; print(('ok   ' if v else 'FAIL ')+n); bad+=not v

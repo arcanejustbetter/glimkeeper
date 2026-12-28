@@ -103,7 +103,7 @@
   for (const k in sp) { const used = new Set(sp[k].m.filter((x) => x[1].startsWith('sig_')).map((x) => x[0])); for (const x of sp[k].m) if (x[0] > 1 && !x[1].startsWith('sig_')) { let l = x[0]; while (used.has(l) && l < 80) l++; while (used.has(l)) l--; x[0] = l; used.add(l); } sp[k].m.sort((a, b) => a[0] - b[0]); }
 
   // Four moves, never more. `m.set` is what was chosen; without one it is its own move, something it can afford every turn, its best of its own types (the second one, if its own move is of the first), and the newest thing it has learned
-  const cheap = (k) => G.MOVES[k].pow && G.MOVES[k].cost < 2, kept = new Map();
+  const cheap = (k) => G.MOVES[k].pow && G.MOVES[k].cost < 2 && !G.MOVES[k].spend, kept = new Map();
   const auto = (id, lvl, all) => {
     const key = id + lvl; if (kept.has(key)) return kept.get(key); const own = sp[id].sig && lvl >= sp[id].sig[0] && sp[id].sig[1]; let out = []; const new1 = all.slice().reverse(), take = (f) => { const k = new1.find((q) => !out.includes(q) && f(q)); if (k && out.length < 4) out.push(k); }, hits = (k) => G.MOVES[k].pow && G.MOVES[k].cost > 1, two = G.types(id), sat = own && G.MOVES[own].el;
     if (own) out.push(own); take((k) => cheap(k) && G.MOVES[k].cost && two.includes(G.MOVES[k].el)); if (!out.some(cheap)) take(cheap); take((k) => hits(k) && two.includes(G.MOVES[k].el) && (two.length < 2 || G.MOVES[k].el !== sat)); take((k) => k !== own); while (out.length < Math.min(4, all.length)) take(() => true); kept.set(key, out); return out;
@@ -112,5 +112,5 @@
   // Learning. With room it simply learns it; with four already it goes on `m.learn`, and the game asks which one to put away
   const learn = (m, res) => { for (const r of res) if (r.t === 'move' && !m.set.includes(r.move)) { if (m.set.length < 4) m.set.push(r.move); else if (!m.learn?.includes(r.move)) (m.learn ??= []).push(r.move); } return res; };
   const due = G.due; G.due = (m) => { const set = G.known(m), res = due(m); if (!res.length) return res; const all = [...new Set(G.movesAt(m.sp, m.lvl))]; m.set = set.filter((k) => all.includes(k)); learn(m, res); for (const k of all.slice().reverse()) if (m.set.length < 4 && !m.set.includes(k)) m.set.push(k); return res; };
-  const gain = G.gain; G.gain = (m, xp, hold) => { m.set = G.known(m); return learn(m, gain(m, xp, hold)); };
+  const gain = G.gain; G.gain = (m, xp, hold) => { m.set = G.known(m); const was = m.lvl, res = learn(m, gain(m, xp, hold)); if (was < G.HEART && m.lvl >= G.HEART) { const own = 'sig_' + (m.lit?.sp || m.sp); if (G.byHeart({ ...m, sp: m.lit?.sp || m.sp }, own)) res.push({ t: 'heart', move: own }); } return res; };
 })(globalThis.GK = globalThis.GK || {});

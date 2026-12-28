@@ -7,6 +7,7 @@
     early: ['Always early', 'It goes first, whatever anybody else is. Every third turn it finds the time to do it again.'],
     shelter: ['Room for one more', 'It takes a quarter less from everything, and whoever is waiting their turn mends a little every round.'],
   });
+  for (const [k, R] of Object.entries(G.RADIANT)) { T['r_' + k] = [R.gn, R.gd]; S[R.id].m = [...S[k].m.map((q) => [...q]), [1, 'sig_' + R.id]].sort((a, b) => a[0] - b[0]); } // everything it knew, and one thing it did not
   const own = (sp, id, lvl, n, el, cost, pow, x, d, fx, main) => { G.MOVES[id] = { n, el, cost, d, sig: sp, ...(pow ? { pow } : {}), ...x }; G.FX[id] = fx; S[sp].m = S[sp].m.filter((q) => q[1] !== id); S[sp].m.push([lvl, id]); if (main) S[sp].sig = [lvl, id]; };
   for (const [k, gift, s] of [['matchkin', 'relight', [30, 44, 26, 42]], ['epistrel', 'return', [35, 38, 33, 40]], ['hourhare', 'early', [34, 40, 30, 42]], ['parasable', 'shelter', [40, 38, 40, 28]]]) Object.assign(S[k], { gift, s });
 

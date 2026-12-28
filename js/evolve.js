@@ -25,8 +25,8 @@
   };
 
   const glow0 = (el) => (el === 'stone' ? ['#fff4e0', '#ecd2a8', '#b8895c', '#6a4430'] : G.glowOf(el)); // stone is grey in a fight, and that is no colour for a party
-  G.evolve = ({ from, to, calm }) => {
-    const T = calm ? { still: 0.4, white: 0.9, burst: 1.5, reveal: 1.5, pour: 1.6, done: 2.4, show: 2.5 } : { still: 1.5, white: 2.8, burst: 7.5, reveal: 8.05, pour: 8.3, done: 9.35, show: 9.7 }, A = body(from), Z = body(to), e0 = G.SPECIES[from].el, e1 = G.SPECIES[to].el;
+  G.evolve = ({ from, to, calm, radiant }) => { // radiant: the same thing in the middle of a fight, all gold and a good deal quicker
+    const T = radiant ? (calm ? { still: 0.2, white: 0.4, burst: 0.8, reveal: 0.8, pour: 0.85, done: 1.2, show: 1.3 } : { still: 0.45, white: 1.05, burst: 2.5, reveal: 2.95, pour: 3.05, done: 3.6, show: 3.7 }) : calm ? { still: 0.4, white: 0.9, burst: 1.5, reveal: 1.5, pour: 1.6, done: 2.4, show: 2.5 } : { still: 1.5, white: 2.8, burst: 7.5, reveal: 8.05, pour: 8.3, done: 9.35, show: 9.7 }, A = body(from), Z = body(to), e0 = radiant ? 'lumen' : G.SPECIES[from].el, e1 = radiant ? 'lumen' : G.SPECIES[to].el;
     const ramp = (el) => { const p = glow0(el), M = G.mix, n = '#0b0722'; return ['#0b0722', M(n, p[3], 0.22), M(n, p[3], 0.45), M(n, p[3], 0.75), M(p[3], p[2], 0.35), M(p[3], p[2], 0.8), p[2], M(p[2], p[1], 0.6), p[1], p[0], '#ffffff'].map(word); }, R0 = ramp(e0), R1 = ramp(e1), P0 = glow0(e0), P1 = glow0(e1);
     const page = document.createElement('canvas'); page.width = page.height = N; const px = page.getContext('2d'), shape = px.createImageData(N, N), ink = new Uint32Array(shape.data.buffer); let skyData, skyInk, dist, turn, mw = 0, mh = 0;
     const queue = [], gait = (sp) => G.gait(sp)[1], idle = (sp, t) => { const u = t / gait(sp); return G.frame(sp, calm ? 0 : G.loopF(Math.floor((((u % 1) + 1) % 1) * G.LOOP) % G.LOOP)); }; if (!calm) { for (let i = 0; i < G.LOOP; i++) queue.push(() => G.frame(from, G.loopF(i))); for (let i = 0; i <= G.OWN_N; i++) queue.push(() => G.actFrame(to, 'own', i / G.OWN_N)); for (let i = 0; i < G.LOOP; i++) queue.push(() => G.frame(to, G.loopF(i))); }

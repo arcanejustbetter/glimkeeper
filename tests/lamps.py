@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 exe=sys.argv[1]; out=sys.argv[2] if len(sys.argv)>2 else None; bad=0
 def ok(n,c,x=''):
     global bad; bad+=not c; print(('ok   ' if c else 'FAIL ')+n,x,flush=True)
-SET="""([map,x,y,flags,bag])=>{const G=GK;G.dbg.S={v:1,tale:{from:99},land:2,four:1,name:'Ash',map,x,y,dir:'d',party:['kilnossus','andromedrake','valkyregal'].map(s=>G.make(s,100)),roost:[],bag,shells:900,flags:Object.fromEntries(flags.map(f=>[f,1])),seen:{},got:{a:1,b:1},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random()};G.dbg.begin();0}"""
+SET="""([map,x,y,flags,bag])=>{const G=GK;G.dbg.S={v:1,tale:{from:99},land:2,four:1,name:'Ash',map,x,y,dir:'d',party:['kilnossus','andromedrake','valkyregal'].map(s=>G.make(s,100)),roost:[],bag,shells:900,flags:Object.fromEntries([...flags,'wick'].map(f=>[f,1])),seen:{},got:{a:1,b:1},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random()};G.dbg.begin();0}"""
 CUT="""()=>{const B=document.getElementById('body'),bad=[];if(B.scrollHeight>B.clientHeight+2)bad.push(['scrolls',B.scrollHeight,B.clientHeight]);for(const e of B.querySelectorAll('h3,.luck,.line span,.lead,button,.won .it')){const q=e.getBoundingClientRect();if(q.left<0||q.right>innerWidth||q.top<0||q.bottom>innerHeight)bad.push([e.className||e.tagName,Math.round(q.top),Math.round(q.bottom),Math.round(q.left),Math.round(q.right)])}return bad}"""
 q=subprocess.Popen([exe,tempfile.mkdtemp()],stdout=subprocess.PIPE,text=True); url=q.stdout.readline().strip()
 try:

@@ -12,11 +12,18 @@
     balm: { n: 'Cool balm', d: 'Puts out a burn, and keeps your Glim from burning again this battle.', price: 15, cure: 'burn' },
     salts: { n: 'Sharp salts', d: 'Clears a daze, and keeps your Glim steady for the rest of the battle.', price: 15, cure: 'daze' },
     tonic: { n: 'Clear tonic', d: 'Does both, and undoes anything that has been lowered.', price: 45, cure: 'all', from: 'sailed' },
-    oil: { ...G.ITEMS.oil }, chime: { n: 'Quiet chime', d: 'Every lamp you throw is a third luckier for this whole battle.', price: 30, chime: 1 }, match: G.ITEMS.match,
+    oil: { ...G.ITEMS.oil }, chime: { n: 'Quiet chime', d: 'Every lamp you throw is a third luckier for this whole battle.', price: 30, chime: 1 }, match: G.ITEMS.match, oldcharm: { n: 'Legendary charm', d: 'Something very old is breathing in there. Legendary Glims turn up near you twice as often.', price: 1000, key: 1 }, shinycharm: { n: 'Shiny charm', d: 'It catches the light before there is any. Shiny Glims turn up near you twice as often.', price: 1000, key: 1 }, everwick: { n: 'Everwick', d: 'The wick in your lantern. It has stopped burning down. Once in every fight it can make one Glim of level 45 or more Radiant.', key: 1 },
   };
   G.SHELVES = [['Glimlamps', (I) => I.lamp], ['Health', (I) => I.heal || I.revive], ['Cures', (I) => I.cure], ['For battle', (I) => I.glow || I.chime]];
   G.sold = (has) => Object.keys(G.ITEMS).filter((k) => !G.ITEMS[k].key && (!G.ITEMS[k].from || has(G.ITEMS[k].from)));
 
+  G.CHARMS = ['oldcharm', 'shinycharm'];
+  // he is not on the map, nobody mentions him twice, and he would rather you did not either
+  G.PEOPLE.push({ id: 'hush', m: 'moth', x: 1, y: 51, dir: 'r', look: ['#2c2748', '#c8b8ff', '#d8c8b8', '#ffd86a'], n: 'Mister Hush', talk: async (g) => {
+    const n = 'Mister Hush'; if (!g.has('hush')) { await g.say(n, 'You were not followed? Good. I was. It was only a moth. We have agreed to say nothing.', 'I do not have a shop. A shop has a door. I have a coat.', 'Two charms. A thousand shells each, and I have never seen you before in my life.'); g.set('hush'); }
+    else if (G.CHARMS.every((k) => g.count(k))) return g.say(n, 'You have both. There is no third one. If somebody tells you there is a third one, run.'); else await g.say(n, 'Back again. Look casual. More casual than that.');
+    await g.charms(); if (G.CHARMS.every((k) => g.count(k))) await g.say(n, 'Lovely. Now I was never here, and neither were these trees.');
+  } });
   G.PRIZES = Object.keys(G.ITEMS).filter((k) => G.ITEMS[k].by);
   const HAND = { // what each of them says as they hand theirs over
     k_tamsin: ['Wait. These were in the beacon store, behind the ladder.', 'Brass. It holds a warmth that tin does not, and Glims can tell.'],

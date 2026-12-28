@@ -40,7 +40,7 @@ astronaught wine lullabyss solar`);
   const base = (r) => hsl(r[3]), hot = (r) => r.blaze; // the middle of a ramp says what colour a thing is
   const chroma = ([, s, l]) => s * (1 - Math.abs(2 * l - 1));
 
-  const root = {}, home = (sp) => { if (!Object.keys(root).length) for (const k in G.SPECIES) if (G.SPECIES[k].grow) root[G.SPECIES[k].grow[0]] = k; while (root[sp]) sp = root[sp]; return sp; };
+  const root = {}, home = (sp) => { if (!Object.keys(root).length) for (const k in G.SPECIES) if (G.SPECIES[k].grow) root[G.SPECIES[k].grow[0]] = k; for (const k in G.RADIANT) root['r_' + k] = k; while (root[sp]) sp = root[sp]; return sp; };
   // look at the creature once, standing still: which colours it is made of, and how much of each
   const plans = {}; const plan = (sp) => (plans[sp] ??= (() => {
     const seen = new Map(); G.plotBeast(sp, { tally: seen }); const groups = [], add = (h, n, c, l) => { const g = groups.find((q) => apart(q.h, h) < 26); if (g) { g.h += turn(g.h, h) * n / (g.n + n); g.c = (g.c * g.n + c * n) / (g.n + n); g.l = (g.l * g.n + l * n) / (g.n + n); g.n += n; } else groups.push({ h, n, c, l }); }; let grey = 0, gl = 0;
@@ -68,7 +68,7 @@ astronaught wine lullabyss solar`);
   for (const k of ['gait', 'inkSize', 'types', 'owns', 'punch', 'actFor', 'lead', 'pose', 'recover', 'landed', 'soars', 'muzzle', 'span', 'tall']) { const f = G[k]; if (f) G[k] = (sp, ...a) => f(bare(sp), ...a); }
   for (const k in G.ACT) { const f = G.ACT[k]; G.ACT[k] = (q, pow, sp) => f(q, pow, bare(sp)); }
   const fxs = G.drawFx; G.drawFx = (x, move, t, layer, d, sp) => fxs(x, move, t, layer, d, bare(sp));
-  for (const k of Object.keys(G.SPECIES)) { Object.defineProperty(G.SPECIES, k + '*', { value: G.SPECIES[k], enumerable: false }); for (const s of [G.FLOATS, G.INKBIG]) if (s.has(k)) s.add(k + '*'); }
+  for (const k of [...Object.keys(G.SPECIES), ...Object.values(G.RADIANT).map((R) => R.id)]) { Object.defineProperty(G.SPECIES, k + '*', { value: G.SPECIES[k], enumerable: false }); for (const s of [G.FLOATS, G.INKBIG]) if (s.has(k)) s.add(k + '*'); }
   // the glitter as one steps into the light: stars thrown out in a ring, twice. t runs from 0 to about 1.2, and k says how big it is
   G.glitter = (put, x, y, t, k = 1) => { for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const u = (t - r * 0.22) / 0.85; if (u <= 0 || u >= 1) continue; const a = i / 9 * 6.283 + r * 0.35, d = (12 + 34 * (1 - (1 - u) ** 2)) * k * (r ? 0.7 : 1), X = Math.round(x + Math.cos(a) * d), Y = Math.round(y + Math.sin(a) * d * 0.85), s = Math.round((1 - u) * 4 * (i % 2 ? 0.7 : 1)), c = ['#fff6b0', '#ffe060', '#ffffff'][(i + r) % 3]; put(X - s, Y, s * 2 + 1, 1, c); put(X, Y - s, 1, s * 2 + 1, c); put(X - (s >> 1), Y - (s >> 1), (s >> 1) * 2 + 1, (s >> 1) * 2 + 1, c); put(X, Y, 1, 1, '#ffffff'); } };
   // and now and then afterwards, one or two that come and go

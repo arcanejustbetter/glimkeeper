@@ -1,12 +1,12 @@
 // Plays the road by numbers: three sorts of player against every keeper and warden, and how the levels come in along the way.
 // Run: node tests/road.cjs [wardens|roads|levels]
 const vm = require('vm'), fs = require('fs'), path = require('path'), c = { console, Math, setTimeout, performance }; c.globalThis = c; vm.createContext(c);
-for (const f of 'data data2 battle maps world far lands roads data4 data3 data5 data6 grow suits types signature fx story keepers story3 story2 roost'.split(' ')) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/' + f + '.js'), 'utf8'), c, { filename: f });
+for (const f of 'data data2 battle maps world far lands roads data4 data3 data5 data6 grow suits late types radiant signature fx passives gifts story keepers story3 story2 roost'.split(' ')) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/' + f + '.js'), 'utf8'), c, { filename: f });
 const G = c.GK, N = +process.env.N || 400, P = (id) => G.PEOPLE.find((p) => p.id === id);
 const val = (b, k) => b.guess('a', k), eff = (a, t) => b2(a, t), b2 = (m, t) => Math.max(...G.known(m).filter((k) => G.MOVES[k].pow).map((k) => G.eff(G.MOVES[k].el, G.types(t.sp))));
 // masher: biggest number it can afford, salve when nearly out. steady: reads the board, guards the big ones, swaps out of trouble, saves glow.
 const choose = (b, how, bag) => {
-  const me = b.ally, max = G.stats(me).hp, I = b.intent, can = G.known(me).filter((k) => G.MOVES[k].cost <= b.a.glow), live = b.party.map((m, i) => [m, i]).filter(([m, i]) => i !== b.ai && m.hp > 0);
+  const me = b.ally, max = G.stats(me).hp, I = b.intent, can = G.known(me).filter((k) => b.cost('a', k) <= b.a.glow), live = b.party.map((m, i) => [m, i]).filter(([m, i]) => i !== b.ai && m.hp > 0);
   if (!b.mustSwap && !can.length) { global.dry = (global.dry || 0) + 1; return { guard: 1 }; }
   if (b.mustSwap) return { swap: how === 'masher' ? live[0][1] : live.sort((x, y) => b.match(y[0], b.foe) - b.match(x[0], b.foe) || y[0].hp - x[0].hp)[0][1] };
   const heavy = I.k === 'move' && G.MOVES[I.move], coming = heavy && !b.f.daze ? b.guess('f', I.move) : 0, best = can.slice().sort((x, y) => val(b, y) - val(b, x))[0], dmg = val(b, best);
@@ -20,7 +20,8 @@ const choose = (b, how, bag) => {
   if (b.a.glow < 3 && I.k !== 'move' && !(b.kind === 'wild')) return { guard: 1 };
   return { move: best };
 };
-const fight = (party, foes, kind, smart, how, bag) => { const b = new G.Battle({ party, foes, kind, smart }); let n = 0; while (!b.over && n++ < 300) b.turn(choose(b, how, bag)); b.n = n; return b; };
+// from level 45 the player has the Everwick, and so do the wardens (OLD=1: nobody has). A steady player lights it for the first Glim worth it, a masher as soon as the button is there
+const WICK = !process.env.OLD, fight = (party, foes, kind, smart, how, bag) => { const wick = WICK && party.some((m) => m.lvl >= G.RADIANT_AT), b = new G.Battle({ party, foes, kind, smart, wick, theirs: wick && smart > 1 && kind === 'keeper' }); b.start?.(); let n = 0; while (!b.over && n++ < 300) { const a = choose(b, how, bag); if (('move' in a || a.guard) && b.canShine('a')) a.shine = 1; if (a.shine && 'move' in a && G.MOVES[a.move].sig === b.ally.sp) a.move = 'sig_r_' + b.ally.sp; if (a.shine && 'move' in a && G.MOVES[a.move].cost > b.a.glow) a.move = 0, delete a.move, a.guard = 1; b.turn(a); } b.n = n; party.concat(foes).forEach(G.unkindle); return b; };
 const grown = (sp, l) => { for (let q = 0; q < 2; q++) { const g = G.SPECIES[sp].grow; if (g && l >= g[1]) sp = g[0]; } return sp; };
 const LEVELS = [['marsh', 'tamsin', 11, 'pennip muddlin'], ['hollow', 'ignace', 17, 'pennip geodger ribbubble'], ['gale', 'wren', 23, 'geodger huffin beaconda'], ['lamp', 'gloamaw', 25, 'geodger huffin beaconda'], ['brass', 'odalys', 28, 'geodger huffin beaconda'], ['toll', 'thorne', 34, 'pennyfox drumbee tollgander'], ['wood', 'isaura', 39, 'quillbat possember bulbeetle'], ['pass', 'brannoch', 44, 'quillbat eiderdrake antler'], ['glass', 'c4', 49, 'saltling eiderdrake quillbat'], ['dun', 'safiya', 51, 'saltling eiderdrake scarabask'], ['mile', 'ashby', 56, 'glassowary kelpony saltamander'], ['briar', 'fennimore', 62, 'glassowary snapdragoon talewing'], ['court', 'marisol', 66, 'snapdragoon hippolance squidire'], ['cinder', 'hrothmund', 71, 'hippolance pitayrex candlewight'], ['storm', 'ione', 75, 'pitayrex hailfellow boltergeist'], ['last', 'porter', 80, 'hailfellow cometot nebulotus']];
 const SALVE = (l) => (l < 27 ? 'salve' : l < 44 ? 'deep' : 'sun'), START = ['kilnub', 'belbrine', 'thatchet'];

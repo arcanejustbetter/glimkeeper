@@ -55,8 +55,11 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 | `js/data.js` | Elements, moves, species, items, experience |
 | `js/data2.js` | Mainland creatures and moves, lumen element, move choice |
 | `js/suits.js` | Moves that come from a body rather than a type (breath, fists, wings, horns), who can heal, and who can carry you through the air |
+| `js/gifts.js` | Passives: one line per family, with a name, a few words and its rules. The rules are listed at the top, and the description a player reads is written from them. `node tests/passives.cjs` tries every kind |
 | `js/passives.js` | The four fables: what each of them is always doing, and their own moves |
 | `js/shiny.js` | Shiny Glims: 24 coats, who wears which, and how likely one is |
+| `js/late.js` | What there is to learn after level 40: three moves for every type, and the new things moves can do (recoil, spending every glow, landing later, handing over) |
+| `js/radiant.js`, `js/beasts_radiant1.js`, `js/beasts_radiant2.js`, `js/dance5.js` | Radiant forms: 24 of them, one line each (types, added strength, what it is always doing, its move), then drawn, then animated. `python3 tests/radiant.py` tries them |
 | `js/minimap.js` | The map in the corner, the map of where you are, and the flying scene |
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
@@ -111,7 +114,9 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 - Three items a battle against a keeper, four against Gloamaw. Wild battles have no limit. Wardens carry salves, swap out of a bad match and go for the finish.
 - Bring two or more rare Glims to a warden and the warden's team is a level higher.
 - Every creature learns one move nothing else can learn, at the level set in `js/signature.js`. Forms it grows into keep it.
-- No Glim grows past level 80 (`G.TOP`).
+- No Glim grows past level 80 (`G.TOP`). From about 43 on each type has three big late moves; at level 60 a Glim knows its own move by heart, and it hits a fifth harder.
+- Every Glim has a passive, shared by its family and like nobody else's. It is shown as a banner when a Glim comes out and whenever it does something. Mister Hush, in the trees at the bottom left corner of Mothlight, sells a Legendary charm and a Shiny charm for 1000 shells each: each doubles that chance for wild Glims (`G.CHARMS` in `js/roost.js`).
+- Radiant: the first time anybody in the party is level 45, the lantern gives the player the Everwick. Once a fight, one of 24 kinds can take its Radiant form until the fight ends. A form is a species called `r_<name>` that is kept out of every list; `G.kindle` and `G.unkindle` turn a Glim into it and back. Wardens may do it too once the player can.
 - Extra move effects: `hits` (several blows), `first` (always goes first), `pierce` (ignores guard), `drain` (heals a share of the damage).
 - Lumen and gloam are strong against each other.
 - Old lights: each wild Glim that appears has a 0.1% chance to be the region's old light, 0.3% once every ordinary kind there is befriended. Big places show more Glims at once, so the chance is spread over them (about 1% a visit). Once found it stays until befriended, and it cannot be knocked out.

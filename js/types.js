@@ -101,11 +101,11 @@ swarm sap|Sap|2 58 r.5|Heals half the damage.|bite .15 .35 swarm; shot .4 .5 bub
 swarm infestation|Infestation|3 26 x4|They have told their friends. Hits four times.|shot 0 .6 bug n16 a16; orbit .3 .6 bug n6 @v; vortex .2 .7 swarm n16; hit .3
 swarm mandible|Mandible|2 74|Opens tins.|bite .2 .4 swarm; slash .4 .25 swarm n2; burst .5 .3 swarm n10 @v
 swarm plague|A plague of them|4 138|Spends almost everything.|tint 0 1.5 swarm; rain .1 1 bug n28; vortex .3 .9 swarm n30; bite .7 .4 swarm; shake .4 .8 w4; hit .9`;
-  G.TYPEFX = {}; const KIT2 = {}; const addMoves = (text, extra) => { for (const l of text.trim().split('\n')) {
+  const MORE = { f: 'first', s: 'steal', u: 'spend', o: 'out', l: 'later', w: 'cornered', e: 'exploit', c: 'shatter' }; G.TYPEFX = {}; const KIT2 = {}; const addMoves = (text, extra) => { for (const l of text.trim().split('\n')) {
     const at = l.indexOf(' '), el = l.slice(0, at), [id, n, cost, d, fx] = l.slice(at + 1).split('|'), [c, pow, ...bits] = cost.split(' '), x = {}; if (G.MOVES[id]) throw Error('two moves called ' + id);
-    for (const t of bits) { const g = t.match(/^([+-])([ads])(\d)$/); if (g) (x[g[1] === '+' ? 'up' : 'down'] ??= {})[{ a: 'atk', d: 'def', s: 'spd' }[g[2]]] = +g[3]; else if (t[0] === 'b') x.burn = +t.slice(1); else if (t === 'z') x.daze = 1; else if (t[0] === 'h') x.heal = +t.slice(1); else if (t[0] === 'r') x.drain = +t.slice(1); else if (t[0] === 'x') x.hits = +t.slice(1); else if (t === 'p') x.pierce = 1; else throw Error(id + ': ' + t); }
+    for (const t of bits) { const g = t.match(/^([+-])([ads])(\d)$/); if (g) (x[g[1] === '+' ? 'up' : 'down'] ??= {})[{ a: 'atk', d: 'def', s: 'spd' }[g[2]]] = +g[3]; else if (t[0] === 'k') x.recoil = +t.slice(1); else if (MORE[t]) x[MORE[t]] = 1; else if (t[0] === 'b') x.burn = +t.slice(1); else if (t === 'z') x.daze = 1; else if (t[0] === 'h') x.heal = +t.slice(1); else if (t[0] === 'r') x.drain = +t.slice(1); else if (t[0] === 'x') x.hits = +t.slice(1); else if (t === 'p') x.pierce = 1; else throw Error(id + ': ' + t); }
     G.MOVES[id] = { n, el, cost: +c, ...(+pow ? { pow: +pow } : {}), ...x, d }; G.TYPEFX[id] = fx; if (!extra) (KIT2[el] ??= []).push(id);
-  } }; addMoves(NEWS); addMoves(G.SUITED.MOVES, 1);
+  } }; addMoves(NEWS); addMoves(G.SUITED.MOVES, 1); addMoves(G.LATE, 1); const LATE = {}; for (const l of G.LATE.trim().split('\n')) { const [el, id] = l.split('|')[0].split(' '); (LATE[el] ??= []).push(id); }
   for (const k in KIT2) if (!KIT[k] && k !== 'plain') KIT[k] = KIT2[k].join(' '); KIT.plain = 'rattle unfold clatter bodycheck borrow wholething'; for (const k in KIT) { KIT[k] = KIT[k].split(' '); if (KIT[k].length !== 6 || KIT[k].some((m) => G.MOVES[m]?.el !== k)) throw Error('kit ' + k); }
 
   // ---------- who is what. One line of a family each: "name: types / types once grown". Whoever is not here keeps the one type they had
@@ -136,10 +136,12 @@ mirelune tl anvilisk ei vanehart gi canopaw mo glacetus tf mirazelle lr knellusa
       if (!p) { const L = late ? [mid + 3, mid + 7, mid + 11, mid + 15] : [12, 19, 27, 36]; all.slice(0, 4).sort((a, b) => G.MOVES[a].cost - G.MOVES[b].cost).forEach((m, i) => add(L[i], m)); const mineToo = G.SUITED.kin(id, mine); if (mineToo) add(late ? mid + 5 : 23, mineToo); } else for (const m of all.slice(3 + stage, 4 + stage)) add(at + 8, m); }
     if (s.el === 'tide' && !mine.includes('ember') && (!p || S[p].el !== 'tide')) add(p ? at + 6 : late ? mid + 9 : 30, KIT.frost[3]); // anything that lives in water can freeze it
     if (!p && s.m.length > 3 && list.every((q) => ROLE[q[1]] !== 5)) add(late ? mid + 13 : 34, KIT[s.el][5]);
+    { // and there is always something left to learn: js/late.js
+      const at2 = (t, L) => LATE[t].forEach((m, i) => add(p ? Math.max(at + 2 + i * 3, L[i]) : L[i], m)); mine.forEach((t, i) => { if (!old.includes(t)) at2(t, i ? [49, 61, 74] : [43, 55, 68]); }); if (!p && mine.length < 2) { const more = mine[0] === 'plain' ? [] : LATE.plain; if (more.length) { add(49, more[0]); add(62, more[2]); } const rest = s.suit.filter((m) => !knows.has(m)); [47, 58, 72].forEach((l, i) => rest[i] && add(l, rest[i])); } }
     if (!G.SUITED.heals(id, S)) for (const q of list) if (G.SUITED.INSTEAD[q[1]]) q[1] = G.SUITED.INSTEAD[q[1]]; { const once = new Set(); for (let i = 0; i < list.length; i++) if (once.has(list[i][1])) list.splice(i--, 1); else once.add(list[i][1]); }
     s.m = list.sort((a, b) => a[0] - b[0]);
   };
-  Object.keys(S).forEach((k) => k !== 'gloamaw' && teach(k));
+  Object.keys(S).forEach((k) => k !== 'gloamaw' && teach(k)); { const G2 = S.gloamaw.m, has = new Set(G2.map((q) => q[1])); [[30, 'nightclaw'], [37, 'darkbite'], [43, LATE.gloam[0]], [49, 'secondglance'], [55, LATE.gloam[1]], [62, 'lastounce'], [68, LATE.gloam[2]]].forEach((q) => has.has(q[1]) || G2.push(q)); }
 
   // a Glim caught before all this may have chosen moves its kind no longer learns: it gets the same sort of move in its new type
   G.retype = (m) => { if (!m.set) return; const all = new Set(G.movesAt(m.sp, m.lvl)), K = KIT[S[m.sp].el], out = []; for (const k of m.set) { const q = all.has(k) ? k : ROLE[k] !== undefined && all.has(K[ROLE[k]]) ? K[ROLE[k]] : null; if (q && !out.includes(q)) out.push(q); } for (const q of [...all].reverse()) if (out.length < Math.min(4, m.set.length) && !out.includes(q)) out.push(q); m.set = out; delete m.learn; };
