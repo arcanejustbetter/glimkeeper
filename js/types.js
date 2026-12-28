@@ -1,18 +1,21 @@
-// Eighteen types: what beats what, who is what (many are two things at once), sixty-odd moves for the new ones, and who can learn what.
+// Nineteen types: what beats what, who is what (many are two things at once), seventy-odd moves for the new ones, and who can learn what.
 // Loaded after js/grow.js, when every Glim exists, and before js/signature.js, which gives each its own move.
 (function (G) {
   const S = G.SPECIES;
   Object.assign(G.EL, {
     lumen: { name: 'Lumen', c: '#ffe9a8' }, frost: { name: 'Frost', c: '#a8dcff' }, bolt: { name: 'Bolt', c: '#ffc814' }, iron: { name: 'Iron', c: '#a4b4c8' }, venom: { name: 'Venom', c: '#bc62e4' }, spirit: { name: 'Spirit', c: '#8a90ee' },
-    fey: { name: 'Fey', c: '#ffb4dc' }, drake: { name: 'Drake', c: '#3ccaa0' }, dream: { name: 'Dream', c: '#f070b8' }, brawl: { name: 'Brawl', c: '#de6048' }, swarm: { name: 'Swarm', c: '#b4b03c' },
+    fey: { name: 'Fey', c: '#ffb4dc' }, drake: { name: 'Drake', c: '#3ccaa0' }, dream: { name: 'Dream', c: '#f070b8' }, brawl: { name: 'Brawl', c: '#de6048' }, swarm: { name: 'Swarm', c: '#b4b03c' }, earth: { name: 'Earth', c: '#c47a3e' },
   });
-  G.TYPES = 'plain ember tide moss bolt frost gale stone iron brawl venom swarm dream spirit gloam lumen fey drake'.split(' ');
+  G.TYPES = 'plain ember tide moss bolt frost gale earth stone iron brawl venom swarm dream spirit gloam lumen fey drake'.split(' ');
 
-  // attacker: strong against / weak against / does nothing to
+  // attacker: strong against / weak against / does nothing to. Seventeen of the types have the same matchups as their counterparts in the games everybody
+  // knows (plain is normal, tide water, moss grass, bolt electric, gale flying, earth ground, stone rock, swarm bug, dream psychic, spirit ghost, gloam dark...).
+  // Lumen is our own: light drives off the dark and what walks in it. Plants drink it, metal throws it back, more light adds nothing. It is put out by the dark, and by being buried.
   const CHART = {
-    plain: '/stone iron/spirit', ember: 'moss frost swarm iron/ember tide stone drake', tide: 'ember stone/tide moss drake', moss: 'tide stone/ember moss venom gale iron drake', bolt: 'tide gale/bolt moss drake/stone', frost: 'moss stone gale drake/frost ember tide iron',
-    gale: 'moss brawl swarm/stone bolt iron', stone: 'ember gale frost swarm bolt/moss brawl', iron: 'stone frost fey/iron ember tide bolt', brawl: 'plain stone frost iron gloam/gale venom dream fey swarm/spirit', venom: 'moss fey/venom stone spirit/iron', swarm: 'moss dream gloam/ember gale iron venom fey',
-    dream: 'brawl venom/dream iron/gloam', spirit: 'spirit dream/gloam', gloam: 'spirit dream lumen/gloam brawl fey', lumen: 'gloam spirit/lumen moss iron', fey: 'brawl drake gloam/ember venom iron', drake: 'drake/iron/fey',
+    plain: '/stone iron/spirit', ember: 'moss frost swarm iron/ember tide stone drake', tide: 'ember earth stone/tide moss drake', moss: 'tide earth stone/ember moss venom gale swarm drake iron', bolt: 'tide gale/moss bolt drake/earth', frost: 'moss earth gale drake/ember tide frost iron',
+    brawl: 'plain frost stone gloam iron/venom gale dream swarm fey/spirit', venom: 'moss fey/venom earth stone spirit/iron', earth: 'ember bolt venom stone iron lumen/moss swarm/gale', gale: 'moss brawl swarm/bolt stone iron', dream: 'brawl venom/dream iron/gloam', swarm: 'moss dream gloam/ember brawl venom gale spirit iron fey',
+    stone: 'ember frost gale swarm/brawl earth iron', spirit: 'dream spirit/gloam lumen/plain', drake: 'drake/iron/fey', gloam: 'dream spirit lumen/brawl gloam fey', iron: 'frost stone fey/ember tide bolt iron', fey: 'brawl drake gloam/ember venom iron',
+    lumen: 'gloam spirit/lumen moss iron',
   };
   const T = {}; for (const a in CHART) { T[a] = {}; CHART[a].split('/').forEach((l, i) => l.split(' ').filter(Boolean).forEach((k) => (T[a][k] = [1.6, 0.6, 0][i]))); for (const k in T[a]) if (!G.EL[k]) throw Error('no type ' + k); }
   G.types = (sp) => (S[sp].el2 ? [S[sp].el, S[sp].el2] : [S[sp].el]);
@@ -44,6 +47,12 @@ bolt shortout|Short circuit|3 35 z|Dazes: the foe loses its next action.|zig .1 
 bolt thunderclap|Thunderclap|3 104|You heard it. That is not the part to worry about.|tint 0 .5 bolt; zig .2 .4 bolt n5 @sky; pillar .4 .35 bolt; burst .5 .4 bolt n20 @v; shake .45 .4 w4
 bolt forkline|Forked line|2 74|Takes both roads.|zig .1 .5 bolt n4; zig .3 .3 bolt n3; burst .5 .3 bolt n12 @v
 bolt mainswitch|Main switch|4 138|Spends almost everything.|tint 0 1.4 bolt; zig 0 .5 bolt n6 @sky; pillar .4 .5 bolt; zig .6 .4 bolt n7; burst .75 .5 bolt n28 @v; shake .5 .7 w5; hit .85
+earth clod|Clod|1 48|A bit of the garden, thrown.|shot .1 .4 clod n4 a14; burst .45 .3 earth n9 @v
+earth digin|Dig in|1 0 +a1 +d1|It has decided where it lives. Raises attack and defence.|rise 0 .7 clod n6 @u; ring .2 .4 earth n2 @u; shake .1 .4 w2
+earth quicksand|Quicksand|2 58 -s1|Do not struggle. Lowers speed.|vortex .1 .7 earth n18; wave .2 .6 sand w16; ring .5 .4 earth n2 @v
+earth subsidence|Subsidence|3 105|The floor was only ever a loan.|shake .1 .9 w6; lines .1 .4 earth n8; rise .3 .55 crag n5; burst .55 .45 earth n20 @v; burst .6 .4 sand n10 @v; hit .55
+earth upheaval|Upheaval|2 74|Up it comes.|shake .1 .4 w3; rise .2 .5 crag n4; burst .45 .35 earth n14 @v
+earth faultline|Fault line|4 138|Spends almost everything.|tint 0 1.3 earth; shake .1 1 w8; pillar .4 .45 earth; rise .45 .6 crag n8; burst .7 .5 earth n28 @v; ring .75 .5 sand n4 @v; hit .8
 iron rivet|Rivet|1 48|Small, round, and coming this way.|shot .1 .35 chip n3 a3; burst .4 .3 iron n9 @v
 iron plateup|Plate up|1 0 +d2|Sharply raises defence.|rise 0 .7 slab n4 @u; ring .3 .4 iron n2 @u
 iron grindstone|Grindstone|2 58 -d1|Takes the edge off. Lowers defence.|big 0 .6 cog iron @v; burst .3 .5 spark n14 @v; shake .2 .5 w2
@@ -101,23 +110,23 @@ swarm plague|A plague of them|4 138|Spends almost everything.|tint 0 1.5 swarm; 
   for (const k in KIT2) if (!KIT[k] && k !== 'plain') KIT[k] = KIT2[k].join(' '); KIT.plain = 'rattle unfold clatter bodycheck borrow wholething'; for (const k in KIT) { KIT[k] = KIT[k].split(' '); if (KIT[k].length !== 6 || KIT[k].some((m) => G.MOVES[m]?.el !== k)) throw Error('kit ' + k); }
 
   // ---------- who is what. One line of a family each: "name: types / types once grown". Whoever is not here keeps the one type they had
-  const A = { p: 'plain', e: 'ember', t: 'tide', m: 'moss', b: 'bolt', f: 'frost', g: 'gale', s: 'stone', i: 'iron', w: 'brawl', v: 'venom', c: 'swarm', r: 'dream', h: 'spirit', d: 'gloam', l: 'lumen', y: 'fey', k: 'drake' };
+  const A = { p: 'plain', e: 'ember', t: 'tide', m: 'moss', b: 'bolt', f: 'frost', g: 'gale', s: 'stone', i: 'iron', w: 'brawl', v: 'venom', c: 'swarm', r: 'dream', h: 'spirit', d: 'gloam', l: 'lumen', y: 'fey', k: 'drake', o: 'earth' };
   const WHO = `
-kilnub e/ew/ew belbrine t/t/tf thatchet m/m/ml rushlin m/m puddlark t/tg pennip g/g cobblet s/s sootmoth e/ec geodger s/s ocarowl g/gr surfleece t/t heathhog m/mv milestoat p/p drumbee c/cg scuttlenut m/m pennyfox e/ei mushamble m/mv quillbat d/dg barkhound m/mw bulbeetle l/lc mittenkin w/wf eiderdrake t/tk skarnling s/sw coffinch h/hg stalagmole s/sd saltamander s/s whirligust g/gs cactoad m/mv dialtoise l/ls glassowary w/wl
-slagsnail e/es jarling r/rd anchorite i/it barnaclown t/t kelpony mt/mt gullible g/gt ribbubble t/tw tussvole m/m dewdart c/ck muddlin s/sk otterly t/t bitterush m/mw fendeer d/dh eelumen b/bt clinket c/cs terradillo s/sh pugnace e/ed robrick e/es coalt e/e smoulverine e/e porcelynx s/sy giraflue v/vi huffin g/g glidget g/gi gorsehopper m/mc scrabbit p/ps beaconda l/lv albastorm g/gb thistledonk m/mi foghornbill d/d
-magpence g/gd hamstack p/pm trundlebug c/ci tollgander p/pw gobblestone s/s scaredycrow m/md raccoin p/pd llamplight l/le spindoily c/cv knockwood g/gm possember e/eh antler c/cm wherewolf d/dw nightinglow l/lg panthicket m/md timbeaver t/tm snowslump f/fd flurrimp f/fg lemmidrop m/mf yetiny s/sf ossikit h/h urnest s/sh crypfin t/th torchimp e/ed scorchion v/ve dustdevling g/g saltling s/s scarabask l/lc geckiln e/ek bottlimp t/th cullet s/sl marblob v/vl merpup t/ty krillowatt b/br cuddlefish d/dw coralimp s/st
+kilnub e/ew/ew belbrine t/t/tf thatchet m/m/ml rushlin m/m puddlark t/tg pennip g/g cobblet s/s sootmoth e/ec geodger s/s ocarowl g/gr surfleece t/t heathhog m/mv milestoat p/p drumbee c/cg scuttlenut m/m pennyfox e/ei mushamble m/mv quillbat d/dg barkhound m/mw bulbeetle l/lc mittenkin w/wf eiderdrake t/tk skarnling s/sw coffinch h/hg stalagmole o/od saltamander s/s whirligust g/go cactoad m/mv dialtoise l/ls glassowary w/wl
+slagsnail e/es jarling r/rd anchorite i/it barnaclown t/t kelpony mt/mt gullible g/gt ribbubble t/tw tussvole m/mo dewdart c/ck muddlin o/ok otterly t/t bitterush m/mw fendeer d/dh eelumen b/bt clinket c/cs terradillo o/oh pugnace e/ed robrick e/es coalt e/e smoulverine e/e porcelynx s/sy giraflue v/vi huffin g/g glidget g/gi gorsehopper m/mc scrabbit p/po beaconda l/lv albastorm g/gb thistledonk m/mi foghornbill d/d
+magpence g/gd hamstack p/pm trundlebug c/ci tollgander p/pw gobblestone s/s scaredycrow m/md raccoin p/pd llamplight l/le spindoily c/cv knockwood g/gm possember e/eh antler c/cm wherewolf d/dw nightinglow l/lg panthicket m/md timbeaver t/tm snowslump f/fd flurrimp f/fg lemmidrop m/mf yetiny s/sf ossikit h/h urnest o/oh crypfin t/th torchimp e/ed scorchion v/ve dustdevling g/go saltling s/s scarabask l/lc geckiln e/ek bottlimp t/th cullet s/sl marblob v/vl merpup t/ty krillowatt b/br cuddlefish d/dw coralimp s/st
 snapdragoon m/mk ribbeth t/td hobthimble i/iy duskerie d/dc gingerbeast e/ey talewing r/ry jellabra l/lt hippolance t/ti gargill s/st puffoon v/vt squidire d/di axolord et/et eggnite e/ek cerbasalt s/se candlewight h/he geyserpent te/te pitayrex m/mk opalatrice l/ls nimbull t/tb kitewyrm g/gk hailfellow f/fs boltergeist b/bh beanstalker m/m cawmulus d/db cometot f/fl moonster l/ld meteorc e/es slumbermare r/rd orryx s/sl nebulotus m/ml
-reedrake mk/mk willowick hl/hl nixlily tm/tm bogre s/sm kilndrake ke/ke golemug s/st flueghast hv/hv phoenash eg/eg griffluff g/gw nimbuwyrm kg/kg banshriek hy/hy menhurl s/sr tolltroll w/ws hollowjack hm/hm glimmicorn yl/yl hoardling ki/ki rustlewyrm ek/ek pageist hr/hr entwig m/ms glimfae yc/yc rimewyrm kf/kf wintergeist fh/fh avalumph f/fs auroryx lf/lr ossidrake kh/kh knightshade im/im mimichest id/is gargrowl s/sg dunewyrm ks/ks mummirage hs/hs djinnger g/gr riddlynx rl/rl prismadrake kl/kl reflectre d/dh slagolem ei/ei pegaglass gl/gl leviathimble tk/tb ghostern ht/ht sirenade y/yt krakelp mt/mt
+reedrake mk/mk willowick hl/hl nixlily tm/tm bogre o/om kilndrake ke/ke golemug o/ot flueghast hv/hv phoenash eg/eg griffluff g/gw nimbuwyrm kg/kg banshriek hy/hy menhurl s/sr tolltroll w/ws hollowjack hm/hm glimmicorn yl/yl hoardling ki/ki rustlewyrm ek/ek pageist hr/hr entwig m/mo glimfae yc/yc rimewyrm kf/kf wintergeist fh/fh avalumph f/fs auroryx lf/lr ossidrake kh/kh knightshade im/im mimichest id/is gargrowl s/sg dunewyrm ko/ko mummirage ho/ho djinnger g/gr riddlynx rl/rl prismadrake kl/kl reflectre d/dh slagolem ei/ei pegaglass gl/gl leviathimble tk/tb ghostern ht/ht sirenade y/yt krakelp mt/mt
 briardrake ky/ky spindelle dy/dy grandmawl yd/yd nautilord t/ts wraithelmina hd/hd tritonne si/si calderagon e/ek wyrmraith hk/hk forgetaur ie/ie fulgurwyrm bk/bk valkyrine li/li cumulossus tg/tg andromedrake dk/dk constellion l/le astronaught ri/ri
-mirelune tl anvilisk ei vanehart gi canopaw ms glacetus tf mirazelle lr knellusa dt hydrangia tm mantarchy lt fenrisk ed quetzalux gk lullabyss dr matchkin ey epistrel gh hourhare lr parasable dy`;
+mirelune tl anvilisk ei vanehart gi canopaw mo glacetus tf mirazelle lr knellusa dt hydrangia tm mantarchy lt fenrisk ed quetzalux gk lullabyss dr matchkin ey epistrel gh hourhare lr parasable dy`;
   const BLANK = new Set(Object.values(G.FLAMES)), up = {}; for (const k in S) if (S[k].grow) up[S[k].grow[0]] = k; for (const k of BLANK) delete up[k];
   const was = {}; for (const k in S) was[k] = S[k].el;
   const w = WHO.trim().split(/\s+/); for (let i = 0; i < w.length; i += 2) { let id = w[i]; for (const t of w[i + 1].split('/')) { if (!S[id]) throw Error('nobody called ' + id); S[id].el = A[t[0]]; if (t[1]) S[id].el2 = A[t[1]]; id = S[id].grow?.[0]; } }
 
   // ---------- who can learn what. Beyond its own types, every Glim picks up a few moves from related ones: what its kind would plausibly come across
   const NEAR = { // the first is the one everybody of that type gets
-    ember: 'bolt stone lumen brawl', tide: 'frost bolt stone iron', moss: 'venom stone fey swarm', bolt: 'iron lumen gale tide', frost: 'tide gale stone spirit', gale: 'bolt frost iron brawl', stone: 'iron brawl ember bolt', iron: 'stone bolt brawl ember', brawl: 'stone gloam frost bolt', venom: 'gloam tide moss dream', swarm: 'venom moss gale gloam',
-    dream: 'spirit fey bolt lumen', spirit: 'gloam dream frost venom', gloam: 'venom spirit ember brawl', lumen: 'bolt ember dream fey', fey: 'lumen dream moss frost', drake: 'ember bolt frost iron', plain: 'brawl tide ember frost',
+    ember: 'bolt earth lumen brawl', tide: 'frost bolt earth iron', moss: 'venom earth fey swarm', bolt: 'iron lumen gale tide', frost: 'tide gale stone spirit', gale: 'bolt frost iron brawl', earth: 'stone ember iron venom', stone: 'earth iron brawl bolt', iron: 'stone earth bolt brawl', brawl: 'stone earth gloam frost', venom: 'gloam tide moss dream', swarm: 'venom moss gale gloam',
+    dream: 'spirit fey bolt lumen', spirit: 'gloam dream frost venom', gloam: 'venom spirit ember brawl', lumen: 'bolt ember dream fey', fey: 'lumen dream moss frost', drake: 'ember bolt frost earth', plain: 'brawl earth ember frost',
   };
   const ROLE = {}; for (const k in KIT) KIT[k].forEach((m, i) => (ROLE[m] = i)); ROLE.swallow = 5;
   const turned = (list, from, to) => (from === to ? list : list.map(([l, m]) => [l, ROLE[m] !== undefined && G.MOVES[m].el === from ? KIT[to][ROLE[m]] : m]));

@@ -92,7 +92,7 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 
 ## Rules in brief
 
-- Eighteen types, in `js/types.js`: plain, ember, tide, moss, bolt, frost, gale, stone, iron, brawl, venom, swarm, dream, spirit, gloam, lumen, fey and drake. Strong is x1.6, weak is x0.6, and a few do nothing at all. A Glim can have two types, and both count. Its own types' moves, and its own move, hit 25% harder than moves from elsewhere.
+- Nineteen types, in `js/types.js`: plain, ember, tide, moss, bolt, frost, gale, earth, stone, iron, brawl, venom, swarm, dream, spirit, gloam, lumen, fey and drake. The matchups are the ones Pokémon has used since its sixth generation, type for type; lumen is this game's own. Strong is x1.6, weak is x0.6, and a few do nothing at all. A Glim can have two types, and both count. Its own types' moves, and its own move, hit 25% harder than moves from elsewhere.
 - Moves cost glow. You gain 1 a turn, up to 5. Guarding takes 60% off damage and gains 1 more.
 - A Glim carries four moves, never more. When it could learn a fifth it asks which one makes room; nothing is forgotten, and the four can be changed in the menu. Guard is not a move: everybody can always do it.
 - You can always run from a wild Glim, old lights, fables and Gloamaw included, even while choosing who goes next. Only other keepers hold you to a fight. `python3 tests/run.py` checks it.
