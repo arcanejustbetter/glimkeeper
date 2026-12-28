@@ -10,7 +10,7 @@
       this.a = side(); this.f = side(kind === 'boss' ? 1 : 2);
       if (kind === 'boss') for (const m of foes) { m.boss = 1; m.hp = G.stats(m).hp; } // far more health than its kind, for as long as it is the one in the way
       this.did = new Set(); this.past = new Map();
-      this.used = new Set([this.ai]); this.wick = wick; this.theirs = theirs; // who may still go Radiant: once each in a fight
+      this.used = new Set([this.ai]); this.wick = wick; this.theirs = theirs; // who may still go Radiant, once each in a fight. `wick` is a list of the kinds you have the stones for, or true for all of them
       this.plan();
     }
     get ally() { return this.party[this.ai]; }
@@ -24,7 +24,7 @@
     gift(w) { const m = w === 'a' ? this.ally : this.foe; return m.hp > 0 && G.does(m.sp); }
     once(m, k) { const id = m.id + k; if (this.did.has(id)) return false; this.did.add(id); return true; }
     name(w) { const s = G.SPECIES[(w === 'a' ? this.ally : this.foe).sp]; return s.short || s.n; }
-    canShine(w) { return w === 'a' ? this.wick && G.canRadiate(this.ally) : this.theirs && G.canRadiate(this.foe); }
+    canShine(w) { return w === 'a' ? !!this.wick && G.canRadiate(this.ally) && (this.wick === true || this.wick.includes(this.ally.sp)) : this.theirs && G.canRadiate(this.foe); }
     // ---------- passives: js/gifts.js says who has which, and what the rules mean
     pas(w) { return G.rules((w === 'a' ? this.ally : this.foe).sp); }
     cost(w, k) { return this[w].first && this.pas(w).free ? 0 : G.MOVES[k].cost; }

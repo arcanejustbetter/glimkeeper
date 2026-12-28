@@ -1,4 +1,4 @@
-// Radiant forms. With the Everwick in your lantern, one Glim in each fight can let all of its light out at once: a new shape, better at nearly everything,
+// Radiant forms. With the stone that was cut for it (js/roost.js), one Glim in each fight can let all of its light out at once: a new shape, better at nearly everything,
 // something it is always doing, and one move that only the Radiant form knows. It lasts until the fight is over.
 // A form is a species of its own called 'r_' and the name, kept out of every list, that a Glim turns into and back out of (js/battle.js does the turning).
 // Loaded after js/types.js and before js/signature.js.

@@ -12,7 +12,7 @@
     balm: { n: 'Cool balm', d: 'Puts out a burn, and keeps your Glim from burning again this battle.', price: 15, cure: 'burn' },
     salts: { n: 'Sharp salts', d: 'Clears a daze, and keeps your Glim steady for the rest of the battle.', price: 15, cure: 'daze' },
     tonic: { n: 'Clear tonic', d: 'Does both, and undoes anything that has been lowered.', price: 45, cure: 'all', from: 'sailed' },
-    oil: { ...G.ITEMS.oil }, chime: { n: 'Quiet chime', d: 'Every lamp you throw is a third luckier for this whole battle.', price: 30, chime: 1 }, match: G.ITEMS.match, oldcharm: { n: 'Legendary charm', d: 'Something very old is breathing in there. Legendary Glims turn up near you twice as often.', price: 1000, key: 1 }, shinycharm: { n: 'Shiny charm', d: 'It catches the light before there is any. Shiny Glims turn up near you twice as often.', price: 1000, key: 1 }, everwick: { n: 'Everwick', d: 'The wick in your lantern. It has stopped burning down. Once in every fight it can make one Glim of level 45 or more Radiant.', key: 1 },
+    oil: { ...G.ITEMS.oil }, chime: { n: 'Quiet chime', d: 'Every lamp you throw is a third luckier for this whole battle.', price: 30, chime: 1 }, match: G.ITEMS.match, oldcharm: { n: 'Legendary charm', d: 'Something very old is breathing in there. Legendary Glims turn up near you twice as often.', price: 1000, key: 1 }, shinycharm: { n: 'Shiny charm', d: 'It catches the light before there is any. Shiny Glims turn up near you twice as often.', price: 1000, key: 1 },
   };
   G.SHELVES = [['Glimlamps', (I) => I.lamp], ['Health', (I) => I.heal || I.revive], ['Cures', (I) => I.cure], ['For battle', (I) => I.glow || I.chime]];
   G.sold = (has) => Object.keys(G.ITEMS).filter((k) => !G.ITEMS[k].key && (!G.ITEMS[k].from || has(G.ITEMS[k].from)));
@@ -24,13 +24,22 @@
     else if (G.CHARMS.every((k) => g.count(k))) return g.say(n, 'You have both. There is no third one. If somebody tells you there is a third one, run.'); else await g.say(n, 'Back again. Look casual. More casual than that.');
     await g.charms(); if (G.CHARMS.every((k) => g.count(k))) await g.say(n, 'Lovely. Now I was never here, and neither were these trees.');
   } });
+  // Radiant stones: one for each of the 24, and it only works on that one. Garnet sells them all; some are lying about, and five wardens hand over their own
+  G.STONES = Object.keys(G.RADIANT).map((k) => 'stone_' + k); const LOST = { otterworld: ['marsh', 99, 24], phoeternal: ['hollow', 83, 6], griffierce: ['gale', 81, 37], glimmalicorn: ['toll', 55, 53], tarantulace: ['wood', 38, 14], auroracle: ['pass', 10, 106], knightfall: ['under', 76, 77], enigmane: ['salt', 67, 35] }, WON = { panthorn: ['fennimore', 'Warden Fennimore'], poseidog: ['marisol', 'Warden Marisol'], cerberupt: ['hrothmund', 'Warden Hrothmund'], stormpede: ['ione', 'Warden Ione'], leonova: ['porter', 'the Night Porter'] };
+  for (const k in G.RADIANT) { const s = G.SPECIES[k], id = 'stone_' + k; G.ITEMS[id] = { n: `${s.n} stone`, d: `Once in every fight it can make ${s.n} Radiant, from level ${G.RADIANT_AT} on. It does nothing for anybody else.`, price: s.rare || k === 'gloamaw' ? 3000 : 2000, key: 1, stone: k }; if (LOST[k]) G.PICKUPS.push([...LOST[k], id, 1]); if (WON[k]) G.ITEMS[id].won = 'k_' + WON[k][0]; }
+  G.stoneAt = (k) => `Garnet sells it in Mothlight for ${G.ITEMS['stone_' + k].price} shells.${LOST[k] ? ` There is also one lost somewhere in ${G.MAPS[LOST[k][0]].n.replace(/^The /, 'the ')}.` : WON[k] ? ` ${WON[k][1][0].toUpperCase() + WON[k][1].slice(1)} gives you one if you win.` : ''}`;
+  G.PEOPLE.push({ id: 'garnet', m: 'moth', x: 34, y: 20, dir: 'l', look: ['#a8324a', '#f0e8f4', '#a8714c', '#ffd86a'], n: 'Garnet', talk: async (g) => {
+    const n = 'Garnet'; if (!g.has('garnet')) { await g.say(n, 'Every light has a shape it would rather be. Most of them never find out.', 'These are Radiant stones. I cut them to fit one kind of Glim each, and no other. Bring it into a fight, and once, just the once, it gets to be all of it.', 'I have dropped eight of them, up and down the coast. If you find one, it is yours. I am not going back up that mountain.'); g.set('garnet'); } else await g.say(n, G.STONES.every((k) => g.count(k)) ? 'You have the whole set. I may have to go and look at some rocks.' : 'Which of them is it for? It does matter.');
+    if (!G.STONES.every((k) => g.count(k))) await g.stones();
+  } });
   G.PRIZES = Object.keys(G.ITEMS).filter((k) => G.ITEMS[k].by);
   const HAND = { // what each of them says as they hand theirs over
     k_tamsin: ['Wait. These were in the beacon store, behind the ladder.', 'Brass. It holds a warmth that tin does not, and Glims can tell.'],
     k_odalys: ['Hold out your hands. No, both of them.', 'Silver, from the bell foundry. A wild Glim will cross a whole field to look at one.'],
     k_safiya: ['One more thing. The first good glass we have blown since the jars stopped.', 'We put a piece of a star in each. Nobody has asked which star, so do not ask which star.'],
   };
-  G.prized = async (g, id, n) => { const k = G.PRIZES.find((q) => G.ITEMS[q].from === 'k_' + id); if (!k || g.has('z_' + k)) return; await g.say(n, ...HAND['k_' + id]); await g.prize(k); };
+  G.prized = async (g, id, n) => { const st = G.STONES.find((q) => G.ITEMS[q].won === 'k_' + id); if (st) { await g.say(n, id === 'porter' ? 'I kept this in my pocket. I thought it was a night light. I think it would rather be with you.' : 'You saw what mine can do. Have this. Now yours can as well, if you have the right one.'); await g.stone(st); }
+    const k = G.PRIZES.find((q) => G.ITEMS[q].from === 'k_' + id); if (!k || g.has('z_' + k)) return; await g.say(n, ...HAND['k_' + id]); await g.prize(k); };
 
   const M = G.MAPS, P = G.PEOPLE;
   // wild country gets Roosts too: the corner of the house. Its door opens onto the road

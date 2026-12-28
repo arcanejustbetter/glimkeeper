@@ -300,3 +300,4 @@ body:not(.pc) .mvb small span{letter-spacing:-.02em}
 .pc .gb{max-width:30rem;padding:.5rem 1.4rem .6rem}.pc .gb small{font-size:1.3rem}.pc .gb b{font-size:2.3rem}.pc .gb p{font-size:1.25rem}.pc .gb.a{top:auto;bottom:calc(var(--panel,190px) + 1.4rem)}.pc .gb.f{top:22%}
 .kindling .gb{visibility:hidden}.gift i{display:block;font:1.05rem/1 var(--px);font-style:normal;color:#c8bdf4}.gift q{display:block;quotes:none;color:#b8aee0;font-size:.92em;margin-top:.15rem}.pn{display:inline-flex;align-items:center;gap:.25rem;color:var(--gold);font:1.35rem/1.1 var(--px)}.pn .ic{width:calc(var(--k)*10);height:calc(var(--k)*10)}
 @media(prefers-reduced-motion:reduce){.gb{animation:none!important}}
+.pg-wick .won .sp{position:relative;--s:var(--s2);animation:held 2.4s steps(6) infinite alternate}.pg-wick .gift{text-align:left;max-width:34rem}.pg-stones .ware .have{color:var(--gold)}.pg-stones .ware.shut .have,.pg-stones .ware .have.no{color:var(--dim)}

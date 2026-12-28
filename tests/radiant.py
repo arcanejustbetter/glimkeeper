@@ -1,4 +1,4 @@
-# Radiant forms in the real game, on a computer and on a phone held sideways: the Everwick arrives, the button is there when it should be and only then,
+# Radiant forms in the real game, on a computer and on a phone held sideways: the stones are sold, found and won, the button is there when it should be and only then,
 # the form lasts the fight and no longer, nothing is cut off, wardens do it too. python3 tests/radiant.py
 import http.server, threading, functools
 from playwright.sync_api import sync_playwright
@@ -10,7 +10,7 @@ FONT=''.join("@font-face{font-family:'Jersey %d';src:url(http://127.0.0.1:%d/des
 bad=0
 def ok(n,v,x=''):
     global bad; print('ok  ' if v else 'FAIL',n,x if not v else ''); bad+=not v
-SET="""([lv,wick])=>{const G=GK;G.fast=true;G.odds=()=>0;const s={v:1,map:'saltmere',x:33,y:23,dir:'d',party:['kilnossus','dolmenox','leonova'].map(k=>G.make(k,lv)),roost:[],bag:{lamp:5},shells:0,flags:{starter:1,...(wick?{wick:1}:{})},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0,lamps:1,land:2,four:1,types:3,tale:{from:G.TALES.length}};localStorage.setItem('glimkeeper-save-1',JSON.stringify(s));G.carryOn();}"""
+SET="""([lv,wick])=>{const G=GK;G.fast=true;G.odds=()=>0;const s={v:1,map:'saltmere',x:33,y:23,dir:'d',party:['kilnossus','dolmenox','leonova'].map(k=>G.make(k,lv)),roost:[],bag:{lamp:5,...(wick?{stone_kilnossus:1}:{})},shells:0,flags:{starter:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0,lamps:1,land:2,four:1,types:3,tale:{from:G.TALES.length}};localStorage.setItem('glimkeeper-save-1',JSON.stringify(s));G.carryOn();}"""
 CUT="""()=>[...document.querySelectorAll('#fight button,#fight button span,#fight button i')].filter(e=>e.offsetParent&&getComputedStyle(e).display!=='none').filter(e=>{const r=e.getBoundingClientRect();return r.right>innerWidth+1||r.bottom>innerHeight+1||r.left<-1||(e.tagName!=='I'&&e.scrollWidth>e.clientWidth+2)}).map(e=>e.className+':'+e.textContent.slice(0,24))"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome')
@@ -18,12 +18,15 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':W,'height':H},has_touch=touch,is_mobile=touch); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(e.stack[:400])); pg.route('**/css2?*',lambda r:r.fulfill(content_type='text/css',body=FONT)); pg.goto(f'http://127.0.0.1:{srv.server_port}/'); pg.wait_for_timeout(500)
         ev=pg.evaluate; sp=lambda:ev("GK.dbg.S.party.map(m=>m.sp).join()")
         has=lambda:ev("!!document.querySelector('[data-t=shine]')")
-        ev(SET,[44,0]); pg.wait_for_timeout(200)
-        def step(): 
-            for k in ('ArrowLeft','ArrowRight','ArrowDown','ArrowUp'): pg.keyboard.down(k); pg.wait_for_timeout(260); pg.keyboard.up(k)
-            pg.wait_for_timeout(200)
-        step(); ok(name+': nothing before level 45',not ev("GK.dbg.S.bag.everwick"))
-        ev(SET,[45,0]); pg.wait_for_timeout(200); step(); ok(name+': the Everwick arrives at 45',ev("GK.dbg.S.bag.everwick===1&&GK.dbg.S.flags.wick===1")); step(); ok(name+': and only once',ev("GK.dbg.S.bag.everwick")==1)
+        ev(SET,[70,0]); pg.wait_for_timeout(200)
+        ev("()=>{GK.dbg.battle([GK.make('dolmenox',70)],'wild','')}"); pg.wait_for_timeout(300); ok(name+': no stone, no button',not has()); ev("GK.choose({flee:1})"); pg.wait_for_timeout(300)
+        ev("()=>{const s=JSON.parse(localStorage.getItem('glimkeeper-save-1'));s.flags.wick=1;s.bag.everwick=1;s.flags.k_fennimore=1;localStorage.setItem('glimkeeper-save-1',JSON.stringify(s));GK.carryOn()}"); pg.wait_for_timeout(200)
+        ok(name+': the old wick is gone, a beaten warden has paid up',ev("!GK.dbg.S.flags.wick&&!GK.dbg.S.bag.everwick&&GK.dbg.S.bag.stone_panthorn===1"))
+        # Garnet: too dear, then bought, then not twice
+        ev(SET,[70,0]); pg.wait_for_timeout(200); ev("()=>{GK.dbg.S.shells=2500;for(const k of GK.ORDER)GK.dbg.S.seen[k]=1;window.DONE=0;GK.dbg.api.stones().then(()=>{window.DONE=1})}"); pg.wait_for_timeout(500)
+        ok(name+': all 24 are there',ev("document.querySelectorAll('.pg-stones .ware').length")==24); ok(name+': yours come first',ev("document.querySelector('.pg-stones [data-k]').dataset.k")in('stone_kilnossus','stone_leonova')); ok(name+': the dear ones wait',ev("document.querySelector('[data-k=stone_leonova]').disabled"))
+        cut=ev("()=>[...document.querySelectorAll('.pg-stones .ware *')].filter(e=>e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline'||e.getBoundingClientRect().right>innerWidth+1).map(e=>e.className+e.textContent.slice(0,20)).slice(0,4)"); ok(name+': the shop fits',not cut,cut)
+        pg.click('[data-k=stone_kilnossus]'); pg.wait_for_timeout(300); ok(name+': bought',ev("[GK.dbg.S.shells,GK.dbg.S.bag.stone_kilnossus,window.DONE].join()")=='500,1,1',ev("[GK.dbg.S.shells,GK.dbg.S.bag.stone_kilnossus,window.DONE].join()"))
         ev(SET,[44,1]); ev("()=>{GK.dbg.battle([GK.make('dolmenox',44)],'wild','')}"); pg.wait_for_timeout(300); ok(name+': too young, no button',not has()); ev("GK.choose({flee:1})"); pg.wait_for_timeout(300)
         ev(SET,[70,1]); ev("()=>{GK.dbg.battle([GK.make('dolmenox',70),GK.make('dolmenox',70)],'keeper','Somebody')}"); pg.wait_for_timeout(400); ok(name+': the button is there',has())
         cut=ev(CUT); ok(name+': nothing cut off',not cut,cut)
@@ -38,7 +41,7 @@ with sync_playwright() as p:
         ok(name+': back to itself afterwards',ev("GK.dbg.mode")=='walk' and sp()=='kilnossus,dolmenox,leonova' and not ev("GK.dbg.S.party.some(m=>m.lit||m.set?.some(k=>k.startsWith('sig_r_')))"),sp())
         ev("()=>{const s=JSON.parse(localStorage.getItem('glimkeeper-save-1'));GK.kindle(s.party[0]);localStorage.setItem('glimkeeper-save-1',JSON.stringify(s));GK.carryOn()}"); pg.wait_for_timeout(200); ok(name+': a save caught halfway is put right',sp().startswith('kilnossus'),sp())
         if name=='pc':
-            ev(SET,[80,1]); ev("()=>{GK.dbg.battle(GK.PEOPLE.find(p=>p.id==='porter').team.slice(4,5).map(q=>GK.make(...q)),'keeper','The Night Porter',true)}"); pg.wait_for_timeout(300); seen=False
+            ev(SET,[80,0]); ev("()=>{GK.dbg.battle(GK.PEOPLE.find(p=>p.id==='porter').team.slice(4,5).map(q=>GK.make(...q)),'keeper','The Night Porter',true)}"); pg.wait_for_timeout(300); seen=False
             for _ in range(3): 
                 if ev("GK.dbg.mode")!='battle' or ev("!!GK.dbg.B?.mustSwap"): break
                 ev("GK.choose({guard:1})"); pg.wait_for_timeout(250); seen=seen or ev("GK.dbg.B?.foe.sp")=='r_leonova'
