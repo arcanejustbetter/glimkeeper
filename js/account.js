@@ -45,7 +45,9 @@
   const leaving = () => { const c = copy(), s = LS.get(KEY); if (!who || busy || !c || !s || !id || Date.now() > till || mark(s) === c.m) return; clearTimeout(due); due = 0; push(c.n + 1, s, null, true).catch(() => {}); }; // straight out, without looking first: if somebody else moved on, the database says no
 
   // ---------- coming and going ----------
-  const hello = async (path, email, pass) => { email = String(email).trim(); if (!email) throw Error(WHY.MISSING_EMAIL); if (!pass) throw Error(WHY.MISSING_PASSWORD); enter(await ask(AUTH + path, { email, password: pass, returnSecureToken: true }), email); const c = obj(LS.get(MARK)), s = LS.get(KEY); if (s && c && c.uid !== who.uid) { LS.set(ASIDE, s); if (c.h === heart(s)) LS.set(KEY, null); } /* that save is safe in somebody else's account */ await A.sync(); };
+  const hello = async (path, email, pass) => { G.keepNow?.(); /* whatever has been played up to this second counts */ email = String(email).trim(); if (!email) throw Error(WHY.MISSING_EMAIL); if (!pass) throw Error(WHY.MISSING_PASSWORD); enter(await ask(AUTH + path, { email, password: pass, returnSecureToken: true }), email); const c = obj(LS.get(MARK)), s = LS.get(KEY), theirs = s && c && c.uid !== who.uid; if (theirs) LS.set(ASIDE, s);
+    if (theirs && path !== 'signUp' && c.h === heart(s)) LS.set(KEY, null); // signing in to another account: this save is already safe in the one it came from. A new account always starts from the game on this device
+    await A.sync(); if (s && !LS.get(KEY)) { LS.set(KEY, s); await A.sync(); } }; // and nobody is ever left with nothing
   A.signUp = (e, p) => hello('signUp', e, p); A.signIn = (e, p) => hello('signInWithPassword', e, p);
   A.forgot = async (email) => { email = String(email).trim(); if (!email) throw Error(WHY.MISSING_EMAIL); try { await ask(AUTH + 'sendOobCode', { requestType: 'PASSWORD_RESET', email }); } catch (e) { if (e.k !== 'EMAIL_NOT_FOUND') throw e; } }; // it never says whether an address has an account
   A.out = () => { clearTimeout(due); due = 0; who = id = null; LS.set(ME, null); set({ state: 'out', email: '', how: '', at: 0, why: '', old: '' }); };

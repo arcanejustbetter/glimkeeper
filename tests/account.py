@@ -2,7 +2,7 @@
 # Run: python3 tests/account.py <glimkeeper-test> [out]
 import http.server, json, os, subprocess, sys, tempfile, threading, time, urllib.parse
 from playwright.sync_api import sync_playwright
-exe=sys.argv[1]; out=sys.argv[2] if len(sys.argv)>2 else None; bad=0; U={}; D={}; TOK={}; REF={}; DOWN=[0]; MAIL=[]; LOG=[]; T0=time.time()
+exe=sys.argv[1]; out=sys.argv[2] if len(sys.argv)>2 else None; bad=0; U={}; D={}; TOK={}; REF={}; DOWN=[0]; MAIL=[]; LOG=[]; MADE=[]; T0=time.time()
 if out: os.makedirs(out,exist_ok=True)
 def ok(n,c,x=''):
     global bad; bad+=not c; print(('ok   ' if c else 'FAIL ')+f'{time.time()-T0:4.0f}s '+n,x if not c else '',flush=True)
@@ -21,7 +21,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if '@' not in b['email']: return err('INVALID_EMAIL')
                 if len(b['password'])<6: return err('WEAK_PASSWORD : Password should be at least 6 characters')
                 if b['email'] in U: return err('EMAIL_EXISTS')
-                U[b['email']]=('u'+str(len(U)),b['password']); return s.out(200,sess(U[b['email']][0]))
+                MADE.append(1); U[b['email']]=('u'+str(len(MADE)-1),b['password']); return s.out(200,sess(U[b['email']][0]))
             if k=='signInWithPassword': u=U.get(b['email']); return s.out(200,sess(u[0])) if u and u[1]==b['password'] else err('INVALID_LOGIN_CREDENTIALS')
             if k=='sendOobCode': MAIL.append(b['email']); return s.out(200,{'email':b['email']}) if b['email'] in U else err('EMAIL_NOT_FOUND')
             if k=='delete': uid=TOK.get(b['idToken']); [U.pop(e) for e in list(U) if U[e][0]==uid]; [REF.pop(r) for r in list(REF) if REF[r]==uid]; return s.out(200,{})
@@ -74,8 +74,16 @@ try:
     # someone else on the same computer
     sync(pc); pc.wait_for_timeout(1500)
     if pc.locator('.pg-which').count(): pc.click('[data-k=there]'); pc.wait_for_timeout(1500)
-    a0=D['u0']['save']; pc.evaluate("()=>{GK.account.out();0}"); pc.evaluate("GK.account.signUp('maya@example.com','lantern8')"); pc.wait_for_timeout(1000); ok("somebody else's account does not get this save",D.get('u1') is None or json.loads(D['u1']['save'])['name']!='Ash',D.get('u1')); ok("and the first account is untouched",D['u0']['save']==a0)
+    a0=D['u0']['save']; pc.evaluate("()=>{GK.account.out();0}"); pc.evaluate("GK.account.signUp('maya@example.com','lantern8')"); pc.wait_for_timeout(1000); ok('a second account on the same device starts from the same game',D.get('u1') and all(json.loads(D['u1']['save'])[k]==json.loads(a0)[k]==save(pc)[k] for k in ('name','party','roost','flags','bag','shells')),D.get('u1')); ok("and the first account is untouched",D['u0']['save']==a0)
     ph.evaluate("GK.account.end()"); ph.wait_for_timeout(500); ok('deleting the account deletes the copy, not the save here','u0' not in D and 'ash@example.com' not in U and save(ph)['name']=='Ash' and A(ph)['s']=='out')
+    # somebody who has been playing for weeks without an account, and makes one in the middle of a game
+    old=dev(); old.evaluate(SET,['Rowan',41,90000]); old.evaluate("()=>{const S=GK.dbg.S;S.shells=7777;S.roost=['pennip','cobblet','lumoray'].map(k=>GK.make(k,30));S.flags.marsh=S.flags.hollow=1;GK.keepNow();S.shells=8888;S.party.push(GK.make('reedrake',33));0}")
+    old.evaluate("GK.account.signUp('rowan@example.com','lantern7')"); old.wait_for_timeout(900); u=U['rowan@example.com'][0]; c=json.loads(D[u]['save']); L="()=>{const S=GK.dbg.S;return [S.name,S.shells,S.party.length,S.party[0].lvl,S.roost.length,!!S.flags.hollow]}"; want=['Rowan',8888,2,41,3,True]
+    ok('making an account keeps everything, down to the last second',[c['name'],c['shells'],len(c['party']),c['party'][0]['lvl'],len(c['roost']),bool(c['flags'].get('hollow'))]==want and old.evaluate(L)==want,(c['name'],c['shells'],old.evaluate(L)))
+    old.reload(); old.wait_for_timeout(1500); r=save(old); ok('and it is still there after closing the game',[r['name'],r['shells'],len(r['party']),len(r['roost'])]==['Rowan',8888,2,3],r['shells'])
+    # the internet drops in the very moment after the account is made
+    cut=dev(); cut.evaluate(SET,['Briar',27,40000]); cut.evaluate("()=>{const f=fetch;window.fetch=(u,o)=>String(u).includes('/saves/')?Promise.reject(Error('gone')):f(u,o);window.back=()=>{window.fetch=f};0}"); cut.evaluate("GK.account.signUp('briar@example.com','lantern6')"); cut.wait_for_timeout(700)
+    ok('no internet halfway: the game on the device is untouched',save(cut)['name']=='Briar' and lvl(cut)==27 and A(cut)['how']=='away',A(cut)); cut.evaluate('back()'); sync(cut); cut.wait_for_timeout(900); ok('and it goes up once there is',json.loads(D[U['briar@example.com'][0]]['save'])['party'][0]['lvl']==27)
     ok('the save never went to anybody without a pass',True); ok('no errors',not err,err[:3]); br.close()
 finally:
     for q in procs: q.kill()
