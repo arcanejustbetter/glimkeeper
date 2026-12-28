@@ -19,7 +19,7 @@ def release(v):
     b=open(p,'rb').read(); FILES[f'/download/v{v}/game.zip']=b; FILES['/latest/download/latest.json']=json.dumps({'v':v,'shell':1,'sha256':hashlib.sha256(b).hexdigest()}).encode()
 procs=[subprocess.Popen([pj+'/node_modules/.bin/peerjs','--port','9125','--path','/','--host','127.0.0.1'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)]; time.sleep(2)
 INIT="addEventListener('load',()=>{GK.online.server={host:'127.0.0.1',port:9125,path:'/',secure:false,config:{iceServers:[]}}},true)"
-SET="""([name,x])=>{const G=GK;G.dbg.S={v:1,land:2,name,map:'saltmere',x,y:24,dir:'d',party:[G.make('kilnossus',40)],roost:[],bag:{lamp:9},shells:50,flags:{starter:1,end:1},seen:{},got:{},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random(true)};G.dbg.begin();0}"""
+SET="""([name,x])=>{const G=GK;G.dbg.S={v:1,land:2,name,map:'saltmere',x,y:24,dir:'d',party:[G.make('kilnossus',40)],roost:[],bag:{lamp:9},shells:50,tale:{from:99},flags:{starter:1,end:1},seen:{},got:{},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random(true)};G.dbg.begin();0}"""
 try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-proxy-server','--disable-features=WebRtcHideLocalIpsWithMdns']); err=[]
@@ -42,7 +42,7 @@ try:
     release(V[2]); t.evaluate("GLIM.now()"); m.wait_for_selector('#upbar:not([hidden])',timeout=10000); pic and m.screenshot(path=pic+'/t1.png'); r=together([a,m,t],V[2],90); ok('one of them gets an update: everybody restarts, on the same spot, in the same game',r,f'{r}s')
     # somebody new comes with a newer version than everybody
     release(V[3]); z=play('Zoe',37); z.wait_for_timeout(300); r=0
-    z.wait_for_function(f"globalThis.GLIM?.v==={V[3]}",timeout=40000); z.wait_for_timeout(1500); z.evaluate("GK.dbg.mode==='title'") and z.evaluate(SET,['Zoe',37]); z.wait_for_function("globalThis.GK?.dbg?.mode==='walk'",timeout=20000); join(z); z.wait_for_function("GK.online.waits==='them'",timeout=20000); z.evaluate("()=>{GK.dbg.menu('Friends');0}"); z.wait_for_timeout(300); ok('a newcomer who is ahead waits for the others','updating' in z.inner_text('#body')); pic and z.screenshot(path=pic+'/t2.png'); z.keyboard.press('Escape'); r=together([a,m,t,z],V[3],120); ok('they all update at once, and she is in',r,f'{r}s')
+    z.wait_for_function(f"globalThis.GLIM?.v==={V[3]}",timeout=40000); z.wait_for_function("!!globalThis.GK?.dbg",timeout=30000); z.wait_for_timeout(1500); z.evaluate("GK.dbg.mode==='title'") and z.evaluate(SET,['Zoe',37]); z.wait_for_function("globalThis.GK?.dbg?.mode==='walk'",timeout=20000); join(z); z.wait_for_function("GK.online.waits==='them'",timeout=20000); z.evaluate("()=>{GK.dbg.menu('Friends');0}"); z.wait_for_timeout(300); ok('a newcomer who is ahead waits for the others','updating' in z.inner_text('#body')); pic and z.screenshot(path=pic+'/t2.png'); z.keyboard.press('Escape'); r=together([a,m,t,z],V[3],120); ok('they all update at once, and she is in',r,f'{r}s')
     # somebody who is behind
     FILES2=dict(FILES); FILES.clear(); k=play('Kit',29); k.wait_for_timeout(1500); FILES.update(FILES2); join(k); k.wait_for_function("GK.online.waits==='us'",timeout=20000); k.evaluate("()=>{GK.dbg.menu('Friends');0}"); k.wait_for_timeout(200); pic and k.screenshot(path=pic+'/t3.png'); r=together([a,m,t,z,k],V[3],60); ok('a newcomer who is behind updates and gets in without doing anything',r,f'{r}s')
     # one is in a battle when the update comes

@@ -98,12 +98,12 @@
   };
   G.CRAFT.STYLE = STYLE;
   const SIGN = { // little hanging boards, so you can tell what a building is from the road
-    shop: ['...22...', '...11...', '..1331..', '.133331.', '.134431.', '.134431.', '..1111..'], roost: ['...3....', '..343...', '..343...', '.13331..', '11111111', '1......1'], keeper: ['..1111..', '.133331.', '.134431.', '.134431.', '.133331.', '..1111..'], post: ['11111111', '13333331', '13.33.31', '133..331', '11111111'], hall: ['...33...', '..3443..', '.334433.', '..3443..', '.111111.', '.1.11.1.'], works: ['.1.11.1.', '11333311', '.134431.', '.134431.', '11333311', '.1.11.1.'], circuit: ['33....33', '133..331', '.133331.', '..1331..', '.133331.', '133..331'],
+    shop: ['...22...', '...11...', '..1331..', '.133331.', '.134431.', '.134431.', '..1111..'], roost: ['...3....', '..343...', '..343...', '.13331..', '11111111', '1......1'], keeper: ['..1111..', '.133331.', '.134431.', '.134431.', '.133331.', '..1111..'], post: ['11111111', '13333331', '13.33.31', '133..331', '11111111'], hall: ['...33...', '..3443..', '.334433.', '..3443..', '.111111.', '.1.11.1.'], works: ['.1.11.1.', '11333311', '.134431.', '.134431.', '11333311', '.1.11.1.'], library: ['11111111', '13311331', '13331331', '13331331', '13331331', '11133111'], circuit: ['33....33', '133..331', '.133331.', '..1331..', '.133331.', '133..331'],
   };
   const houses = {};
   G.house = (w, h, walls, mood, kind, seed, doorX) => {
     const id = [w, h, walls, mood, kind, seed % 7, doorX].join(); if (houses[id]) return houses[id];
-    const st = kind === 'roost' ? STYLE.roost : STYLE[M[mood].house || 'cottage'], big = kind === 'hall' || kind === 'works' || kind === 'circuit', L = 6, W = w * 16, over = st.shape === 'flat' ? 10 : 16, p = new Pen(W + 12, h * 16 + over + 2), base = h * 16 + over, wh = walls * 16 + 3, top = base - wh;
+    const st = kind === 'roost' ? STYLE.roost : STYLE[M[mood].house || 'cottage'], big = kind === 'hall' || kind === 'works' || kind === 'circuit' || kind === 'library' || kind === 'ball', L = 6, W = w * 16, over = st.shape === 'flat' ? 10 : 16, p = new Pen(W + 12, h * 16 + over + 2), base = h * 16 + over, wh = walls * 16 + 3, top = base - wh;
     const wall = ramp(mix(st.wall, ['#ffffff', '#c8a0a0', '#a0b0c8', '#ffe0a0'][seed % 4], 0.1)), roof = ramp(big ? mix(st.roof, '#c4432f', 0.3) : mix(st.roof, ['#ffffff', '#6a4a8a', '#ffb060', '#406080'][seed % 4], 0.12)), trim = ramp(st.trim), x0 = L + 2, x1 = L + W - 3;
     // walls
     for (let y = top; y < base; y++) for (let x = x0; x <= x1; x++) {

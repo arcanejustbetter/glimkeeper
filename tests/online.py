@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 exe,pj=sys.argv[1:3]; out=sys.argv[3] if len(sys.argv)>3 else None; bad=0
 def ok(n,v,x=''):
     global bad; bad+=not v; print('ok  ' if v else 'FAIL',n,x,flush=True)
-SET="""([name,map,x,y])=>{const G=GK;G.dbg.S={v:1,land:2,name,map,x,y,dir:'d',party:[G.make('kilnossus',40)],roost:[],bag:{lamp:9},shells:50,flags:{starter:1,end:1},seen:{},got:{},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random(true)};G.dbg.begin();G.online.server={host:'127.0.0.1',port:9123,path:'/',secure:false,config:{iceServers:[]}};0}"""
+SET="""([name,map,x,y])=>{const G=GK;G.dbg.S={v:1,land:2,name,map,x,y,dir:'d',party:[G.make('kilnossus',40)],roost:[],bag:{lamp:9},shells:50,tale:{from:99},flags:{starter:1,end:1},seen:{},got:{},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random(true)};G.dbg.begin();G.online.server={host:'127.0.0.1',port:9123,path:'/',secure:false,config:{iceServers:[]}};0}"""
 srv=subprocess.Popen([pj+'/node_modules/.bin/peerjs','--port','9123','--path','/','--host','127.0.0.1'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); procs=[srv]; time.sleep(2)
 try:
   with sync_playwright() as p:

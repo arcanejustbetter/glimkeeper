@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 exe=sys.argv[1]; out=sys.argv[2] if len(sys.argv)>2 else None; bad=0
 def ok(n,c,x=''):
     global bad; bad+=not c; print(('ok   ' if c else 'FAIL ')+n,x if not c else '',flush=True)
-SET="""([party,types])=>{const G=GK;G.dbg.S={v:1,land:2,four:1,types,name:'Ash',map:'marsh',x:60,y:40,dir:'d',party:party.map(([s,l,set])=>Object.assign(G.make(s,l),set?{set}:{})),roost:[],bag:{lamp:9,salve:3},shells:50,flags:{starter:1},seen:Object.fromEntries(G.ORDER.map(k=>[k,1])),got:Object.fromEntries(G.ORDER.map(k=>[k,1])),been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random()};G.dbg.begin();0}"""
+SET="""([party,types])=>{const G=GK;G.dbg.S={v:1,land:2,four:1,types,name:'Ash',map:'marsh',x:60,y:40,dir:'d',party:party.map(([s,l,set])=>Object.assign(G.make(s,l),set?{set}:{})),roost:[],bag:{lamp:9,salve:3},shells:50,tale:{from:99},flags:{starter:1},seen:Object.fromEntries(G.ORDER.map(k=>[k,1])),got:Object.fromEntries(G.ORDER.map(k=>[k,1])),been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random()};G.dbg.begin();0}"""
 CUT="""(sel)=>{const bad=[];for(const e of document.querySelectorAll(sel)){const r=e.getBoundingClientRect();if(!r.width)continue;if(r.left<-.5||r.right>innerWidth+.5||e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')bad.push([e.className||e.tagName,e.textContent.slice(0,20),e.scrollWidth,e.clientWidth])}return bad}"""
 q=subprocess.Popen([exe,tempfile.mkdtemp()],stdout=subprocess.PIPE,text=True); url=q.stdout.readline().strip()
 try:

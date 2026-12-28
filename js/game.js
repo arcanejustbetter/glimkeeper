@@ -27,9 +27,9 @@
   const map = () => G.MAPS[S.map];
   const tileAt = (x, y) => { const c = map().t[y]?.[x]; if (c === 'G') return has(map().gates?.[x + ',' + y] || map().gate) ? ':' : c; return c === '1' ? (S.tide ? '~' : 's') : c === '2' ? (S.tide ? 's' : '~') : c; };
   const byMap = {}; G.PEOPLE.forEach((p) => (byMap[p.m] ??= []).push(p));
-  const folk = () => (byMap[S.map] || []).filter((p) => !p.hide?.(has)).map((p) => { const mv = p.moved && has('k_' + p.id); return { ...p, ref: p, x: mv ? p.moved[0] : p.x, y: mv ? p.moved[1] : p.y, dir: p.face || p.dir }; });
+  const folk = () => (byMap[S.map] || []).filter((p) => !p.hide?.(has) && !G.tale.acting(p.id)).map((p0) => { const p = G.tale.where(p0), mv = p.moved && has('k_' + p.id); return { ...p, ref: p0, x: mv ? p.moved[0] : p.x, y: mv ? p.moved[1] : p.y, dir: p.face || p.dir }; });
   const things = () => G.PICKUPS.filter((i) => i[0] === S.map && !has('i_' + i.slice(0, 3)) && (!i[5] || has(i[5])));
-  const blocked = (x, y) => { const c = tileAt(x, y); return !c || G.SOLID.has(c) || folk().some((p) => p.x === x && p.y === y); };
+  const blocked = (x, y) => { const c = tileAt(x, y); return !c || G.SOLID.has(c) || folk().some((p) => p.x === x && p.y === y) || G.tale.solid(x, y); };
   // Old lights: one in a thousand for each wild Glim that appears, tripled once every ordinary kind here is befriended.
   const locals = (m) => G.MAPS[m].wild.map((w) => w[0]);
   G.odds = (m) => 0.001 * (locals(m).every((k) => S.got[k]) ? 3 : 1);
@@ -46,7 +46,7 @@
     }
   };
   const enter = (m, x, y, quiet) => {
-    const old = S.map; Object.assign(S, { map: m, x, y }); if (!G.MAPS[m].inside) S.been[m] = 1; walk = null; motes = []; spawn(map().motes || 0); G.PEOPLE.forEach((p) => delete p.face);
+    const old = S.map; Object.assign(S, { map: m, x, y }); if (!G.MAPS[m].inside) S.been[m] = 1; walk = null; motes = []; spawn(map().motes || 0); G.PEOPLE.forEach((p) => delete p.face); G.tale.entered();
     amb = sky().slice(); beam = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 }[S.dir]; G.audio.place(m);
     fit(); if (!quiet && old !== m) { $('place').textContent = map().n; $('place').classList.add('on'); clearTimeout(enter.t); enter.t = setTimeout(() => $('place').classList.remove('on'), 1700); }
     save();
@@ -67,17 +67,23 @@
 
   // ---------- talking ----------
   const tap = () => new Promise((r) => { if (G.fast) return r(); press = () => { press = null; r(); }; });
+  // the head and shoulders of whoever is talking, cut from their large figure
+  const mugs = {}; const mug = (name) => {
+    if (!name || G.fast) return ''; const p = folk().find((q) => q.n === name && (q.look || q.mon)) || G.tale.look(name) || G.PEOPLE.find((q) => q.n === name && q.look); if (!p) return ''; const id = p.mon || p.look.join() + p.id; if (mugs[id]) return mugs[id];
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 44; c.height = 40; x.imageSmoothingEnabled = false; if (p.mon) { const i = G.live(p.mon, 0, 0, 1); x.drawImage(i, 22 - (i.width >> 1), Math.max(0, 40 - i.height)); } else { const f = G.figure(p.look, G.wayOf(p.look, p.id), { lead: /^(Warden|Lamplord)/.test(name) }); const d = f.getContext('2d').getImageData(0, 0, f.width, f.height).data; let y0 = 0; while (y0 < f.height && !d.subarray(y0 * f.width * 4, (y0 + 1) * f.width * 4).some((v, i) => i % 4 === 3 && v)) y0++; let l = f.width, r = 0; for (let y = y0; y < y0 + 26; y++) for (let q = 0; q < f.width; q++) if (d[(y * f.width + q) * 4 + 3]) { l = Math.min(l, q); r = Math.max(r, q); } x.drawImage(f, 22 - ((l + r) >> 1), Math.max(0, 2) - y0); }
+    return (mugs[id] = `<img class="mug" alt="" src="${c.toDataURL()}">`);
+  };
   const say = async (name, ...lines) => {
-    show('dlg');
+    show('dlg'); const pic = mug(name); $('dlg').classList.toggle('faced', !!pic);
     for (const t of lines) {
-      $('dlg').innerHTML = `${name ? `<b>${esc(name)}</b>` : ''}<p></p><i class="more" hidden></i>`; const p = $('dlg').querySelector('p');
+      $('dlg').innerHTML = `${name ? `<b>${esc(name)}</b>` : ''}${pic}<p></p><i class="more" hidden></i>`; const p = $('dlg').querySelector('p');
       if (!G.fast) { let skip = false; press = () => { skip = true; }; for (let i = 1; i <= t.length && !skip; i += opt.brisk ? 6 : 2) { p.textContent = t.slice(0, i); await wait(18); } }
       p.textContent = t; $('dlg').lastElementChild.hidden = false; await tap(); fx('tap');
     }
     show('dlg', false);
   };
   const ask = (name, text, opts) => new Promise((r) => {
-    show('dlg'); $('dlg').innerHTML = `${name ? `<b>${esc(name)}</b>` : ''}<p>${esc(text)}</p><div class="opts">${opts.map((o) => `<button>${esc(o)}</button>`).join('')}</div>`;
+    show('dlg'); const pic = mug(name); $('dlg').classList.toggle('faced', !!pic); $('dlg').innerHTML = `${name ? `<b>${esc(name)}</b>` : ''}${pic}<p>${esc(text)}</p><div class="opts${opts.some((o) => o.length > 13) ? ' long' : ''}">${opts.map((o) => `<button>${esc(o)}</button>`).join('')}</div>`;
     const b = [...$('dlg').querySelectorAll('button')]; b.forEach((e, i) => (e.onclick = (v) => { v.stopPropagation(); fx('tap'); show('dlg', false); r(i); })); b[0].focus({ preventScroll: true });
   });
   const give = (it, n) => { S.bag[it] = (S.bag[it] || 0) + n; };
@@ -111,7 +117,19 @@
   };
 
   // ---------- acting on the world ----------
+  // four notes, played to you, to play back. Each has its own colour and place, so nobody has to do it by ear
+  const NOTES = [['#5cb8e0', 72], ['#f0b040', 76], ['#e0607a', 79], ['#8ccf6a', 84]], echo = async (seq, n) => {
+    if (G.fast) return; const ring = (b, i) => { b.classList.add('hit'); G.audio.bell(NOTES[i][1]); setTimeout(() => b.classList.remove('hit'), 300); };
+    for (;;) {
+      show('dlg'); $('dlg').classList.remove('faced'); $('dlg').innerHTML = `<b>${esc(n)}</b><p>Listen.</p><div class="opts bells">${NOTES.map(([c], i) => `<button style="--c:${c}" aria-label="Note ${i + 1}" disabled></button>`).join('')}</div>`; const bs = [...$('dlg').querySelectorAll('button')], p = $('dlg').querySelector('p'); await wait(700);
+      for (const i of seq) { ring(bs[i], i); await wait(480); } p.textContent = 'Now you.'; bs.forEach((b) => (b.disabled = false)); bs[0].focus({ preventScroll: true });
+      const ok = await new Promise((r) => { let k = 0; bs.forEach((b, i) => (b.onclick = (e) => { e.stopPropagation(); ring(b, i); if (seq[k] !== i) return r(false); if (++k === seq.length) r(true); })); }); bs.forEach((b) => (b.disabled = true)); await wait(450); show('dlg', false); if (ok) return; fx('miss'); await say('', 'Not quite. It waits a moment, and then plays the whole thing again, a little slower. It is being patient with you.');
+    }
+  };
+  // whatever the story has waiting: somebody running up, a guard who has seen you, a place you have just walked into
+  const pump = async () => { let f; while (S && mode === 'walk' && !busy && !shift && $('sheet').hidden && pause < 0 && (f = G.tale.due())) { busy = true; held = []; try { await f(); } finally { busy = false; } } };
   const talkTo = async (p) => {
+    if (await G.tale.talk(p.id)) return;
     if (has('q_post') && G.LETTERS[p.id] && !has('l_' + p.id)) { const [n, ...l] = G.LETTERS[p.id]; await say('', 'You hand over a very late letter.'); await say(n, ...l); S.flags['l_' + p.id] = 1; fx('heal'); return save(); }
     await p.talk(api);
   };
@@ -155,9 +173,10 @@
     const [dx, dy] = DIR[S.dir]; let x = S.x + dx, y = S.y + dy;
     if (tileAt(x, y) === 'T' && folk().some((p) => p.x === x + dx && p.y === y + dy)) { x += dx; y += dy; }
     const who = folk().find((p) => p.x === x && p.y === y), c = tileAt(x, y), it = things().find((i) => i[1] === x && i[2] === y);
-    if (!who && !it && !'SLOGBVJUZPMKQ'.includes(c)) return;
+    const bit = !who && (G.tale.at(x, y) || G.tale.at(S.x, S.y)), dig = !who && !bit && !it && G.tale.dig(x, y);
+    if (!who && !it && !bit && !dig && !'SLOGBVJUZPMKQ'.includes(c)) return;
     busy = true;
-    if (who) { who.ref.face = { u: 'd', d: 'u', l: 'r', r: 'l' }[S.dir]; await talkTo(who); }
+    if (bit) await G.tale.touch(bit); else if (dig) await dig(); else if (who) { who.ref.face = { u: 'd', d: 'u', l: 'r', r: 'l' }[S.dir]; await talkTo(who); }
     else if (it) await grab(it);
     else if (c === 'S') await say('', G.SIGNS[[S.map, x, y]] || 'The paint has worn away.');
     else if (c === 'O') await api.rest();
@@ -172,7 +191,7 @@
     else if (c === 'K') await say('', 'Apples, ribbons, and a pie with a bite out of it.');
     else if (c === 'Q') await say('', /glass|works/.test(S.map) ? 'Crates of empty jars.' : 'Nailed shut.');
     else await beacon();
-    busy = false;
+    busy = false; await pump();
   };
   // A grown Blanktern takes on the flame of whichever lit lamp you hold it to. For good.
   const kindle = async () => {
@@ -204,23 +223,24 @@
 
   const arrive = async () => { // called on every new tile
     step++;
-    const ex = map().exits[S.x + ',' + S.y];
+    const ex = G.tale.exit(S.map, S.x + ',' + S.y) || map().exits[S.x + ',' + S.y];
     if (ex) {
       busy = true;
       if (S.map === 'keeper' && !has('starter')) { S.y--; S.dir = 'u'; await say('Orla', 'Not without a Glim, you do not.'); }
       else if (ex[3] && !has(ex[3])) { S.y++; await say('', ex[4]); }
-      else await passTo(ex[0], ex[1], ex[2]);
-      busy = false; return;
+      else await passTo(ex[0], ex[1], ex[2], ex[5]);
+      busy = false; return pump();
     }
     const m = motes.find((q) => q.x === S.x && q.y === S.y); if (m) return meet(m);
-    for (const p of folk()) if (p.foe && p.see && !has('k_' + p.id)) {
+    for (const p of folk()) if (p.foe && p.see && !has('k_' + p.id) && !G.tale.gated(p.id)) {
       const [dx, dy] = DIR[p.dir];
       for (let i = 1; i <= p.see; i++) {
         const x = p.x + dx * i, y = p.y + dy * i; if (x === S.x && y === S.y) {
-          busy = true; seenBy = p.id; fx('alert'); await wait(650); seenBy = null; S.dir = { u: 'd', d: 'u', l: 'r', r: 'l' }[p.dir]; await talkTo(p); busy = false; return;
+          busy = true; seenBy = p.id; fx('alert'); await wait(650); seenBy = null; S.dir = { u: 'd', d: 'u', l: 'r', r: 'l' }[p.dir]; await talkTo(p); busy = false; return pump();
         } if (blocked(x, y)) break;
       }
     }
+    await pump();
   };
   const meet = async (m) => { if (busy) return; busy = true; motes.splice(motes.indexOf(m), 1); fx('alert'); const r = await battle([G.make(m.sp, m.lvl)], 'wild', '', false, m.rare && 'old'); if (m.rare && r !== 'friend') await say('', 'The old light slips away between the shadows. It has not gone far. Come back, and it will still be somewhere here.'); const full = map().motes || 0; if (motes.length < full * 0.7) spawn(Math.ceil(full * 0.3)); busy = false; };
 
@@ -307,7 +327,7 @@
     };
   });
   const battle = async (foes, kind, name, smart, rank) => {
-    const back = map().mood, song = kind === 'boss' ? 'bossfight' : rank ? 'fable' : /Ashby/.test(name) ? 'ashby' : /Night Porter/.test(name) ? 'porter' : smart ? 'warden' : name === 'Collector' ? 'collector' : kind === 'keeper' ? 'keeper' : 'fight', keeper = kind === 'keeper' && G.PEOPLE.find((p) => p.n === name && p.m === S.map && p.look), wipe = still ? 'plain' : kind === 'boss' ? 'ink' : rank ? 'rays' : smart ? 'warden' : kind === 'keeper' ? 'keeper' : G.WIPE[back] || 'reeds', busy0 = busy;
+    const back = map().mood, song = kind === 'boss' ? 'bossfight' : rank ? 'fable' : /Ashby/.test(name) ? 'ashby' : /Night Porter/.test(name) ? 'porter' : smart ? 'warden' : name === 'Collector' ? 'collector' : kind === 'keeper' ? 'keeper' : 'fight', keeper = kind === 'keeper' && (G.PEOPLE.find((p) => p.n === name && p.m === S.map && p.look) || (G.tale.look(name)?.look && { id: name, ...G.tale.look(name) })), wipe = still ? 'plain' : kind === 'boss' ? 'ink' : rank ? 'rays' : smart ? 'warden' : kind === 'keeper' ? 'keeper' : G.WIPE[back] || 'reeds', busy0 = busy;
     busy = true; $('place').classList.remove('on'); show('dlg', false); show('walk', false); show('keys', false); G.audio.play(song, 0.56); fx('meet'); await cutaway(wipe); hints(); cut = null; busy = busy0;
     mode = 'battle'; B = new G.Battle({ party: S.party, foes, kind, smart: smart || kind === 'boss' ? 2 : kind === 'keeper' ? 1 : 0, rank });
     scene = { mood: back, a: { in: G.fast ? 1 : 0 }, f: { in: G.fast ? 1 : 0 }, pops: [], bits: [], hits: [], rank }; G.tidy(foes[0]?.sp, B?.a?.sp); foes.forEach((f) => (S.seen[f.sp] = 1)); if (S.party.some((m) => m.lvl + 2 >= (G.SPECIES[m.sp].grow?.[1] || 99))) G.audio.soon('evolve', 'grown');
@@ -376,7 +396,7 @@
   const coins = () => { $('pu').innerHTML = `${ic('shell')}${S?.shells ?? 0}`; };
   const page = (b, c, html) => { b.className = c; b.innerHTML = html; b.scrollTop = 0; peek = null; coins(); }, titled = (t, i) => { $('st').textContent = t; if (i) $('hi').src = G.icon(i); };
   const land = (b, sel) => { const n = (sel && b.querySelector(sel)) || b.querySelector('[data-k]:not(:disabled)') || ($('sx').hidden ? null : $('sx')); if (pc) n?.focus({ preventScroll: true }); if (n?.dataset.k) peek?.(n); };
-  const TABS = ['Glims', 'Bag', 'Map', 'Notes', 'Keeper', 'Friends', 'Options'], label = (n) => (n === 'Friends' ? 'Friends' : n === 'Notes' ? 'Field notes' : n === 'Keeper' ? named() : n);
+  const TABS = ['Glims', 'Bag', 'Story', 'Map', 'Notes', 'Keeper', 'Friends', 'Options'], label = (n) => (n === 'Friends' ? 'Friends' : n === 'Notes' ? 'Field notes' : n === 'Keeper' ? named() : n);
   const sheet = (title, fill, o = {}) => new Promise((r) => {
     onClose?.(); onClose = r; upTo = null; tabOn = o.tab || null; titled(title, o.icon || o.tab || 'lamp'); show('sheet'); $('sheet').className = o.tray && pc ? 'tray' : ''; show('sx', !o.lock); $('sx').lastElementChild.textContent = back ? 'Back' : 'Close'; show('pu', !!S && mode === 'walk'); show('tabs', !!o.tab);
     $('tabs').innerHTML = o.tab ? `<kbd>Q</kbd>${TABS.map((n) => `<button data-tab="${n}" class="${n === o.tab ? 'on' : ''}" aria-label="${n}" title="${n}">${ic(n)}</button>`).join('')}<kbd>E</kbd>` : ''; $('hint2').innerHTML = `<span><kbd>Arrows</kbd>Choose</span><span><kbd>Enter</kbd>Pick</span>${o.tab ? '<span><kbd>Q</kbd><kbd>E</kbd>Turn the page</span>' : ''}${o.lock ? '' : '<span><kbd>Esc</kbd>Back</span>'}`;
@@ -439,9 +459,9 @@
     onpick(b, (k) => { fx('tap'); if (k === 'moves') return moves(b, m, again); S.party.unshift(...S.party.splice(i, 1)); up(); });
   };
   const atlas = (b) => {
-    const go = has('end') && !map().dark, been = (m) => S.been[m], MP = G.MAPS, here = !map().inside ? S.map : S.map.split('_').length > 1 ? S.map.split('_')[0] : S.map === 'lamp' ? 'gale' : 'saltmere', act2 = has('sailed');
+    const go = has('end') && !map().dark, been = (m) => S.been[m], MP = G.MAPS, here0 = !map().inside ? S.map : S.map.split('_').length > 1 ? S.map.split('_')[0] : S.map === 'lamp' ? 'gale' : 'saltmere', here = MP[here0]?.at ? here0 : here0.split('_')[0], act2 = has('sailed');
     const next = (m) => G.ROADS.some(([x, y]) => (x === m && been(y)) || (y === m && been(x))) && (act2 || ['saltmere', 'marsh', 'hollow', 'gale'].includes(m)), towns = Object.keys(MP).filter((m) => MP[m].at && been(m) && MP[m].town && m !== S.map);
-    page(b, 'pg-map', `<div id="map" role="img" aria-label="Map of the coast. You are at ${MP[here].n}. Visited: ${Object.keys(MP).filter((m) => MP[m].at && been(m)).map((m) => MP[m].n).join(', ')}."></div><div class="side"><section class="panel goal"><h4>${ic('pin')}Where next</h4><p>${G.goal(has)}</p></section><p class="key"><i style="background:#e8503f"></i>You<i style="background:#e8ae45"></i>Lit<i style="background:#8a7fa8"></i>Dark<i style="background:#6a6488"></i>Not visited</p>`
+    page(b, 'pg-map', `<div id="map" role="img" aria-label="Map of the coast. You are at ${MP[here].n}. Visited: ${Object.keys(MP).filter((m) => MP[m].at && been(m)).map((m) => MP[m].n).join(', ')}."></div><div class="side"><section class="panel goal"><h4>${ic('pin')}Where next</h4><p>${esc(G.goal(has))}</p></section><p class="key"><i style="background:#e8503f"></i>You<i style="background:#e8ae45"></i>Lit<i style="background:#8a7fa8"></i>Dark<i style="background:#6a6488"></i>Not visited</p>`
       + (go && towns.length ? `<section><h4>${ic('lamp')}Travel by lamplight</h4><div class="towns">${towns.map((m) => `<button data-k="${m}">${MP[m].n}</button>`).join('')}</div></section>` : '')
       + (has('end') ? `<section><h4>${ic('Notes')}Fables</h4>${G.QUESTS.map((q) => `<div class="tale${has(q.done) ? ' done' : has(q.on) ? ' on' : ''}">${ic(has(q.done) ? 'tick' : has(q.on) ? 'star' : 'zzz')}<span class="txt"><b>${has(q.on) ? q.n : 'Untold'}</b><small>${has(q.done) ? 'Finished.' : has(q.on) ? q.t(has, api) : `Starts with ${q.who}.`}</small></span></div>`).join('')}</section>` : '') + '</div>');
     const d = devicePixelRatio || 1, box = $('map').getBoundingClientRect(); for (const far of MP[here].far ? [true, false] : been('briar') ? [false, true] : [false]) { const c = G.chart({ far, act2, here, been, next, lit: (m) => (MP[m].lit ? has(MP[m].lit) : m === 'saltmere' && has('end')) }); c.style.width = `${Math.max(1, Math.floor(Math.min(box.width - 24, pc ? (box.height - 24) * 312 / 232 : 1000) * d / 312)) * 312 / d}px`; $('map').append(c); }
@@ -462,7 +482,18 @@
     const s = G.SPECIES[k], sn = S.seen[k], got = S.got[k], cls = s.rank === 'old' ? 'Old light' : s.rank === 'fable' ? 'Fable' : s.rare ? 'Rare' : '';
     return `<section class="panel hero" style="--c:${sn ? el(s.el).c : '#6a64a0'}"><h3><span>${sn ? s.n : 'Unknown'}</span><em>No. ${nth(k)}</em></h3><div class="top">${stand(k, sn ? '' : 'unk')}<p class="tags">${sn ? kinds(k) : ''}${cls && sn ? `<span class="tag rare">${ic('star')}${cls}</span>` : ''}<span class="tag ${got ? 'yes' : 'not'}">${ic(got ? 'lamp' : 'dead')}${got ? 'Befriended' : sn ? 'Seen' : 'Not met'}</span></p></div>${got ? `<p class="says">${s.d}</p>` : ''}${sn ? duel(k) : ''}${s.where && (sn || s.rank || S.got[s.from]) ? `<p class="where">${ic('pin')}<span>${s.where}</span></p>` : !sn ? '<p class="says">Nobody has written this page yet.</p>' : ''}${sn && (s.from || s.grow) ? `<h4>How it grows</h4>${family(k, k)}` : ''}${got && s.sig ? `<h4>Its own move, at level ${s.sig[0]}</h4>${moveCard(s.sig[1], { sp: k }, false)}` : ''}</section>`;
   };
+  // the story so far: what you are doing, the pages you have found, and the chapters behind you
+  const leafBody = (c) => `<div class="leaf"><canvas width="96" height="60"></canvas><div>${c.page.map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>`, doodle = (b, c) => { const k = b.querySelector('.leaf canvas'); if (k) G.tale.doodle(k.getContext('2d'), c.id); };
+  G.tale.leaf = (c) => sheet('A page of the notebook', (b) => { page(b, 'pg-leaf', leafBody(c)); doodle(b, c); }, { icon: 'Story' });
   const PAGES = {
+    Story: (b, sel) => {
+      const t = G.tale, all = G.TALES, c = t.track(), card = t.card(), own = all.filter((q) => q.page && (t.done(q) || all.indexOf(q) < t.from())), extra = all.filter((q) => all.indexOf(q) < t.from() && !t.done(q)), past = all.filter((q) => t.done(q)), again = () => { titled('Story', 'Story'); PAGES.Story(b, sel0); }; let sel0 = '';
+      page(b, 'pg-story', `<div class="cols"><section class="panel goal"><h4>${ic('pin')}${c ? `Chapter ${all.indexOf(c) + 1} of ${all.length}` : 'Back by breakfast'}</h4><h3>${esc(card ? card.n : 'The end')}</h3><p>${esc(card ? card.t + (card.c ? ` ${card.c}.` : '') : 'Everybody got home.')}</p></section>`
+        + (own.length ? `<section><h4>${ic('Story')}The notebook</h4><div class="leaves">${own.map((q) => `<button data-k="p:${q.id}"><b>${all.indexOf(q) + 1}</b><span>${esc(q.place)}</span></button>`).join('')}</div></section>` : '')
+        + (extra.length ? `<section><h4>${ic('star')}Still to do, if you like</h4><p class="lead">These places had trouble of their own before you knew to look. Go back whenever you want to.</p>${extra.map((q) => `<div class="tale${t.stage(q) ? ' on' : ''}">${ic(t.stage(q) ? 'star' : 'zzz')}<span class="txt"><b>${esc(q.n)}</b><small>${esc(q.place)}. ${esc(t.step(q)?.t || '')}</small></span></div>`).join('')}</section>` : '')
+        + (past.length ? `<section><h4>${ic('tick')}Finished</h4>${past.reverse().map((q) => `<div class="tale done">${ic('tick')}<span class="txt"><b>${esc(q.n)}</b><small>${esc(q.sum)}</small></span></div>`).join('')}</section>` : '') + '</div>');
+      onpick(b, (k) => { const q = all.find((x) => x.id === k.slice(2)); fx('tap'); sel0 = `[data-k="${k}"]`; inner(q.place, again, b, 'pg-leaf', leafBody(q)); doodle(b, q); land(b); }); land(b, sel);
+    },
     Glims: (b, sel) => {
       const again = () => { titled('Glims', 'Glims'); PAGES.Glims(b, `[data-k=m${Math.max(0, at)}]`); }; let at = -1;
       page(b, 'pg-team', `<section class="panel hero" id="big"></section><div class="slots">${S.party.map((m, i) => slot(m, 'm' + i, { note: i ? '' : `${ic('lamp')}Goes out first` })).join('')}${'<div class="slot empty">Room for one more</div>'.repeat(4 - S.party.length)}${S.roost.length ? `<p class="lead">${S.roost.length} more resting at the Roost.</p>` : ''}</div>`);
@@ -497,8 +528,8 @@
     Options: (b, sel) => {
       const L = opt.light || 'auto', row = (i, h, p, k, on, vs) => `<button class="opt" data-k="${k}">${ic(i, 'lg')}<span class="txt"><b>${h}</b><small>${p}</small></span><span class="seg">${vs.map(([v, t]) => `<i data-v="${v}" class="${v === on ? 'on' : ''}">${t}</i>`).join('')}</span></button>`, act = (i, h, p, k, c = '') => `<button class="opt ${c}" data-k="${k}">${ic(i, 'lg')}<span class="txt"><b>${h}</b><small>${p}</small></span></button>`, OO = [['on', 'On'], ['off', 'Off']], oo = (v) => (v ? 'on' : 'off');
       page(b, 'pg-opts', row('sound', 'Sound', 'Music and effects', 'snd', oo(G.audio.on), OO) + row('fast', 'Move animations', 'Quick plays them faster', 'quick', oo(S.quick), [['off', 'Full'], ['on', 'Quick']]) + row('talk', 'Text', 'How fast people talk', 'brisk', oo(opt.brisk), [['off', 'Normal'], ['on', 'Fast']]) + row('sunny', 'Lighting', L === 'auto' ? `Drops if the game runs slow. Now ${light ? 'light' : 'full'}` : L === 'light' ? 'Rougher, but less work' : 'Always full detail', 'light', L, [['auto', 'Auto'], ['full', 'Full'], ['light', 'Light']])
-        + (document.fullscreenEnabled ? row('screen', 'Full screen', document.body.classList.contains('touch') ? 'Hides everything but the game' : 'Or press F at any time', 'full', oo(document.fullscreenElement), OO) : '') + (pc && !document.body.classList.contains('touch') ? row('keys', 'Key hints', 'The strips along the bottom', 'keys', oo(opt.keys !== false), OO) : '') + (G.account.can ? act('Keeper', 'Account', G.account.state === 'in' ? esc(G.account.email) : 'Play the same save on your phone and your computer', 'acct') : '') + act('title', 'Start screen', 'Saves first, then goes back to the title', 'title') + act('bin', 'Erase save', 'Starts over. This cannot be undone', 'new', 'danger') + `<p class="lead">${ic('Save')}The game also saves by itself.</p>`);
-      onpick(b, (k, t, e) => { fx('tap'); const v = e.target.dataset?.v, flip = (now) => (v ? v === 'on' : !now); if (k === 'snd' && flip(G.audio.on) !== G.audio.on) G.audio.toggle(); if (k === 'full') { full(); setTimeout(() => PAGES.Options(b, '[data-k=full]'), 250); return; } if (k === 'keys') { opt.keys = flip(opt.keys !== false); keep(); hints(); } if (k === 'quick') S.quick = flip(S.quick); if (k === 'brisk') { opt.brisk = flip(opt.brisk); keep(); } if (k === 'light') { opt.light = v || { auto: 'full', full: 'light', light: 'auto' }[L]; slow = 0; light = opt.light === 'light'; keep(); } if (k === 'title') { closeSheet(true); return toTitle(); } if (k === 'acct') { const again = back; back = false; closeSheet(true); back = again; return account(); } if (k === 'new') { t.dataset.k = 'sure'; t.querySelector('b').textContent = 'Really erase it?'; t.querySelector('small').textContent = 'Pick this again and it is gone for good'; return; } if (k === 'sure') { closeSheet(true); toTitle(true); started = true; return newGame(); } save(); PAGES.Options(b, `[data-k=${k}]`); }); if (sel) land(b, sel);
+        + row('pin', 'Story pointer', 'The card in the corner, and the arrow when you stand still', 'guide', oo(opt.guide !== false), OO) + (document.fullscreenEnabled ? row('screen', 'Full screen', document.body.classList.contains('touch') ? 'Hides everything but the game' : 'Or press F at any time', 'full', oo(document.fullscreenElement), OO) : '') + (pc && !document.body.classList.contains('touch') ? row('keys', 'Key hints', 'The strips along the bottom', 'keys', oo(opt.keys !== false), OO) : '') + (G.account.can ? act('Keeper', 'Account', G.account.state === 'in' ? esc(G.account.email) : 'Play the same save on your phone and your computer', 'acct') : '') + act('title', 'Start screen', 'Saves first, then goes back to the title', 'title') + act('bin', 'Erase save', 'Starts over. This cannot be undone', 'new', 'danger') + `<p class="lead">${ic('Save')}The game also saves by itself.</p>`);
+      onpick(b, (k, t, e) => { fx('tap'); const v = e.target.dataset?.v, flip = (now) => (v ? v === 'on' : !now); if (k === 'snd' && flip(G.audio.on) !== G.audio.on) G.audio.toggle(); if (k === 'full') { full(); setTimeout(() => PAGES.Options(b, '[data-k=full]'), 250); return; } if (k === 'guide') { opt.guide = flip(opt.guide !== false); keep(); } if (k === 'keys') { opt.keys = flip(opt.keys !== false); keep(); hints(); } if (k === 'quick') S.quick = flip(S.quick); if (k === 'brisk') { opt.brisk = flip(opt.brisk); keep(); } if (k === 'light') { opt.light = v || { auto: 'full', full: 'light', light: 'auto' }[L]; slow = 0; light = opt.light === 'light'; keep(); } if (k === 'title') { closeSheet(true); return toTitle(); } if (k === 'acct') { const again = back; back = false; closeSheet(true); back = again; return account(); } if (k === 'new') { t.dataset.k = 'sure'; t.querySelector('b').textContent = 'Really erase it?'; t.querySelector('small').textContent = 'Pick this again and it is gone for good'; return; } if (k === 'sure') { closeSheet(true); toTitle(true); started = true; return newGame(); } save(); PAGES.Options(b, `[data-k=${k}]`); }); if (sel) land(b, sel);
     },
   };
   // ---------- accounts: js/account.js ----------
@@ -547,7 +578,7 @@
   const hints = () => { show('keys', opt.keys !== false); show('hint2', opt.keys !== false); };
   // The pop-up list. It floats over the world; the pad moves the lantern, Act chooses, Menu puts it away.
   let pause = -1, pause0 = 0;
-  const LIST = [['Glims', () => 'See your team, their moves and their health.'], ['Bag', () => 'What you are carrying.'], ['Map', () => `Next: ${G.goal(has)}`], ['Notes', () => `Field notes. ${Object.keys(S.got).length} of ${G.ORDER.length} kinds befriended.`], ['Keeper', () => 'Your own page: your name, your look and the lamps you have lit.'], ['Friends', () => (G.net.friends.length ? `Here now: ${G.net.friends.map((f) => f.name).join(', ')}.` : 'Play in the same world as your friends.')], ['Save', () => 'Write everything down now.'], ['Options', () => 'Sound, speed, lighting and text.'], ['Exit', () => 'Back to the road.']];
+  const LIST = [['Glims', () => 'See your team, their moves and their health.'], ['Bag', () => 'What you are carrying.'], ['Story', () => { const c = G.tale.card(); return c ? `${c.n}. ${c.t}` : 'Everything that has happened so far.'; }], ['Map', () => 'Where you are, and everywhere you have been.'], ['Notes', () => `Field notes. ${Object.keys(S.got).length} of ${G.ORDER.length} kinds befriended.`], ['Keeper', () => 'Your own page: your name, your look and the lamps you have lit.'], ['Friends', () => (G.net.friends.length ? `Here now: ${G.net.friends.map((f) => f.name).join(', ')}.` : 'Play in the same world as your friends.')], ['Save', () => 'Write everything down now.'], ['Options', () => 'Sound, speed, lighting and text.'], ['Exit', () => 'Back to the road.']];
   const point = (i) => { pause = pause0 = (i + LIST.length) % LIST.length; [...$('list').children].forEach((c, j) => { c.classList.toggle('on', j === pause); c.setAttribute('aria-current', j === pause); }); $('tip').textContent = LIST[pause][1](); };
   const pauseMenu = (i = 0) => {
     if (mode !== 'walk' || busy) return; held = []; $('list').innerHTML = LIST.map(([n]) => `<button>${ic(n)}<span>${n === 'Keeper' ? esc(named()) : n}</span></button>`).join('');
@@ -567,6 +598,8 @@
   // the team along the top of the deck, where a tall phone has room for it
   const crew = () => { const e = $('crew'); if (!S?.party.length) { e.innerHTML = ''; return; } e.innerHTML = S.party.map((m, i) => `<button data-k="${i}" class="${m.hp > 0 ? '' : 'out'}" style="--c:${el(G.SPECIES[m.sp].el).c}" aria-label="${G.SPECIES[m.sp].n}, level ${m.lvl}"><img alt="" src="${G.spriteURL(m.sp)}">${bar(m.hp / G.stats(m).hp)}</button>`).join(''); };
   onpick($('crew'), (k) => { if (mode !== 'walk' || busy || walk) return; unpause(); fx('tap'); sheet('Glims', (b) => glim(b, +k, () => { titled('Glims', 'Glims'); PAGES.Glims(b); }), { icon: 'Glims' }); upTo = null; });
+
+  G.tale.bind({ S: () => S, api, wait, fx, save, folk, tile: tileAt, echo, passTo, enter: (m, x, y) => enter(m, x, y, true) });
 
   // ---------- drawing: overworld ----------
   // One game pixel is always a whole number of screen pixels. On a computer the picture fills the window, and a bigger window shows
@@ -602,16 +635,16 @@
     return (built[id] = rows);
   };
   let amb = [0.5, 0.5, 0.8], beam = 0; const DRIFT = { snow: '#ffffff', wood: '#a8d890', marsh: '#ffe27a', meadow: '#ffe9a0', town: '#ffe27a', sea: '#e8fbff', cliff: '#ffffff', ...G.AIR };
-  const dayAt = () => (clock / 420) % 1, sky = () => (map().inside ? (map().dark ? G.NIGHT.boss : [0.8, 0.72, 0.76]) : map().cave ? (S.map === 'last' && has('dawn') ? [0.98, 0.9, 1] : G.NIGHT[map().mood]) : S.map === 'vesper' && !has('vesper') ? [1.02, 0.98, 1.06] : isLit() ? G.daylight(dayAt()) : G.NIGHT[map().mood]);
+  const dayAt = () => (clock / 420) % 1, sky = () => (map().inside ? (map().tint || (map().dark || map().dim ? G.NIGHT.boss : [0.8, 0.72, 0.76])) : map().cave ? (S.map === 'last' && has('dawn') ? [0.98, 0.9, 1] : G.NIGHT[map().mood]) : S.map === 'vesper' && !has('vesper') ? [1.02, 0.98, 1.06] : isLit() ? G.daylight(dayAt()) : G.NIGHT[map().mood]);
   const OPAQUE = new Set('#RHWCkNxX'.split(''));
   // Indoors the whole room is one picture, with the furniture standing in it so you can walk behind things.
-  const indoors = () => { const id = S.map, M = map(), [a, b] = id.split('_'); return G.room(id, M, G.MOOD[b ? G.MAPS[a].mood : 'town'].house || 'cottage', b || (id === 'keeper' ? 'keeper' : id)); };
+  const indoors = () => { const id = S.map, M = map(), [a, b] = id.split('_'); return G.room(id, M, M.style || G.MOOD[b ? G.MAPS[a].mood : 'town'].house || 'cottage', b || (id === 'keeper' ? 'keeper' : id)); };
   let slow = 0, light = false; // `light` halves the lighting grid on phones that cannot keep up
   const drawWorld = (dt = 0) => { G.net.tick(dt);
     const glows = G.GLOWS[map().inside ? '' : map().mood];
     const M = map(), w = M.t[0].length * T, h = M.t.length * T, f = Math.floor(clock * 2) % 2, lights = [], L = (x, y, r, k = 0.8, c = '#ffb25a') => lights.push([x, y, r, k, c]);
     let px = S.x * T, py = S.y * T; if (walk) { px -= DIR[S.dir][0] * T * (1 - walk.p); py -= DIR[S.dir][1] * T * (1 - walk.p); } px = Math.round(px); py = Math.round(py);
-    const camX = w < W ? (w - W) >> 1 : Math.max(0, Math.min(w - W, px + 8 - (W >> 1))), camY = h < H ? (h - H) >> 1 : Math.max(0, Math.min(h - H, py + 8 - (H >> 1)));
+    const camX0 = w < W ? (w - W) >> 1 : Math.max(0, Math.min(w - W, px + 8 - (W >> 1))), camY0 = h < H ? (h - H) >> 1 : Math.max(0, Math.min(h - H, py + 8 - (H >> 1))), [camX, camY] = G.tale.lens(camX0, camY0, W, H, w, h);
     cx.fillStyle = map().inside ? '#1d1430' : '#0c0818'; cx.fillRect(0, 0, W, H); cx.save(); cx.translate(-camX, -camY);
     eye = [px + 8 - camX, py + 6 - camY]; const x0 = Math.floor(camX / T), x1 = Math.ceil((camX + W) / T), y0 = Math.floor(camY / T), y1 = Math.ceil((camY + H) / T) + 1, room = M.inside ? indoors() : null, rows = room ? room.objs : layout();
     const SAME = { path: ':DbGSLsMJ', sand: 's:bULD~J', water: '~blk' }, open4 = (x, y, c) => { const k = SAME[c] || c, o = (a, b) => { const q = vis(a, b); return q && !k.includes(q) ? 1 : 0; }; return o(x, y + 1) | o(x, y - 1) << 1 | o(x + 1, y) << 2 | o(x - 1, y) << 3; }; // which sides meet something different
@@ -622,6 +655,7 @@
     if (room) for (const [x, y, r, k, c, live] of room.lights) L(x, y, r + (live ? f * 2 : 0), k, c);
     // shadows fall to the lower right, as flat translucent pixels
     cx.fillStyle = '#1a103a'; cx.globalAlpha = 0.26; if (room) for (const row of room.objs) for (const o of row || []) { const w0 = o.img?.width || 30, h0 = o.img?.height || 36; if (o.y > 20) cx.fillRect(o.x + 3, o.y + h0 - 2, w0 - 1, 3); } else for (let y = y0; y <= y1 + 2; y++) for (const o of rows[y] || []) { if (o.flat) continue; const B = o.y + o.h; if (o.tree) { const m = o.w / 2 + 2; for (let j = -5; j <= 4; j++) { const q = Math.round(Math.sqrt(1 - (j / 5.5) ** 2) * m); cx.fillRect(o.x + o.w / 2 - q + 4, B - 2 + j, q * 2, 1); } } else for (let j = 0; j < o.h - 6; j++) cx.fillRect(o.x + o.w - 1, B - j - 1, Math.min(9, 2 + j * 0.6 | 0), 1); } cx.globalAlpha = 1;
+    G.tale.under(cx, clock, L);
     // people, lights and props, row by row
     const foot = (x, y) => { cx.fillStyle = '#1a103a'; cx.globalAlpha = 0.34; cx.fillRect(x + 4, y + 13, 9, 1); cx.fillRect(x + 3, y + 14, 11, 2); cx.globalAlpha = 1; };
     const orb = (x, y, c) => { x = Math.round(x); y = Math.round(y); const d = G.mix(c, '#1d1430', 0.35); cx.fillStyle = d; cx.fillRect(x - 3, y - 2, 6, 5); cx.fillRect(x - 2, y - 3, 4, 7); cx.fillStyle = c; cx.fillRect(x - 3, y - 2, 5, 4); cx.fillRect(x - 2, y - 3, 3, 6); cx.fillStyle = '#fff'; cx.fillRect(x - 2, y - 2, 2, 2); cx.fillStyle = c; for (let i = 0; i < 3; i++) { const a = clock * 2 + i * 2.1; cx.fillRect(Math.round(x + Math.cos(a) * 7), Math.round(y + Math.sin(a) * 4), 1, 1); } L(x, y, 30 + f * 2, 0.85, c); };
@@ -639,6 +673,7 @@
  foot(px, py); if (mine?.wide > 2) { cx.fillStyle = '#1a103a'; cx.globalAlpha = 0.3; cx.fillRect(px + 4 - mine.wide, py + 14, 9 + mine.wide * 2, 1); cx.globalAlpha = 1; } const lamp = () => { const x = px + hand[0], y = py + hand[1] + (st && !mine ? 1 : 0), r = (a, b, w, h, c) => { cx.fillStyle = c; cx.fillRect(x + a, y + b, w, h); }; r(1, -2, 3, 1, '#3a2a35'); r(0, 0, 5, 8, '#3a2a35'); r(1, -1, 3, 1, '#c89a3a'); r(1, 1, 3, 5, '#ffb347'); r(2, 2, 1, 3, '#fffbe0'); r(1, 6, 3, 1, '#c89a3a'); }; if (dir === 'u') lamp(); if (mine) cx.drawImage(mine.img, px + 8 - mine.x, py + 14 - mine.y); else cx.drawImage(G.person(G.HERO, dir, st), px, py - 10); if (dir !== 'u') lamp(); };
     ents.push({ y: py + 0.1, draw: () => someone(px, py, mine, hand, S.dir, st) });
     const pals = G.net.here(S.map).map((q) => { const x = Math.round(q.px * T), y = Math.round(q.py * T), s2 = q.moving && q.gone % 1 < 0.6 ? 1 + (Math.floor(q.gone) & 1) : 0; if (x > camX - 40 && x < camX + W + 40 && y > camY - 40 && y < camY + H + 40) { const m = q.look && G.me.small(q.look, q.way, s2), h2 = palm(m, q.way); ents.push({ y: y + 0.05, draw: () => someone(x, y, m, h2, q.way, s2) }); L(x + h2[0] + 2, y + h2[1] + 3, 78 + f, 0.95, '#ffb25a'); } return { q, x: x + 8 - camX, y: y - 16 - camY }; }); // friends, each with a lantern of their own
+    G.tale.ents({ ents, cx, L, clock, orb, foot, px, py, walk, step });
     ents.sort((a, b) => a.y - b.y); let k = 0; while (k < ents.length && Math.ceil(ents[k].y / T - 0.05) < y0) k++;
     for (let y = y0; y <= y1 + 1; y++) {
       const hold = []; while (k < ents.length && Math.ceil(ents[k].y / T - 0.05) <= y) { if (ents[k].late) hold.push(ents[k]); else ents[k].draw(); k++; }
@@ -756,6 +791,7 @@
     cx.restore(); G.relight(cx, W, H, [0.86, 0.8, 0.98], [{ x: sx + 78, y: yo + sy + 40, r: 96 + fl, k: 0.8, c: G.rgb('#ffd890') }, { x: 24, y: yo + SEA - 38, r: 40, k: 0.7, c: G.rgb('#ffdc90') }, { x: 24, y: yo + SEA - 38, r: 190, k: 0.55, c: G.rgb('#ffe0a0'), cone: Math.sin(t * 0.4) * 0.5 - 0.16, wide: 0.05, spill: 0 }], light || big);
     const g = G.logo(); cx.drawImage(g, W > 320 ? Math.max(8, Math.round((sx - g.width) / 2) + 2) : Math.round((W - g.width) / 2), W > 320 ? Math.round(H * 0.14) : 1);
   };
+  let carded = ''; const card = () => { const c = mode === 'walk' && opt.guide !== false && !busy && !shift ? G.tale.card() : null, k = c ? c.n + c.t + c.c : ''; if (k === carded) return; carded = k; $('quest').classList.toggle('on', !!c); if (c) { $('quest').innerHTML = `<b>${esc(c.n)}</b><span>${esc(c.t)}${c.c ? ` <em>${c.c}</em>` : ''}</span>`; $('quest').classList.toggle('new', G.tale.fresh()); setTimeout(() => $('quest').classList.remove('new'), 1600); } };
   let started = false, run = false; const blink = 0;
 
   // ---------- main loop ----------
@@ -765,13 +801,13 @@
     if (!$('sheet').hidden && clock - shown > 0.14) { shown = clock; const im = $('body').querySelectorAll('img[data-sp]'); if (im.length < 12) im.forEach((e, i) => { e.src = G.liveURL(e.dataset.sp, clock + i * 0.5, e.dataset.fine); }); } // menu portraits move too
     if (mode === 'title') return drawTitle();
     if (mode === 'battle') return scene && drawBattle(dt); if (mode === 'evolve') return drawEvolve(dt);
-    S.secs = (S.secs || 0) + dt; if (walk) { walk.p += dt * (has('sailed') ? 8 : 6) * (run ? 1.6 : 1); if (walk.p >= 1) { walk = null; arrive(); const f = after; after = null; if (!busy) f?.(); } }
-    if (!walk && !busy && held.length && pause < 0 && $('sheet').hidden) { const d = held[held.length - 1], [dx, dy] = DIR[d]; S.dir = d; if (!blocked(S.x + dx, S.y + dy) && !things().some((i) => i[1] === S.x + dx && i[2] === S.y + dy)) { S.x += dx; S.y += dy; walk = { p: Math.min(0.9, dt * (has('sailed') ? 8 : 6) * (run ? 1.6 : 1)) }; } }
+    S.secs = (S.secs || 0) + dt; { const off = !!shift || pause >= 0 || !$('sheet').hidden; G.tale.tick(dt, off || busy && !!G.tale.busyPic); if (!G.fast && !walk && !busy && !off) pump(); } if (walk) { walk.p += dt * (has('sailed') ? 8 : 6) * (run ? 1.6 : 1); if (walk.p >= 1) { walk = null; arrive(); const f = after; after = null; if (!busy) f?.(); } }
+    if (!walk && !busy && held.length && pause < 0 && $('sheet').hidden) { const d = held[held.length - 1], [dx, dy] = DIR[d]; S.dir = d; if (!blocked(S.x + dx, S.y + dy) && !things().some((i) => i[1] === S.x + dx && i[2] === S.y + dy)) { G.tale.moved(S.x, S.y); S.x += dx; S.y += dy; walk = { p: Math.min(0.9, dt * (has('sailed') ? 8 : 6) * (run ? 1.6 : 1)) }; } }
     if ($('sheet').hidden && !busy && pause < 0) for (const m of motes) {
       m.fx += (m.x - m.fx) * Math.min(1, dt * 4); m.fy += (m.y - m.fy) * Math.min(1, dt * 4); m.t -= dt;
       if (m.t < 0) { m.t = 1.2 + Math.random() * 2; const [dx, dy] = DIR[pick('udlr')]; if (G.GRASS.has(tileAt(m.x + dx, m.y + dy)) && !motes.some((o) => o.x === m.x + dx && o.y === m.y + dy) && !(m.x + dx === S.x && m.y + dy === S.y)) { m.x += dx; m.y += dy; } }
     }
-    $('stage').classList.toggle('quiet', mode !== 'walk'); drawWorld(dt); if (open1 > 0) { open1 -= dt / 0.45; if (open1 > 0) G.iris(cx, W, H, (1 - open1) ** 1.6, ...eye); } if (cut) drawCut(dt); if (shift) drawShift(dt);
+    $('stage').classList.toggle('quiet', mode !== 'walk'); drawWorld(dt); G.tale.over(cx, W, H, eye, { clock, busy: busy || !!shift, walking: !!walk, guide: opt.guide !== false }); card(); if (open1 > 0) { open1 -= dt / 0.45; if (open1 > 0) G.iris(cx, W, H, (1 - open1) ** 1.6, ...eye); } if (cut) drawCut(dt); if (shift) drawShift(dt);
   };
   const loop = (t) => { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!G.paused) { const a = performance.now(); tick(dt); pace(performance.now() - a, dt); } requestAnimationFrame(loop); };
   const pace = (ms, dt) => { const want = opt.light || 'auto'; if (want !== 'auto') { light = want === 'light'; return; } if (dt < 0.05) slow += ((ms > 9 ? 1 : 0) - slow) * 0.03; if (!light && slow > 0.6) light = true; }; // once it has dropped, it stays dropped until you say otherwise
@@ -826,7 +862,7 @@
     show('cover', false); show('start', false); show('walk'); show('dlg', false); mode = 'walk'; busy = false; held = [];
     if (!has('starter')) S = { ...fresh(), ...(S.me ? { me: S.me } : {}), ...(S.name ? { name: S.name } : {}) };
     enter(S.map, S.x, S.y, true);
-    if (!has('starter')) { busy = true; await G.PEOPLE[0].talk(api); busy = false; save(); }
+    if (!has('starter')) { busy = true; await G.PEOPLE[0].talk(api); S.tale = { from: 0 }; busy = false; save(); }
   };
   $('bAc').onclick = () => { fx('tap'); account(); };
   $('bGo').onclick = () => { G.audio.start(); S = load() || fresh(); begin(); };
@@ -844,5 +880,5 @@
   G.pausable = () => (mode === 'title' ? $('sheet').hidden : mode === 'walk' ? (busy ? 'talk' : true) : false); G.keepNow = save; G.tellAll = (t) => note('Glimkeeper', '#ffd45e', t);
   G.carryOn = () => { const s = load(); if (!s) return false; started = true; S = s; G.audio.start(); begin(); return true; };
   // hooks for tests/play.py
-  G.dbg = { redraw() { plates(B.snap()); troops(); intent(); }, get shift() { return shift; }, get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, get pause() { return pause; }, get light() { return light; }, set light(v) { opt.light = v; }, setLight(v) { light = v; }, toTitle, spawn, has, folk, tileAt };
+  G.dbg = { redraw() { plates(B.snap()); troops(); intent(); }, get shift() { return shift; }, get S() { return S; }, set S(v) { S = v; }, get B() { return B; }, get mode() { return mode; }, get busy() { return busy; }, get motes() { return motes; }, get walking() { return !!walk; }, get scene() { return scene; }, begin, enter, act, meet, tick, down, up, blocked, battle, api, menu, closeSheet, get pause() { return pause; }, get light() { return light; }, set light(v) { opt.light = v; }, setLight(v) { light = v; }, toTitle, spawn, has, folk, tileAt, pump };
 }

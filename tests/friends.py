@@ -10,7 +10,7 @@ const fire=()=>{if(due)return;due=1;setTimeout(()=>{due=0;const peers=Object.fre
 ch.onmessage=(e)=>{const m=e.data;if(m.bye){all.delete(m.id);return fire()}const fresh=!all.has(m.id);if(m.p)all.set(m.id,Object.freeze({peer:m.id,by:null,isMe:false,sameTab:false,kind:m.kind||'viewer',guest:true,presence:Object.freeze(m.p),updatedAt:Date.now()}));if(fresh||m.hi)send();fire()};
 const room={presence:async(patch)=>{const me=all.get(id),p={...me.presence,...patch};for(const k in p)if(p[k]===null)delete p[k];if(JSON.stringify(p).length>4096)throw {code:'invalid_argument'};window.most=Math.max(window.most||0,JSON.stringify(p).length);all.set(id,{...me,presence:p});if(!t)t=setTimeout(()=>{t=0;send()},33);fire()},onPeers:(f)=>{fns.push(f);fire();return()=>{}},onConnection:(f)=>{cons.push(f);setTimeout(()=>f(true),0);return()=>{}},connected:()=>true,peers:()=>[...all.values()]};
 window.mine=()=>all.get(id).presence;window.cut=(v)=>cons.forEach(f=>f(v));new EventSource('/room').onmessage=(e)=>{const d=JSON.parse(e.data);if(d.id!==id)ch.onmessage({data:d})};addEventListener('pagehide',()=>ch.postMessage({id,bye:1}));setTimeout(()=>ch.postMessage({id,hi:1,p:{}}),50);window.claude={use:async(n)=>n==='room'?room:null};window.fake=(p,o)=>ch.postMessage({id:o||'evil',p})})()"""
-SET="""([name,map,x,y,been,silly])=>{const G=GK;const S={v:1,land:2,name,map,x,y,dir:'d',party:[G.make('kilnossus',40),G.make('snowtorious',46)],roost:[],bag:{lamp:9},shells:50,flags:{starter:1,end:1},seen:{},got:{},been,home:'roost',tide:0,lamps:1};if(silly)S.me=G.me.random(silly>1);G.dbg.S=S;G.dbg.begin();G.audio.on&&0;0}"""
+SET="""([name,map,x,y,been,silly])=>{const G=GK;const S={v:1,land:2,name,map,x,y,dir:'d',party:[G.make('kilnossus',40),G.make('snowtorious',46)],roost:[],bag:{lamp:9},shells:50,tale:{from:99},flags:{starter:1,end:1},seen:{},got:{},been,home:'roost',tide:0,lamps:1};if(silly)S.me=G.me.random(silly>1);G.dbg.S=S;G.dbg.begin();G.audio.on&&0;0}"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); err=[]; dress=lambda c:0
     if out and os.path.exists('/tmp/ui.py'):
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=os.getcwd())); threading.Thread(target=srv.serve_forever,daemon=True).start(); url=f'http://127.0.0.1:{srv.server_port}/index.html'
     def page(): c=b.new_context(viewport={'width':1366,'height':768}); c.add_init_script(ROOM); dress(c); g=c.new_page(); g.on('pageerror',lambda e:err.append(str(e.stack)[:400])); g.goto(url); g.wait_for_timeout(700); return g
     a=page(); ok('nobody is shown while you are on the title',a.evaluate("GK.net.friends.length")==0); a.evaluate(SET,['Ash','saltmere',33,24,{'saltmere':1,'marsh':1},1]); a.wait_for_timeout(500); x,y=a.evaluate("[GK.dbg.S.x,GK.dbg.S.y]")
-    a.keyboard.press('Escape'); ok('the menu has a Friends line',a.locator('#list button').nth(5).inner_text()=='Friends'); a.keyboard.press('Escape')
+    a.keyboard.press('Escape'); ok('the menu has a Friends line',a.locator('#list button').nth(6).inner_text()=='Friends'); a.keyboard.press('Escape')
     m=page(); m.evaluate(SET,['Maya','saltmere',35,24,{'saltmere':1,'marsh':1,'gale':1},2]); a.wait_for_timeout(900)
     f=lambda g:g.evaluate("GK.net.friends.map(f=>({n:f.name,m:f.map,x:f.x,y:f.y,px:f.px,py:f.py,look:!!f.look,team:f.team.length,d:f.doing}))")
     ok('they see each other',[q['n'] for q in f(a)]==['Maya'] and [q['n'] for q in f(m)]==['Ash'],f(a)); ok('with looks and teams',f(a)[0]['look'] and f(a)[0]['team']==2); ok('and are told so','Maya' in a.inner_text('#log') or 'Maya' in a.inner_text('#who')); ok('a name over the head','Maya' in a.inner_text('#tags'))
@@ -51,7 +51,7 @@ with sync_playwright() as p:
     if out: a.screenshot(path=out+'/f5.png')
     a.click('[data-k^="go:"]'); a.wait_for_function("GK.dbg.S.map==='marsh'&&!GK.dbg.busy",timeout=9000); ok('go to them',a.evaluate("!GK.dbg.blocked(GK.dbg.S.x,GK.dbg.S.y)"),a.evaluate("[GK.dbg.S.x,GK.dbg.S.y]")); a.wait_for_timeout(300); ok('and there they are',a.evaluate("GK.net.here('marsh').length")==1)
     # every way in anyone can be offered is somewhere you can stand
-    r=a.evaluate("""()=>{const G=GK,M=G.MAPS,S={map:'x',been:{}},o=[];for(const m in M)if(!M[m].inside)S.been[m]=1;for(const m in M){const w=G.net.way({map:m,x:1,y:1},S,()=>true);if(!w){if(!M[m].inside)o.push('no way to '+m);continue}G.dbg.S.map=w[0];if(G.dbg.blocked(w[1],w[2]))o.push(m+' lands in a wall '+w)}G.dbg.S.map='marsh';return o}"""); ok('every meeting place can be stood on',not r,r)
+    r=a.evaluate("""()=>{const G=GK,M=G.MAPS,S={map:'x',been:{}},o=[];for(const m in M)if(!M[m].inside)S.been[m]=1;for(const m in M){const w=G.net.way({map:m,x:1,y:1},S,()=>true);if(!w){if(!M[m].inside&&!M[m].exact)o.push('no way to '+m);continue}G.dbg.S.map=w[0];if(G.dbg.blocked(w[1],w[2]))o.push(m+' lands in a wall '+w)}G.dbg.S.map='marsh';return o}"""); ok('every meeting place can be stood on',not r,r)
     # a battle
     m.evaluate("()=>{GK.odds=()=>0;GK.fast=true;GK.dbg.battle([GK.make('pennip',20)],'wild');0}"); a.wait_for_timeout(500); ok('you can see they are in a battle',f(a)[0]['d']=='battle')
     # rubbish from a stranger
@@ -62,6 +62,6 @@ with sync_playwright() as p:
     # leaving, losing the line
     m.close(run_before_unload=True); a.wait_for_timeout(900); ok('gone when they close it','Maya' not in [q['n'] for q in f(a)]); a.evaluate("cut(false)"); a.wait_for_timeout(100); a.keyboard.press('t'); ok('no line, no chat box',not a.is_visible('#chat')); a.evaluate("cut(true)")
     a.evaluate("()=>{GK.dbg.toTitle();0}"); a.wait_for_timeout(300); ok('leaving for the title takes you out of the world',a.evaluate("!('at' in mine())"),a.evaluate("mine().at")); a.close()
-    d=b.new_page(); d.on('pageerror',lambda e:err.append(str(e.stack)[:300])); d.goto(url); d.wait_for_timeout(700); d.evaluate(SET,['Solo','saltmere',33,24,{'saltmere':1},0]); d.wait_for_timeout(300); d.keyboard.press('Escape'); ok('without a room it is the same game as before',d.locator('#list button').count()==9 and not d.is_visible('#kT') and not d.is_visible('#who'))
+    d=b.new_page(); d.on('pageerror',lambda e:err.append(str(e.stack)[:300])); d.goto(url); d.wait_for_timeout(700); d.evaluate(SET,['Solo','saltmere',33,24,{'saltmere':1},0]); d.wait_for_timeout(300); d.keyboard.press('Escape'); ok('without a room it is the same game as before',d.locator('#list button').count()==10 and not d.is_visible('#kT') and not d.is_visible('#who'))
     ok('no errors',not err,err[:3]); b.close()
 print(bad,'failed'); sys.exit(bad>0)

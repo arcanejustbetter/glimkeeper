@@ -27,6 +27,8 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
     node tests/check.mjs            # is every map whole and everybody in it reachable
     node tests/road.cjs             # how hard it is: win rates at every warden (also: roads, streak, rares, levels)
     node art/lands.cjs              # rebuild the big maps after changing art/places.cjs
+    python3 tests/tale.py           # plays the whole story, joining it from every point an old save could be at (a number: from there; new: a new game)
+    python3 tests/hands.py          # the parts of the story that happen in real time: guards, lightning, held breath, the bell tunes, losing
     python3 tests/play.py           # a bot plays start to credits with each starter (needs Playwright and Chrome)
     SKIP=far python3 tests/play.py   # the same bot, act three only (also SKIP=1 from Brasswick, SKIP=mile)
     python3 tests/shots.py out/     # screenshots of the main screens
@@ -65,6 +67,9 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 | `js/beasts_<place>.js` | The second wave, 100 more, one file to a place, drawn one unit to one pixel |
 | `js/data4.js`, `js/dance2.js` | The third wave, 50 more, on the far side of the dark: ten to a place, the last of each an old light |
 | `js/far.js`, `js/farart.js` | Act three's places: names and behaviour, then palettes, trees, houses, landmarks, skies and battle backdrops |
+| `js/tale.js` | The story engine: chapters, steps, scenes, who walks behind you, guards, storms, held breath, the arrow and the card. Every kind of step is listed at the top |
+| `js/tales1.js` to `tales4.js` | The story, *Back by breakfast*: 26 chapters, one for every place, and everything anybody says in them |
+| `js/taleart.js`, `js/pics.js` | Things the story leaves lying about, the doodles in the notebook, and the full-screen pictures |
 | `js/story3.js` | Act three: the ferry, wardens, townspeople, forty-nine keepers, the Night Porter and the ending |
 | `js/data3.js` | Everything else about the second wave, one line each: element, build, where it lives, attack and idle, description, own move. Add a creature by drawing `B.name` and adding a line here |
 | `js/data5.js` | The 169 evolutions, one line each: who grows into whom, looks, own move. Level and strength are set per area at the head of each list |
@@ -111,6 +116,12 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 - Blanktern is the one creature with a choice: at level 22 or above, hold it to a lit lamp and it takes that flame for good. Kiln Hollow ember, Brasswick tide, Wexmoor moss, Highcairn stone, Galehead gale, Dunmarrow lumen, Lanternfold gloam. Set in `G.FLAMES`.
 - Everything grows up except the old lights, the fables and Gloamaw. A Glim that is already past its level grows up after the next battle you win. Grown forms are never found wild, and keepers' Glims grow up at the same levels as yours.
 - Fables come only from their quests, and can be retried.
+
+## Adding a chapter
+
+Chapters are entries in `G.TALES`, in the order they are played. Give one an `id`, a `place`, a name `n`, the notebook `page` it ends with, a one-line `sum`, its `pay`, a `past` test (is a save that never saw this chapter already beyond it?), a `gate` (the warden who will not fight until it is done) and `then` (the warden and lamp that must follow before the next chapter opens). `cast` puts people down: `['marsh', 0.4, 2]` is four tenths of the way through the marsh, `['brass', 24, 27]` is as near there as there is room, `['@win', 3, 0]` is three to the right of somebody else in the chapter. Steps are played in order. `tests/check.mjs` checks that everybody can be reached, every fight can be fought and every picture exists.
+
+A save from before the story has no `tale`. `G.tale.catchUp` finds the chapter it has got to, Jory runs up with the pages it missed, and the earlier chapters stay open as extras.
 
 ## Art rules
 

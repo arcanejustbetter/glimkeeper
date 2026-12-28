@@ -44,7 +44,7 @@
   }];
   // somebody you know has walked all the way out here by himself, in the dark, which he hates
   const [ax, ay] = near('last', 40, 82);
-  P.push({ id: 'ashby3', m: 'last', x: ax, y: ay, dir: 'd', look: ['#efe3cb', '#7a6a5a', '#f0c4a0'], n: 'Ashby', talk: async (g) => {
+  P.push({ id: 'ashby3', m: 'last', x: ax, y: ay, dir: 'd', look: ['#efe3cb', '#d8d0cc', '#f0c4a0'], n: 'Ashby', talk: async (g) => {
     if (!g.has('ashby3')) { await g.say('Ashby', 'Please do not laugh. I followed him.', 'I know what it is to go round and round doing something dreadful, very carefully, because you are frightened of what happens if you stop. I thought somebody ought to tell him that it is all right. And then I got this far, and it was so dark, and I could not feel my feet.', 'I have not run away, though. I would like that noted. I am just standing here.', 'I brought lamps. Take them. Real ones. Every one of them said yes.'); g.set('ashby3'); g.give('starlamp', 6); g.give('sun', 3); await g.say('', 'Ashby gives you 6 × Star Glimlamp and 3 × Sun salve.'); }
     if (g.has('dawn')) return g.say('Ashby', 'It was so dark, and then it was not. I did not do anything. I just stayed. I think that might be most of it.');
     if ((await g.ask('Ashby', 'Sit by the light a moment. It is only a little one, but it is not going anywhere.', ['Rest my Glims', 'Keep going'])) === 0) await g.rest('Ashby');
@@ -56,10 +56,10 @@
   who('m2', 'moth', 40, 31, 'l', 'Dusty', ['I am a moth. I mean, I have got a coat. But in my heart, I am a moth.'], 0, []);
   who('m3', 'moth', 33, 36, 'u', 'The Little Match Woman', ['He went by at four in the morning. Grey coat. Long pole. He tipped his hat to me, and he put out my match.', 'It was the politest thing that has ever ruined my evening.'], 'dawn', ['He came to see me. In the daytime! He bought a match. He just wanted to hold it, he said.']);
   who('m4', 'moth', 50, 24, 'd', 'Auntie Lace', ['The stair to the sea is past the gate. Long way down. Everything below is wet, and it is all related to each other.'], 'court', ['You smell of kelp, dear. It suits you.']);
-  who('w1', 'wyrm', 26, 30, 'd', 'Skipping Signy', ['Porter, porter, down the hall! Put them out, one and all! / You are standing on my rope.'], 'dawn', ['Porter, porter, in your chair! All the stars are STILL UP THERE! / I wrote that bit.']);
-  who('w2', 'wyrm', 42, 36, 'l', 'Old Torvald', ['She was the last of the great dragons. She lay down here to keep the wind off her eggs. The eggs hatched years ago. The wind still does not come in.'], 0, []);
-  who('w3', 'wyrm', 32, 40, 'u', 'Mason Eyvind', ['Nobody chisels in this town. If it needs a hole, we ask her, and we wait. Mostly she cracks where you want her to in the end.'], 0, []);
-  who('w4', 'wyrm', 47, 26, 'd', 'Halla', ['Fenrisk, out on the barrow road? He was not chained up because he was bad. He was chained up because he was big. I would be cross too.'], 0, []);
+  who('wy1', 'wyrm', 26, 30, 'd', 'Skipping Signy', ['Porter, porter, down the hall! Put them out, one and all! / You are standing on my rope.'], 'dawn', ['Porter, porter, in your chair! All the stars are STILL UP THERE! / I wrote that bit.']);
+  who('wy2', 'wyrm', 42, 36, 'l', 'Old Torvald', ['She was the last of the great dragons. She lay down here to keep the wind off her eggs. The eggs hatched years ago. The wind still does not come in.'], 0, []);
+  who('wy3', 'wyrm', 32, 40, 'u', 'Mason Eyvind', ['Nobody chisels in this town. If it needs a hole, we ask her, and we wait. Mostly she cracks where you want her to in the end.'], 0, []);
+  who('wy4', 'wyrm', 47, 26, 'd', 'Halla', ['Fenrisk, out on the barrow road? He was not chained up because he was bad. He was chained up because he was big. I would be cross too.'], 0, []);
   who('s1', 'hook', 29, 28, 'r', 'Netter Jonquil', ['We used to fish for rain. Now it is all stars. They come up in the net stone cold, and nobody wants to be the one to throw them back.'], 'dawn', ['They all got up! Out of the nets, off the shelves, out of my COAT, and straight up! I have never been so happy to lose a catch.']);
   who('s2', 'hook', 38, 24, 'd', 'Cloud Surveyor Pell', ['This was a kitchen yesterday. Tomorrow it may be a rabbit. I only draw what is there.'], 0, []);
   who('s3', 'hook', 40, 32, 'l', 'Gustav', ['Do not look down. There is nothing wrong with down. It is just that you will not look at anything else afterwards.'], 0, []);

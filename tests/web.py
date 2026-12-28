@@ -18,7 +18,7 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,director
 V=[202601010000+i for i in range(5)]; put(V[1]); build(V[2],'test'); exe=T+'/glimkeeper-test'
 procs=[subprocess.Popen([pj+'/node_modules/.bin/peerjs','--port','9126','--path','/','--host','127.0.0.1'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)]; time.sleep(2)
 INIT="addEventListener('load',()=>{GK.online.server={host:'127.0.0.1',port:9126,path:'/',secure:false,config:{iceServers:[]}}},true)"
-SET="""([name,x])=>{const G=GK;G.dbg.S={v:1,land:2,four:1,name,map:'saltmere',x,y:24,dir:'d',party:[G.make('kilnossus',40)],roost:[],bag:{lamp:9},shells:50,flags:{starter:1,end:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0,lamps:1,me:G.me.random()};G.dbg.begin();0}"""
+SET="""([name,x])=>{const G=GK;G.dbg.S={v:1,land:2,four:1,name,map:'saltmere',x,y:24,dir:'d',party:[G.make('kilnossus',40)],roost:[],bag:{lamp:9},shells:50,tale:{from:99},flags:{starter:1,end:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0,lamps:1,me:G.me.random()};G.dbg.begin();0}"""
 try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-proxy-server','--disable-features=WebRtcHideLocalIpsWithMdns']); err=[]

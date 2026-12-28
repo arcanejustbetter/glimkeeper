@@ -7,7 +7,7 @@ def ok(n,v,x=''):
     global bad; bad+=not v; print('ok  ' if v else 'FAIL',f'{time.time()-T0:4.0f}s',n,x,flush=True)
 # BLOCK: a network that never lets a direct connection through
 SET="""([name,x,block,relays])=>{const G=GK,n=G.net.news;globalThis.NEWS=[];G.net.news=(w,f)=>{NEWS.push(w+' '+(f?.name||''));n(w,f)};G.relay.SERVERS=relays.map(p=>'ws://127.0.0.1:'+p);
-G.dbg.S={v:1,land:2,name,map:'saltmere',x,y:24,dir:'d',party:[G.make('kilnossus',40)],roost:[],bag:{lamp:9},shells:50,flags:{starter:1,end:1},seen:{},got:{},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random(true)};G.dbg.begin();G.online.server={host:'127.0.0.1',port:9134,path:'/',secure:false,config:{iceServers:[],...(block?{iceTransportPolicy:'relay'}:{})}};0}"""
+G.dbg.S={v:1,land:2,name,map:'saltmere',x,y:24,dir:'d',party:[G.make('kilnossus',40)],roost:[],bag:{lamp:9},shells:50,tale:{from:99},flags:{starter:1,end:1},seen:{},got:{},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random(true)};G.dbg.begin();G.online.server={host:'127.0.0.1',port:9134,path:'/',secure:false,config:{iceServers:[],...(block?{iceTransportPolicy:'relay'}:{})}};0}"""
 procs=[]; run=lambda *a,**k:(procs.append(subprocess.Popen(a,**k)),procs[-1])[1]; log=open(tempfile.mktemp(),'w+')
 run(pj+'/node_modules/.bin/peerjs','--port','9134','--path','/','--host','127.0.0.1',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); brk=lambda p:run('node',here+'/broker.mjs',pj,str(p),stdout=log); b1=brk(9135); b2=brk(9136); time.sleep(2)
 try:

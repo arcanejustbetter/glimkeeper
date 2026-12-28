@@ -37,7 +37,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def log_message(*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),H); threading.Thread(target=srv.serve_forever,daemon=True).start(); B=f'http://127.0.0.1:{srv.server_port}'
 WHERE="(globalThis.GK=globalThis.GK||{}).WHERE={key:'KEY',db:'%s/',auth:'%s/a/',token:'%s/t'};"%(B,B,B)
-SET="""([name,lvl,secs])=>{const G=GK;G.dbg.S={v:1,land:2,four:1,name,map:'saltmere',x:33,y:24,dir:'d',party:[G.make('kilnub',lvl)],roost:[],bag:{lamp:9},shells:50,flags:{starter:1},seen:{},got:{kilnub:1},been:{saltmere:1},home:'roost',tide:0,secs,lamps:1,me:G.me.random()};G.dbg.begin();G.keepNow();0}"""
+SET="""([name,lvl,secs])=>{const G=GK;G.dbg.S={v:1,land:2,four:1,name,map:'saltmere',x:33,y:24,dir:'d',party:[G.make('kilnub',lvl)],roost:[],bag:{lamp:9},shells:50,tale:{from:99},flags:{starter:1},seen:{},got:{kilnub:1},been:{saltmere:1},home:'roost',tide:0,secs,lamps:1,me:G.me.random()};G.dbg.begin();G.keepNow();0}"""
 procs=[]; err=[]
 try:
   with sync_playwright() as p:

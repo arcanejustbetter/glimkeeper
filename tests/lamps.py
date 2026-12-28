@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 exe=sys.argv[1]; out=sys.argv[2] if len(sys.argv)>2 else None; bad=0
 def ok(n,c,x=''):
     global bad; bad+=not c; print(('ok   ' if c else 'FAIL ')+n,x,flush=True)
-SET="""([map,x,y,flags,bag])=>{const G=GK;G.dbg.S={v:1,land:2,four:1,name:'Ash',map,x,y,dir:'d',party:['kilnossus','andromedrake','valkyregal'].map(s=>G.make(s,100)),roost:[],bag,shells:900,flags:Object.fromEntries(flags.map(f=>[f,1])),seen:{},got:{a:1,b:1},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random()};G.dbg.begin();0}"""
+SET="""([map,x,y,flags,bag])=>{const G=GK;G.dbg.S={v:1,tale:{from:99},land:2,four:1,name:'Ash',map,x,y,dir:'d',party:['kilnossus','andromedrake','valkyregal'].map(s=>G.make(s,100)),roost:[],bag,shells:900,flags:Object.fromEntries(flags.map(f=>[f,1])),seen:{},got:{a:1,b:1},been:{saltmere:1,marsh:1},home:'roost',tide:0,lamps:1,me:G.me.random()};G.dbg.begin();0}"""
 CUT="""()=>{const B=document.getElementById('body'),bad=[];if(B.scrollHeight>B.clientHeight+2)bad.push(['scrolls',B.scrollHeight,B.clientHeight]);for(const e of B.querySelectorAll('h3,.luck,.line span,.lead,button,.won .it')){const q=e.getBoundingClientRect();if(q.left<0||q.right>innerWidth||q.top<0||q.bottom>innerHeight)bad.push([e.className||e.tagName,Math.round(q.top),Math.round(q.bottom),Math.round(q.left),Math.round(q.right)])}return bad}"""
 q=subprocess.Popen([exe,tempfile.mkdtemp()],stdout=subprocess.PIPE,text=True); url=q.stdout.readline().strip()
 try:
@@ -47,7 +47,7 @@ try:
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))); threading.Thread(target=srv.serve_forever,daemon=True).start()
     g=b.new_context(viewport={'width':1280,'height':720}).new_page(); g.route('**/fonts.g*',lambda r:r.abort()); g.goto(f'http://127.0.0.1:{srv.server_port}/'); g.wait_for_timeout(500)
     old=lambda:(g.keyboard.press('Space'),g.wait_for_timeout(300),g.click('#bGo'),g.wait_for_timeout(500),g.evaluate("GK.dbg.S.bag"))[-1]
-    g.evaluate("()=>localStorage.setItem('glimkeeper-save-1',JSON.stringify({v:1,map:'roost',x:5,y:5,dir:'d',party:[GK.make('kilnub',45)],roost:[],bag:{lamp:3,silverlamp:2},shells:500,flags:{starter:1,marsh:1,k_tamsin:1,k_odalys:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0,lamps:1}))"); g.reload(); g.wait_for_timeout(600)
+    g.evaluate("()=>localStorage.setItem('glimkeeper-save-1',JSON.stringify({v:1,map:'roost',x:5,y:5,dir:'d',party:[GK.make('kilnub',45)],roost:[],bag:{lamp:3,silverlamp:2},shells:500,tale:{from:99},flags:{starter:1,marsh:1,k_tamsin:1,k_odalys:1},seen:{},got:{},been:{saltmere:1},home:'roost',tide:0,lamps:1}))"); g.reload(); g.wait_for_timeout(600)
     B=old(); ok('older saves get what they have already won',(B.get('brasslamp'),B.get('silverlamp'),B.get('starlamp'))==(5,7,None),B); g.evaluate("GK.dbg.closeSheet()"); g.reload(); g.wait_for_timeout(600); B=old(); ok('and only once',(B.get('brasslamp'),B.get('silverlamp'))==(5,7),B)
     ok('no errors',not er,er[:3]); b.close()
 finally: q.terminate()

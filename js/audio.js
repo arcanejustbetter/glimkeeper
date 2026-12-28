@@ -33,6 +33,7 @@
   globalThis.document?.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); }); // quiet while you are in another tab
   A.state = () => ({ song, inside, on: A.on, running: ac?.state || 'not started', theme: !!bus, bar: step });
   A.toggle = () => { A.on = !A.on; if (out) out.gain.value = A.on ? 1 : 0; return A.on; };
+  A.bell = (n) => { if (!ac || ac.state !== 'running' || !A.on) return; const t = ac.currentTime; tone(hz(n), t, 0.7, 0.13, 'triangle'); tone(hz(n + 12), t, 0.35, 0.05, 'sine'); }; // one note of the bells on the Drowned Mile
   A.fx = (k) => {
     if (!ac || ac.state !== 'running' || !A.on) return; const t = ac.currentTime;
     ({ tap: () => tone(620, t, 0.05, 0.05, 'triangle'), hit: () => { tone(190, t, 0.16, 0.16, 'square', 60); tone(900, t, 0.05, 0.05, 'sawtooth', 200); }, big: () => { tone(140, t, 0.35, 0.2, 'sawtooth', 40); tone(700, t, 0.1, 0.07, 'square', 90); },

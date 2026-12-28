@@ -34,7 +34,7 @@ html,body{overscroll-behavior:none}body.touch{touch-action:manipulation;-webkit-
 .low #grown{top:calc(50% - 3rem);width:24rem;right:calc(var(--sr) + 2rem);font-size:1.3rem;padding:.3rem 1rem .5rem}.low #grown h2{font-size:2.8rem}.low .gains{gap:.15rem 1rem}.low .gains b{font-size:1.6rem}.low .gains em{font-size:1.5rem}
 /* pages */
 .low #sheet header{padding:calc(var(--st) + .3rem) calc(var(--sr) + 1rem) calc(.3rem + var(--e)*4) calc(var(--sl) + 1rem);gap:.6rem}.low #sheet h2{font-size:1.9rem}.low #hi{width:calc(var(--k)*16);height:calc(var(--k)*16)}.low #pu{font-size:1.4rem;margin:0 .2rem}.low #sx{min-width:6rem;min-height:3.8rem;font-size:1.6rem}
-.low #tabs button{padding:.2rem .75rem;min-height:3.8rem;min-width:4rem;display:grid;place-items:center}.low #tabs .ic{width:calc(var(--k)*16);height:calc(var(--k)*16)}
+.low #tabs button{padding:.2rem .35rem;min-height:3.8rem;min-width:3.5rem;display:grid;place-items:center}.low #tabs .ic{width:calc(var(--k)*16);height:calc(var(--k)*16)}
 .low #body{padding:.8rem calc(var(--sr) + 1rem) calc(var(--sb) + .8rem) calc(var(--sl) + 1rem)!important;gap:.7rem;width:100%}
 .low #body.pg-bag{grid-template-columns:minmax(0,1fr) 21rem}.pc.low .pg-bag #pane{min-height:0;padding:.3rem .8rem;gap:.4rem;font-size:1.3rem}.low .plinth{height:8.5rem}.low .it.xl{width:calc(var(--k)*32);height:calc(var(--k)*32)}.low .tile{min-height:4rem}
 .low #mk .chips button,.low .mirror .row button{min-height:3.7rem}.low .buy button{min-height:3.5rem}.low .buy{gap:.2rem}.low .ware{padding:.2rem .4rem;gap:.6rem}
