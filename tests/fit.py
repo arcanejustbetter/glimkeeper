@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory='.')); threading.Thread(target=srv.serve_forever,daemon=True).start()
-OFF="""()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.getBoundingClientRect().width&&!b.closest('#body')).filter(b=>{const r=b.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<0||r.left<0}).map(b=>b.textContent||b.id||b.ariaLabel)"""
+OFF="""()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.getBoundingClientRect().width&&getComputedStyle(b).visibility!=='hidden'&&!b.closest('#body')).filter(b=>{const r=b.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<0||r.left<0}).map(b=>b.textContent||b.id||b.ariaLabel)"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); bad=0
     for w,h,d in [(320,568,2),(360,640,3),(375,600,2),(360,700,3),(390,664,3),(390,760,3),(412,800,2.625),(430,850,3),(820,1100,2),(1024,700,1),(1100,600,1),(1280,640,1.5),(1366,657,1),(1536,730,1.25),(1920,960,1),(2560,1300,1),(3440,1300,1)]:

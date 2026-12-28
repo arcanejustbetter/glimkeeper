@@ -101,12 +101,11 @@ swarm sap|Sap|2 58 r.5|Heals half the damage.|bite .15 .35 swarm; shot .4 .5 bub
 swarm infestation|Infestation|3 26 x4|They have told their friends. Hits four times.|shot 0 .6 bug n16 a16; orbit .3 .6 bug n6 @v; vortex .2 .7 swarm n16; hit .3
 swarm mandible|Mandible|2 74|Opens tins.|bite .2 .4 swarm; slash .4 .25 swarm n2; burst .5 .3 swarm n10 @v
 swarm plague|A plague of them|4 138|Spends almost everything.|tint 0 1.5 swarm; rain .1 1 bug n28; vortex .3 .9 swarm n30; bite .7 .4 swarm; shake .4 .8 w4; hit .9`;
-  G.TYPEFX = {}; const KIT2 = {};
-  for (const l of NEWS.trim().split('\n')) {
+  G.TYPEFX = {}; const KIT2 = {}; const addMoves = (text, extra) => { for (const l of text.trim().split('\n')) {
     const at = l.indexOf(' '), el = l.slice(0, at), [id, n, cost, d, fx] = l.slice(at + 1).split('|'), [c, pow, ...bits] = cost.split(' '), x = {}; if (G.MOVES[id]) throw Error('two moves called ' + id);
     for (const t of bits) { const g = t.match(/^([+-])([ads])(\d)$/); if (g) (x[g[1] === '+' ? 'up' : 'down'] ??= {})[{ a: 'atk', d: 'def', s: 'spd' }[g[2]]] = +g[3]; else if (t[0] === 'b') x.burn = +t.slice(1); else if (t === 'z') x.daze = 1; else if (t[0] === 'h') x.heal = +t.slice(1); else if (t[0] === 'r') x.drain = +t.slice(1); else if (t[0] === 'x') x.hits = +t.slice(1); else if (t === 'p') x.pierce = 1; else throw Error(id + ': ' + t); }
-    G.MOVES[id] = { n, el, cost: +c, ...(+pow ? { pow: +pow } : {}), ...x, d }; G.TYPEFX[id] = fx; (KIT2[el] ??= []).push(id);
-  }
+    G.MOVES[id] = { n, el, cost: +c, ...(+pow ? { pow: +pow } : {}), ...x, d }; G.TYPEFX[id] = fx; if (!extra) (KIT2[el] ??= []).push(id);
+  } }; addMoves(NEWS); addMoves(G.SUITED.MOVES, 1);
   for (const k in KIT2) if (!KIT[k] && k !== 'plain') KIT[k] = KIT2[k].join(' '); KIT.plain = 'rattle unfold clatter bodycheck borrow wholething'; for (const k in KIT) { KIT[k] = KIT[k].split(' '); if (KIT[k].length !== 6 || KIT[k].some((m) => G.MOVES[m]?.el !== k)) throw Error('kit ' + k); }
 
   // ---------- who is what. One line of a family each: "name: types / types once grown". Whoever is not here keeps the one type they had
@@ -121,13 +120,9 @@ briardrake ky/ky spindelle dy/dy grandmawl yd/yd nautilord t/ts wraithelmina hd/
 mirelune tl anvilisk ei vanehart gi canopaw mo glacetus tf mirazelle lr knellusa dt hydrangia tm mantarchy lt fenrisk ed quetzalux gk lullabyss dr matchkin ey epistrel gh hourhare lr parasable dy`;
   const BLANK = new Set(Object.values(G.FLAMES)), up = {}; for (const k in S) if (S[k].grow) up[S[k].grow[0]] = k; for (const k of BLANK) delete up[k];
   const was = {}; for (const k in S) was[k] = S[k].el;
-  const w = WHO.trim().split(/\s+/); for (let i = 0; i < w.length; i += 2) { let id = w[i]; for (const t of w[i + 1].split('/')) { if (!S[id]) throw Error('nobody called ' + id); S[id].el = A[t[0]]; if (t[1]) S[id].el2 = A[t[1]]; id = S[id].grow?.[0]; } }
+  const w = WHO.trim().split(/\s+/); for (let i = 0; i < w.length; i += 2) { let id = w[i]; let last = ''; for (const t of [...w[i + 1].split('/'), ...['', '', '']]) { if (!S[id]) { if (t) throw Error('nobody called ' + id); break; } last = G.TURNS?.[id] || t || last; S[id].el = A[last[0]]; if (last[1]) S[id].el2 = A[last[1]]; id = S[id].grow?.[0]; } } // whoever it grows into stays the same, unless told otherwise
 
-  // ---------- who can learn what. Beyond its own types, every Glim picks up a few moves from related ones: what its kind would plausibly come across
-  const NEAR = { // the first is the one everybody of that type gets
-    ember: 'bolt earth lumen brawl', tide: 'frost bolt earth iron', moss: 'venom earth fey swarm', bolt: 'iron lumen gale tide', frost: 'tide gale stone spirit', gale: 'bolt frost iron brawl', earth: 'stone ember iron venom', stone: 'earth iron brawl bolt', iron: 'stone earth bolt brawl', brawl: 'stone earth gloam frost', venom: 'gloam tide moss dream', swarm: 'venom moss gale gloam',
-    dream: 'spirit fey bolt lumen', spirit: 'gloam dream frost venom', gloam: 'venom spirit ember brawl', lumen: 'bolt ember dream fey', fey: 'lumen dream moss frost', drake: 'ember bolt frost earth', plain: 'brawl earth ember frost',
-  };
+  // ---------- who can learn what. Beyond its own types, a Glim learns what its body can do: js/suits.js says who has fists, wings, horns or a dragon's breath
   const ROLE = {}; for (const k in KIT) KIT[k].forEach((m, i) => (ROLE[m] = i)); ROLE.swallow = 5;
   const turned = (list, from, to) => (from === to ? list : list.map(([l, m]) => [l, ROLE[m] !== undefined && G.MOVES[m].el === from ? KIT[to][ROLE[m]] : m]));
   const done = new Set(), teach = (id) => {
@@ -136,12 +131,12 @@ mirelune tl anvilisk ei vanehart gi canopaw mo glacetus tf mirazelle lr knellusa
     for (const [l, m] of turned(s.m, was[id], s.el)) { if (knows.has(m)) continue; if (l === 1) { knows.add(m); list.push([1, m]); } else add(l, m); }
     const mine = G.types(id), old = p ? G.types(p) : [], at = p ? S[p].grow[1] : 0, own = list.filter((q) => ROLE[q[1]] === 4 && mine.includes(G.MOVES[q[1]].el)).map((q) => q[0]), mid = own.length ? Math.min(...own) : 22, late = mid > 24 || s.rank;
     for (const t of mine) if (!old.includes(t) || !p) { const K = KIT[t], second = t !== s.el, L = p ? at + 1 : late ? mid + 1 : 9; if (second) { add(p || late ? L : L, K[p || late ? 4 : 0]); if (!p && !late) add(18, K[4]); add(p ? at + 5 : late ? mid + 5 : 27, K[3]); if (p || s.rank) add((p ? at : mid) + 12, K[5]); } else if (p) { add(at + 1, K[4]); add(at + 4, K[3]); add(at + 13, K[5]); } }
-    if (!p) { // three from elsewhere: one everybody of its kind learns, then whatever answers the things that beat it
-      const out = [], pool = [...new Set(mine.flatMap((t) => NEAR[t].split(' ')))].filter((t) => !mine.includes(t)), foes = G.TYPES.filter((t) => G.eff(t, mine) > 1), worth = (t) => foes.reduce((v, f) => v + (G.eff(t, f) > 1 ? 1 : 0), 0) - mine.reduce((v, o) => v + G.TYPES.filter((f) => G.eff(t, f) > 1 && G.eff(o, f) > 1).length * 0.15, 0) + (mine.some((o) => NEAR[o].startsWith(t)) ? 1.5 : 0);
-      const first = NEAR[s.el].split(' ').find((t) => !mine.includes(t)); out.push(first); pool.filter((t) => t !== first).sort((a, b) => worth(b) - worth(a)).slice(0, 2).forEach((t) => out.push(t)); const big = Math.max(...list.map((q) => q[0]));
-      const L = late ? [mid + 3, mid + 8, mid + 15] : [13, 25, 38]; add(L[0], KIT[out[0]][4]); add(L[0] + (late ? 7 : 16), KIT[out[0]][3]); if (out[1]) add(L[1], KIT[out[1]][late ? 3 : 4]); if (out[2]) add(L[2], KIT[out[2]][3]); s.near = out;
-    } else s.near = S[p].near;
+    { // four it grows into, one more each time it changes shape
+      const mine2 = mine, all = p ? S[p].suit : G.SUITED.pick(id, mine2, S); s.suit = all; const stage = p ? S[p].stage + 1 : 0; s.stage = stage;
+      if (!p) { const L = late ? [mid + 3, mid + 7, mid + 11, mid + 15] : [12, 19, 27, 36]; all.slice(0, 4).sort((a, b) => G.MOVES[a].cost - G.MOVES[b].cost).forEach((m, i) => add(L[i], m)); const mineToo = G.SUITED.kin(id, mine); if (mineToo) add(late ? mid + 5 : 23, mineToo); } else for (const m of all.slice(3 + stage, 4 + stage)) add(at + 8, m); }
+    if (s.el === 'tide' && !mine.includes('ember') && (!p || S[p].el !== 'tide')) add(p ? at + 6 : late ? mid + 9 : 30, KIT.frost[3]); // anything that lives in water can freeze it
     if (!p && s.m.length > 3 && list.every((q) => ROLE[q[1]] !== 5)) add(late ? mid + 13 : 34, KIT[s.el][5]);
+    if (!G.SUITED.heals(id, S)) for (const q of list) if (G.SUITED.INSTEAD[q[1]]) q[1] = G.SUITED.INSTEAD[q[1]]; { const once = new Set(); for (let i = 0; i < list.length; i++) if (once.has(list[i][1])) list.splice(i--, 1); else once.add(list[i][1]); }
     s.m = list.sort((a, b) => a[0] - b[0]);
   };
   Object.keys(S).forEach((k) => k !== 'gloamaw' && teach(k));

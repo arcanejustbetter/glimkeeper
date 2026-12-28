@@ -54,6 +54,10 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 | --- | --- |
 | `js/data.js` | Elements, moves, species, items, experience |
 | `js/data2.js` | Mainland creatures and moves, lumen element, move choice |
+| `js/suits.js` | Moves that come from a body rather than a type (breath, fists, wings, horns), who can heal, and who can carry you through the air |
+| `js/passives.js` | The four fables: what each of them is always doing, and their own moves |
+| `js/shiny.js` | Shiny Glims: 24 coats, who wears which, and how likely one is |
+| `js/minimap.js` | The map in the corner, the map of where you are, and the flying scene |
 | `js/world.js` | Mainland maps, built with drawing commands; roads and interiors |
 | `js/story2.js` | Act two, residents, road keepers, fable quests |
 | `js/ink.js` | The drawing kit: flat shapes on joints, hand-placed shade, coloured lines on the lit side, flames, eyes, and the view from behind. Each animation frame is drawn fresh from its pose |
@@ -72,7 +76,7 @@ Build: `sh desktop/libs.sh <folder>`, then `python3 desktop/build.py <that folde
 | `js/taleart.js`, `js/pics.js` | Things the story leaves lying about, the doodles in the notebook, and the full-screen pictures |
 | `js/story3.js` | Act three: the ferry, wardens, townspeople, forty-nine keepers, the Night Porter and the ending |
 | `js/data3.js` | Everything else about the second wave, one line each: element, build, where it lives, attack and idle, description, own move. Add a creature by drawing `B.name` and adding a line here |
-| `js/data5.js` | The 169 evolutions, one line each: who grows into whom, looks, own move. Level and strength are set per area at the head of each list |
+| `js/data5.js`, `js/data6.js` | The second and third stages, one line each: who grows into whom, looks, own move. Level and strength are set per area at the head of each list |
 | `js/types.js` | What beats what, every Glim's one or two types, the moves of the newer types, and who learns what from where |
 | `js/grow.js` | Turns those lines into species: element, build, rarity and old moves come from the smaller form |
 | `js/beasts_evo_*.js`, `js/kit2.js`, `js/dance3.js` | The grown forms drawn, the extra drawing tools they use, and their animations |

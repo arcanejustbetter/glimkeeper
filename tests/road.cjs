@@ -1,7 +1,7 @@
 // Plays the road by numbers: three sorts of player against every keeper and warden, and how the levels come in along the way.
 // Run: node tests/road.cjs [wardens|roads|levels]
 const vm = require('vm'), fs = require('fs'), path = require('path'), c = { console, Math, setTimeout, performance }; c.globalThis = c; vm.createContext(c);
-for (const f of 'data data2 battle maps world far lands roads data4 data3 data5 grow types signature fx story keepers story3 story2 roost'.split(' ')) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/' + f + '.js'), 'utf8'), c, { filename: f });
+for (const f of 'data data2 battle maps world far lands roads data4 data3 data5 data6 grow suits types signature fx story keepers story3 story2 roost'.split(' ')) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/' + f + '.js'), 'utf8'), c, { filename: f });
 const G = c.GK, N = +process.env.N || 400, P = (id) => G.PEOPLE.find((p) => p.id === id);
 const val = (b, k) => b.guess('a', k), eff = (a, t) => b2(a, t), b2 = (m, t) => Math.max(...G.known(m).filter((k) => G.MOVES[k].pow).map((k) => G.eff(G.MOVES[k].el, G.types(t.sp))));
 // masher: biggest number it can afford, salve when nearly out. steady: reads the board, guards the big ones, swaps out of trouble, saves glow.

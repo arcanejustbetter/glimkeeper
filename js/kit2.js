@@ -23,7 +23,7 @@
   // one tongue of flame, light at the root
   kit.flame = (p, r, x, y, w, h, i = 0, o = {}) => { const s = p.s(i * 0.17) * w * 0.3; p.a(r, `${x - w * 0.5},${y} ${x - w * 0.56},${y - h * 0.36} ${x - w * 0.1 + s * 0.5},${y - h * 0.62} ${x + s},${y - h}* ${x + w * 0.24 + s * 0.4},${y - h * 0.56} ${x + w * 0.54},${y - h * 0.3} ${x + w * 0.46},${y}`, 0, 1, { cast: 0, ...o }); };
   kit.blaze = (p, x, y, w, h, i = 0, a = 0, cs = kit.HEAT) => p.move({ r: a, at: [x, y] }, () => { kit.flame(p, cs[0], x, y, w, h, i); kit.flame(p, cs[1], x, y - 0.5, w * 0.64, h * 0.68, i + 1); kit.flame(p, cs[2], x, y - 0.5, w * 0.32, h * 0.38, i + 2); });
-  kit.HEAT = [as(R('801808 c83010 f06018 ff9030 ffc060 ffe8a0'), 'none'), as(R('b04008 f08018 ffb030 ffd860 fff0a0 ffffe0'), 'none'), as(R('e09020 ffd850 fff090 ffffd0 ffffff ffffff'), 'none')];
+  kit.HEAT = [as(R('801808 c83010 f06018 ff9030 ffc060 ffe8a0'), 'none'), as(R('b04008 f08018 ffb030 ffd860 fff0a0 ffffe0'), 'none'), as(R('e09020 ffd850 fff090 ffffd0 ffffff ffffff'), 'none')].map(G.hot);
   kit.crack = (p, l, a = '#d83808', b = '#ffb828', c = '#ffe060', o = {}) => l.split('|').forEach((s) => { p.line(a, s, 2, o); p.line(p.f % 4 < 2 ? b : c, s, 1, o); });
   // twinkles that take turns
   kit.tw = (p, l, c = '#fff4b0') => each(l, (x, y, d = 0) => { const q = p.s(d) > 0.3; q ? p.px(x - 1, y - 1, '.y./ywy/.y.', { y: c, w: X }, 1) : p.px(x, y, 'y', { y: c }, 1); });

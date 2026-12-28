@@ -129,9 +129,12 @@
     return null;
   };
   // which chapter is on the card: an extra you have started, if this is where it happens, or else the main one
-  T.track = () => { if (!S()?.tale) return null; const m = S().map.split('_')[0], now = main(); if (now && [now.home, ...(now.also || [])].includes(m)) return now; const e = TALES.find((c) => nth(c) < from() && open(c) && at(c) > 0 && [c.home, ...(c.also || [])].includes(m)); return e || now; };
+  T.track = () => { if (!S()?.tale) return null; { const f = S().follow, c = f && TALES.find((q) => q.id === f); if (c) { if (open(c)) return c; delete S().follow; } } const m = S().map.split('_')[0], now = main(); if (now && [now.home, ...(now.also || [])].includes(m)) return now; const e = TALES.find((c) => nth(c) < from() && open(c) && at(c) > 0 && [c.home, ...(c.also || [])].includes(m)); return e || now; };
   const count = (c, s) => { const l = s.all ? Object.keys(s.all) : s.dig ? s.dig.at.map((_, i) => i) : s.spots && !s.until ? s.spots.map((o, i) => (o.xtra ? null : i)).filter((i) => i !== null) : []; return l.length > 1 ? `${l.filter((k) => ticked(c, k)).length} of ${l.length}` : ''; };
-  T.card = () => { const c = T.track(); if (!S()?.tale) return null; const s = c && c.steps[at(c)]; if (!s || (s.need && !has(s.need))) { const t = owed(first()); return !c && first() >= TALES.length ? null : { n: c ? c.n : 'Next', t: G.goal0(has), c: '' }; } return { n: c.n, t: s.t, c: count(c, s) }; };
+  // where the arrow leads: the spot in this place to make for, whether that is the end of it, and how many steps away it is
+  T.point = () => { if (!S()?.tale) return null; const s = S(), a = T.aim(); if (!a) return null; const here = a[0] === s.map, q = here ? [a[1], M[s.map].t[a[2] + 1]?.[a[1]] === 'T' ? a[2] + 2 : a[2]] : hop(a[0]); if (!q || q[0] === undefined) return null; const f = flood(q[0], q[1]), d = f.d[s.y * f.W + s.x]; let next = null; if (!here) { const e = M[s.map].exits[key(q[0], q[1])]; next = e ? e[0] : a[0]; } return { x: q[0], y: q[1], here, to: a[0], next, steps: d > 0 ? d : Math.abs(q[0] - s.x) + Math.abs(q[1] - s.y) }; };
+  T.tied = () => live().some(([, q]) => q.warm && q.warm.to[0] === S().map || q.guards === S().map); // things you cannot fly away from in the middle
+  T.card = () => { const c = T.track(); if (!S()?.tale) return null; const s = c && c.steps[at(c)]; if (!s || (s.need && !has(s.need))) { const t = owed(first()); return !c && first() >= TALES.length ? null : { n: c ? c.n : 'Next', t: G.goal0(has), c: '', no: c ? nth(c) + 1 : 0, place: c?.place || '' }; } return { n: c.n, t: s.t, c: count(c, s), no: nth(c) + 1, of: TALES.length, place: c.place, at: at(c), steps: c.steps.length, side: nth(c) < from(), blind: !!s.blind }; };
   G.goal0 = G.goal; G.goal = (h) => { if (!S()?.tale) return G.goal0(h); const c = main(), s = c && c.steps[at(c)]; return s && (!s.need || h(s.need)) ? s.t : G.goal0(h); };
 
   // ---------- people who come and go in a scene ----------

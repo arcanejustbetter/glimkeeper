@@ -1,4 +1,4 @@
-// Turns the lines in js/data5.js into species: who grows into whom, at what level, how strong, and with which moves. Loaded after js/data3.js.
+// Turns the lines in js/data5.js and js/data6.js into species: who grows into whom, at what level, how strong, and with which moves. Loaded after js/data3.js.
 (function (G) {
   const S = G.SPECIES, KIT = { ember: 'kilnblast flare cinder', tide: 'undertow sluice spring', moss: 'haymaker coil overrun', gale: 'squall slip gyre', stone: 'landfall rockslip scree', lumen: 'beam noon', gloam: 'nightfall hush' }, after = {};
   for (const [, low, high, a, b, list] of G.EVOLVE) for (const row of list.trim().split('\n')) {
@@ -9,5 +9,5 @@
     S[id] = { n, el: p.el, s: p.s.map((v, i) => Math.round(P * v / sum) + (i ? 0 : 1)), wide: rare ? 0.06 : 0.1, where: '', from, d, m: m.sort((q, w) => q[0] - w[0]), ...(rare ? { rare: 1 } : {}), big: 1 }; p.grow = [id, at];
     G.NEW[id] = { map: G.NEW[from]?.map, rare, act: G.NEW[from]?.act || 'lunge 1', own, look: look.split(' '), sig: [sig, mv, +glow, +pow, x, say, fx], grown: 1 }; after[from] = id;
   }
-  G.ORDER = G.ORDER.flatMap((k) => (after[k] ? [k, after[k]] : [k]));
+  const line = (k) => (after[k] ? [k, ...line(after[k])] : [k]); G.ORDER = G.ORDER.flatMap(line);
 })(globalThis.GK = globalThis.GK || {});

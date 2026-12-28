@@ -11,7 +11,7 @@
   const read = (p) => {
     const a = p?.at, M = Array.isArray(a) && typeof a[0] === 'string' && Object.hasOwn(G.MAPS, a[0]) ? G.MAPS[a[0]] : null; if (!M) return null;
     const y = whole(a[2], 0, M.t.length - 1), x = y === null ? null : whole(a[1], 0, M.t[y].length - 1); if (x === null) return null;
-    return { map: a[0], x, y, dir: 'udlr'.includes(a[3]) && a[3]?.length === 1 ? a[3] : 'd', doing: ['battle', 'menu', 'away'].includes(p.doing) ? p.doing : '', name: words(p.name, 10) || 'Keeper', team: (Array.isArray(p.team) ? p.team : []).slice(0, 4).filter((t) => Array.isArray(t) && Object.hasOwn(G.SPECIES, t[0]) && whole(t[1], 1, G.TOP)).map((t) => [t[0], t[1]]), lit: whole(p.lit, 0, 99) || 0 };
+    return { map: a[0], x, y, dir: 'udlr'.includes(a[3]) && a[3]?.length === 1 ? a[3] : 'd', doing: ['battle', 'menu', 'away'].includes(p.doing) ? p.doing : '', name: words(p.name, 10) || 'Keeper', team: (Array.isArray(p.team) ? p.team : []).slice(0, 4).filter((t) => Array.isArray(t) && Object.hasOwn(G.SPECIES, t[0]) && whole(t[1], 1, G.TOP)).map((t) => (t[2] === 1 ? [t[0], t[1], 1] : [t[0], t[1]])), lit: whole(p.lit, 0, 99) || 0 };
   };
   const hear = (c) => {
     const here = new Set(); N.waiting = 0; for (const p of c.peers) {

@@ -97,6 +97,7 @@
 
   // An evolved Glim keeps the signature of the form it grew from. Lists are kept in level order.
   const sp = G.SPECIES; for (const k in sp) if (sp[k].sig) sp[k].m.push([...sp[k].sig]);
+  for (const k of G.SUITED.PLAINER) { const M = G.MOVES['sig_' + k]; if (!M?.heal) continue; delete M.heal; if (M.pow) M.pow += Math.round(9 / (M.hits || 1)); M.d = M.d.replace(/ ?(Restores|Heals)[^.]*\d+%[^.]*\./, '').replace('Heals, and raises', 'Raises') || M.d; }
   for (const k in sp) if (sp[k].grow) { const to = sp[k].grow[0]; for (const e of sp[k].m.filter((x) => x[1].startsWith('sig_'))) if (!sp[to].m.some((x) => x[1] === e[1])) sp[to].m.push([...e]); }
   // one new move a level: whatever shares a level with a signature moves to the nearest free one
   for (const k in sp) { const used = new Set(sp[k].m.filter((x) => x[1].startsWith('sig_')).map((x) => x[0])); for (const x of sp[k].m) if (x[0] > 1 && !x[1].startsWith('sig_')) { let l = x[0]; while (used.has(l) && l < 80) l++; while (used.has(l)) l--; x[0] = l; used.add(l); } sp[k].m.sort((a, b) => a[0] - b[0]); }

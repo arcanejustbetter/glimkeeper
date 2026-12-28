@@ -78,7 +78,7 @@
       m: [[1, 'nudge'], [1, 'splash'], [9, 'mend'], [12, 'toll'], [15, 'undertow']], d: 'Grazes the cliff edge in a gale. Its wool is mostly foam, and goes flat if ignored.' },
     heathhog: { n: 'Heathhog', el: 'moss', s: [23, 23, 24, 16], wide: 0.15,
       m: [[1, 'nudge'], [1, 'whip'], [9, 'bramble'], [13, 'regrow'], [16, 'haymaker']], d: 'Blooms once a year for a fortnight. Do not hug it the other fifty weeks.' },
-    gloamaw: { n: 'Gloamaw', el: 'gloam', s: [60, 25, 24, 18], wide: 0.02, big: 1,
+    gloamaw: { n: 'Gloamaw', el: 'gloam', s: [31, 31, 27, 23], boss: [60, 25, 24, 18], wide: 0.02, big: 1,
       m: [[1, 'nudge'], [1, 'snuff'], [1, 'dread'], [1, 'swallow']], d: 'The shadow the great lamp cast for ninety years, left alone in the dark too long.' },
   };
 
@@ -91,9 +91,10 @@
 
   let uid = 1;
   G.stats = (m) => {
-    const b = G.SPECIES[m.sp].s, k = 0.5 + m.lvl * 0.07;
+    const S = G.SPECIES[m.sp], b = (m.boss && S.boss) || S.s, k = 0.5 + m.lvl * 0.07;
     return { hp: Math.floor(b[0] * (0.9 + m.lvl * 0.11)) + 8, atk: Math.floor(b[1] * k), def: Math.floor(b[2] * k), spd: Math.floor(b[3] * k) };
   };
+  G.skin = (m) => m.sp + (m.shiny ? '*' : ''); // what it is drawn as: a star after the name is the same creature in its other colours
   G.movesAt = (sp, lvl) => G.SPECIES[sp].m.filter((x) => x[0] <= lvl).map((x) => x[1]);
   G.make = (sp, lvl) => {
     const m = { id: Date.now().toString(36) + (uid++), sp, lvl, xp: 0, hp: 0 };
