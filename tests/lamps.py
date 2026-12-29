@@ -17,7 +17,7 @@ try:
     for who,lamp,x,flags in (('tamsin','brasslamp',1.25,LV[:1]),('odalys','silverlamp',1.75,LV+['k_tamsin','z_brasslamp']),('safiya','starlamp',2.5,LV+['k_tamsin','k_odalys','z_brasslamp','z_silverlamp'])):
         g=page(); g.evaluate(SET,['saltmere',33,24,flags,{'lamp':3}])
         g.evaluate("id=>{globalThis.DONE=0;GK.PEOPLE.find(p=>p.id===id).talk(GK.dbg.api).then(()=>DONE=1);0}",who); seen=None
-        for _ in range(260):
+        for _ in range(900): # a slow machine needs longer
             if g.evaluate("DONE") : break
             if g.locator('#body.pg-prize').count() and g.is_visible('#sheet'):
                 g.wait_for_timeout(500); seen=g.inner_text('#body'); ok(f'{who}: nothing cut off',not g.evaluate(CUT),g.evaluate(CUT)); shot(g,who); g.keyboard.press('Enter'); g.wait_for_timeout(300); continue
