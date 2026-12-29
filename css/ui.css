@@ -36,8 +36,8 @@ kbd{display:inline-block;font:1.25rem/1 var(--px);color:var(--ink);background:#f
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---- the picture and what floats over it ---- */
-#rig{height:100dvh;display:flex;flex-direction:column;align-items:center}
-#stage{position:relative;width:min(100vw,calc((100dvh - 250px)*240/208));background:#120c2a;flex:none;overflow:hidden;box-shadow:0 2px 0 var(--ink),0 5px 0 #d9a23c,0 7px 0 var(--ink)}
+#rig{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center}
+#stage{position:relative;width:min(100vw,calc((100vh - 250px)*240/208));width:min(100vw,calc((100dvh - 250px)*240/208));background:#120c2a;flex:none;overflow:hidden;box-shadow:0 2px 0 var(--ink),0 5px 0 #d9a23c,0 7px 0 var(--ink)}
 @media(min-width:620px){#stage{margin-top:22px;box-shadow:0 0 0 2px var(--ink),0 0 0 6px #d9a23c,0 0 0 8px var(--ink)}}
 canvas{width:100%;height:auto;aspect-ratio:240/208;display:block;image-rendering:pixelated}
 #place{position:absolute;left:0;top:8px;font:1.7rem/1 var(--px);padding:.35rem 1rem .45rem .8rem;background:linear-gradient(#d9a23c,#d9a23c) 0 0/100% var(--e) no-repeat,linear-gradient(#d9a23c,#d9a23c) 0 100%/100% var(--e) no-repeat,#1f1a48f0;transition:transform .3s steps(8);transform:translateX(-115%)}#place.on{transform:none}
