@@ -64,3 +64,4 @@ html,body{overscroll-behavior:none}body.touch{touch-action:manipulation;-webkit-
 .pc.low .pg-team .hero .stand{min-height:0;flex:1 1 7rem}.low .pg-team .hero{gap:.12rem;padding-top:.2rem;padding-bottom:.5rem}.low .pg-team .chips{gap:.2rem}.low .pg-team .chips span{font-size:1rem;padding-top:0;padding-bottom:0}.low .pg-team .tags{gap:.2rem}.low .pg-team .pn{font-size:1.15rem;white-space:nowrap}
 .pc.low .pg-team .hero .stand{--s:1.5px!important}.pc.low .pg-team .hero .stand.huge{--s:1px!important}
 @media(max-height:385px){.pc.low .pg-team .hero .stand{--s:1px!important}}
+.low .oldie{padding-top:.3rem;padding-bottom:.35rem}.low .oldie p{display:none}
